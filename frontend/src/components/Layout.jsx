@@ -1,0 +1,418 @@
+import React, { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { Button } from './ui/button';
+import { ScrollArea } from './ui/scroll-area';
+import { Badge } from './ui/badge';
+import {
+    LayoutDashboard,
+    Server,
+    Ticket,
+    FileText,
+    Users,
+    Building2,
+    Bell,
+    LogOut,
+    Menu,
+    FileSignature,
+    ChevronRight,
+    ChevronDown,
+    ShieldCheck,
+    Briefcase,
+    Hotel,
+    Monitor,
+    Wine,
+    MessageSquare,
+    Settings,
+    Utensils,
+    Star,
+    ClipboardList,
+    Package,
+    UserCheck,
+    Wrench,
+    Sparkles,
+    Laptop,
+    Coffee,
+    Waves,
+    Umbrella,
+    Music,
+    Building
+} from 'lucide-react';
+
+const LOGO_URL = "https://customer-assets.emergentagent.com/job_orwion-manage/artifacts/mvxog26z_750x300beyaz.png";
+
+// Kategorili menü yapısı
+const adminMenuStructure = [
+    {
+        id: 'dashboard',
+        label: 'Dashboard',
+        icon: LayoutDashboard,
+        href: '/dashboard',
+    },
+    {
+        id: 'it-consulting',
+        label: 'IT Danışmanlık',
+        icon: Monitor,
+        children: [
+            { href: '/tickets', label: 'Servis Talepleri', icon: Ticket },
+            { href: '/assets', label: 'Varlık Yönetimi', icon: Server },
+            { href: '/proposals', label: 'Teklifler', icon: FileText },
+            { href: '/service-forms', label: 'Servis Formları', icon: FileSignature },
+            { href: '/companies', label: 'Şirketler', icon: Building2 },
+            { href: '/users', label: 'Kullanıcılar', icon: Users },
+        ]
+    },
+    {
+        id: 'crm',
+        label: 'CRM',
+        icon: Hotel,
+        children: [
+            { href: '/crm/guests', label: 'Misafirler', icon: UserCheck },
+            { href: '/crm/requests', label: 'Talepler', icon: MessageSquare },
+            {
+                label: 'Departmanlar',
+                icon: Building,
+                subChildren: [
+                    { href: '/crm/dept/front-desk', label: 'Ön Büro', icon: Hotel },
+                    { href: '/crm/dept/service', label: 'Servis', icon: Utensils },
+                    { href: '/crm/dept/technical', label: 'Teknik', icon: Wrench },
+                    { href: '/crm/dept/housekeeping', label: 'HK', icon: Sparkles },
+                    { href: '/crm/dept/it', label: 'Bilgi İşlem', icon: Laptop },
+                ]
+            }
+        ]
+    },
+    {
+        id: 'bar-stock',
+        label: 'Bar Stok',
+        icon: Wine,
+        children: [
+            { href: '/bar/lobby', label: 'Lobby Bar', icon: Coffee },
+            { href: '/bar/servis', label: 'Servis Bar', icon: Utensils },
+            { href: '/bar/vitamin', label: 'Vitamin Bar', icon: Wine },
+            { href: '/bar/havuz', label: 'Havuz Bar', icon: Waves },
+            { href: '/bar/plaj', label: 'Plaj Bar', icon: Umbrella },
+            { href: '/bar/amfi', label: 'Amfi Bar', icon: Music },
+            { href: '/bar/teras', label: 'Teras Bar', icon: Building },
+        ]
+    },
+    {
+        id: 'guestrelation',
+        label: 'Guestrelation',
+        icon: Star,
+        children: [
+            { href: '/guest/reservations', label: 'A la Carte Rezervasyon', icon: Utensils },
+            { href: '/guest/surveys', label: 'Anketler', icon: ClipboardList },
+            { href: '/guest/reviews', label: 'Yorumlar', icon: Star },
+        ]
+    },
+    {
+        id: 'management',
+        label: 'Yönetim',
+        icon: Settings,
+        children: [
+            { href: '/management/settings', label: 'Ayarlar', icon: Settings },
+            { href: '/management/reports', label: 'Raporlar', icon: FileText },
+        ]
+    },
+];
+
+const customerNavItems = [
+    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/tickets', label: 'Servis Talepleri', icon: Ticket },
+    { href: '/assets', label: 'Varlıklarım', icon: Server },
+    { href: '/proposals', label: 'Teklifler', icon: FileText },
+    { href: '/service-forms', label: 'Servis Formları', icon: FileSignature },
+];
+
+const technicianNavItems = [
+    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/tickets', label: 'İş Emirleri', icon: Ticket },
+    { href: '/service-forms', label: 'Servis Formları', icon: FileSignature },
+];
+
+export function Layout({ children }) {
+    const { user, logout, isAdmin, isTechnician } = useAuth();
+    const location = useLocation();
+    const navigate = useNavigate();
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [expandedMenus, setExpandedMenus] = useState(['crm', 'bar-stock']); // Varsayılan açık menüler
+
+    const toggleMenu = (menuId) => {
+        setExpandedMenus(prev => 
+            prev.includes(menuId) 
+                ? prev.filter(id => id !== menuId)
+                : [...prev, menuId]
+        );
+    };
+
+    const handleLogout = () => {
+        logout();
+        navigate('/login');
+    };
+
+    const isPathActive = (href) => {
+        return location.pathname === href || location.pathname.startsWith(href + '/');
+    };
+
+    const isMenuActive = (menu) => {
+        if (menu.href) return isPathActive(menu.href);
+        if (menu.children) {
+            return menu.children.some(child => {
+                if (child.href) return isPathActive(child.href);
+                if (child.subChildren) return child.subChildren.some(sub => isPathActive(sub.href));
+                return false;
+            });
+        }
+        return false;
+    };
+
+    // Admin için kategorili menü
+    const renderAdminMenu = () => (
+        <nav className="px-3 space-y-1">
+            {adminMenuStructure.map((item) => (
+                <div key={item.id}>
+                    {item.href ? (
+                        // Tek sayfa linki (Dashboard gibi)
+                        <Link
+                            to={item.href}
+                            onClick={() => setSidebarOpen(false)}
+                            data-testid={`nav-${item.id}`}
+                            className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
+                                isPathActive(item.href)
+                                    ? 'bg-white/15 text-white'
+                                    : 'text-white/70 hover:bg-white/10 hover:text-white'
+                            }`}
+                        >
+                            <item.icon className="w-5 h-5 flex-shrink-0" />
+                            <span className="font-medium">{item.label}</span>
+                        </Link>
+                    ) : (
+                        // Açılır menü
+                        <>
+                            <button
+                                onClick={() => toggleMenu(item.id)}
+                                data-testid={`nav-${item.id}`}
+                                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
+                                    isMenuActive(item)
+                                        ? 'bg-white/15 text-white'
+                                        : 'text-white/70 hover:bg-white/10 hover:text-white'
+                                }`}
+                            >
+                                <item.icon className="w-5 h-5 flex-shrink-0" />
+                                <span className="font-medium flex-1 text-left">{item.label}</span>
+                                {expandedMenus.includes(item.id) ? (
+                                    <ChevronDown className="w-4 h-4" />
+                                ) : (
+                                    <ChevronRight className="w-4 h-4" />
+                                )}
+                            </button>
+                            
+                            {/* Alt menü */}
+                            {expandedMenus.includes(item.id) && item.children && (
+                                <div className="ml-4 mt-1 space-y-1 border-l border-white/20 pl-2">
+                                    {item.children.map((child, idx) => (
+                                        <div key={idx}>
+                                            {child.href ? (
+                                                <Link
+                                                    to={child.href}
+                                                    onClick={() => setSidebarOpen(false)}
+                                                    data-testid={`nav-${child.href.replace(/\//g, '-')}`}
+                                                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-all ${
+                                                        isPathActive(child.href)
+                                                            ? 'bg-white/10 text-white'
+                                                            : 'text-white/60 hover:bg-white/5 hover:text-white'
+                                                    }`}
+                                                >
+                                                    <child.icon className="w-4 h-4" />
+                                                    <span>{child.label}</span>
+                                                </Link>
+                                            ) : child.subChildren ? (
+                                                // Departmanlar gibi iç içe menü
+                                                <div>
+                                                    <div className="flex items-center gap-2 px-3 py-2 text-sm text-white/50">
+                                                        <child.icon className="w-4 h-4" />
+                                                        <span>{child.label}</span>
+                                                    </div>
+                                                    <div className="ml-4 space-y-1">
+                                                        {child.subChildren.map((sub, subIdx) => (
+                                                            <Link
+                                                                key={subIdx}
+                                                                to={sub.href}
+                                                                onClick={() => setSidebarOpen(false)}
+                                                                data-testid={`nav-${sub.href.replace(/\//g, '-')}`}
+                                                                className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs transition-all ${
+                                                                    isPathActive(sub.href)
+                                                                        ? 'bg-white/10 text-white'
+                                                                        : 'text-white/50 hover:bg-white/5 hover:text-white'
+                                                                }`}
+                                                            >
+                                                                <sub.icon className="w-3 h-3" />
+                                                                <span>{sub.label}</span>
+                                                            </Link>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            ) : null}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </>
+                    )}
+                </div>
+            ))}
+        </nav>
+    );
+
+    // Müşteri/Teknisyen için düz menü
+    const renderSimpleMenu = (items) => (
+        <nav className="px-3 space-y-1">
+            {items.map((item) => (
+                <Link
+                    key={item.href}
+                    to={item.href}
+                    onClick={() => setSidebarOpen(false)}
+                    data-testid={`nav-${item.href.replace('/', '')}`}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
+                        isPathActive(item.href)
+                            ? 'bg-white/15 text-white'
+                            : 'text-white/70 hover:bg-white/10 hover:text-white'
+                    }`}
+                >
+                    <item.icon className="w-5 h-5 flex-shrink-0" />
+                    <span className="font-medium">{item.label}</span>
+                    {isPathActive(item.href) && <ChevronRight className="w-4 h-4 ml-auto" />}
+                </Link>
+            ))}
+        </nav>
+    );
+
+    // Sayfa başlığını bul
+    const getPageTitle = () => {
+        const path = location.pathname;
+        
+        // Admin menüsünde ara
+        for (const menu of adminMenuStructure) {
+            if (menu.href === path) return menu.label;
+            if (menu.children) {
+                for (const child of menu.children) {
+                    if (child.href === path) return child.label;
+                    if (child.subChildren) {
+                        for (const sub of child.subChildren) {
+                            if (sub.href === path) return sub.label;
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Müşteri/teknisyen menüsünde ara
+        const simpleItems = isTechnician ? technicianNavItems : customerNavItems;
+        const found = simpleItems.find(i => path.startsWith(i.href));
+        if (found) return found.label;
+        
+        return 'Portal';
+    };
+
+    return (
+        <div className="min-h-screen bg-slate-50 flex">
+            {/* Mobile Overlay */}
+            {sidebarOpen && (
+                <div
+                    className="fixed inset-0 bg-black/50 z-40 md:hidden"
+                    onClick={() => setSidebarOpen(false)}
+                />
+            )}
+
+            {/* Sidebar */}
+            <aside
+                className={`fixed md:sticky top-0 left-0 z-50 w-72 h-screen sidebar-gradient flex flex-col transform transition-transform duration-300 ${
+                    sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+                }`}
+            >
+                {/* Logo */}
+                <div className="p-4 border-b border-white/10 flex justify-center">
+                    <Link to="/dashboard" className="block" data-testid="logo-link">
+                        <img
+                            src={LOGO_URL}
+                            alt="Orwion Teknoloji"
+                            className="h-14 w-auto"
+                        />
+                    </Link>
+                </div>
+
+                {/* Navigation */}
+                <ScrollArea className="flex-1 py-4">
+                    {isAdmin ? renderAdminMenu() : renderSimpleMenu(isTechnician ? technicianNavItems : customerNavItems)}
+                </ScrollArea>
+
+                {/* User Info */}
+                <div className="p-4 border-t border-white/10">
+                    <div className="flex items-center gap-3 px-3 py-2 mb-2">
+                        <div className="w-10 h-10 rounded-full bg-orwion-green flex items-center justify-center text-white font-semibold">
+                            {user?.name?.charAt(0)?.toUpperCase()}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <p className="text-white font-medium text-sm truncate">{user?.name}</p>
+                            <p className="text-white/60 text-xs truncate">{user?.email}</p>
+                        </div>
+                    </div>
+                    <Button
+                        variant="ghost"
+                        onClick={handleLogout}
+                        data-testid="logout-btn"
+                        className="w-full justify-start text-white/70 hover:text-white hover:bg-white/10"
+                    >
+                        <LogOut className="w-4 h-4 mr-2" />
+                        Çıkış Yap
+                    </Button>
+                </div>
+            </aside>
+
+            {/* Main Content */}
+            <div className="flex-1 flex flex-col min-w-0">
+                {/* Header */}
+                <header className="h-16 bg-white border-b border-slate-200 flex items-center px-4 md:px-6 justify-between sticky top-0 z-30 shadow-sm">
+                    <div className="flex items-center gap-4">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="md:hidden"
+                            onClick={() => setSidebarOpen(true)}
+                            data-testid="mobile-menu-btn"
+                        >
+                            <Menu className="w-5 h-5" />
+                        </Button>
+                        <div className="hidden md:block">
+                            <h1 className="font-heading font-semibold text-lg text-slate-800">
+                                {getPageTitle()}
+                            </h1>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                        <Badge variant="outline" className="hidden sm:flex gap-1 items-center">
+                            {isAdmin ? <ShieldCheck className="w-3 h-3" /> : <Briefcase className="w-3 h-3" />}
+                            {isAdmin ? 'Admin' : isTechnician ? 'Teknisyen' : 'Müşteri'}
+                        </Badge>
+                        <Link to="/notifications" data-testid="notifications-btn">
+                            <Button variant="ghost" size="icon" className="relative">
+                                <Bell className="w-5 h-5" />
+                            </Button>
+                        </Link>
+                    </div>
+                </header>
+
+                {/* Page Content */}
+                <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
+                    <div className="animate-fade-in">
+                        {children}
+                    </div>
+                </main>
+            </div>
+        </div>
+    );
+}
+
+export default Layout;

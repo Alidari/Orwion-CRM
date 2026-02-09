@@ -1,0 +1,154 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --background: 210 40% 98%;
+        --foreground: 215 25% 20%;
+        --card: 0 0% 100%;
+        --card-foreground: 215 25% 20%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 215 25% 20%;
+        --primary: 95 45% 46%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 210 52% 22%;
+        --secondary-foreground: 0 0% 100%;
+        --muted: 210 40% 96%;
+        --muted-foreground: 215 16% 47%;
+        --accent: 213 31% 24%;
+        --accent-foreground: 0 0% 100%;
+        --destructive: 0 84% 60%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 214 32% 91%;
+        --input: 214 32% 91%;
+        --ring: 95 45% 46%;
+        --chart-1: 95 45% 46%;
+        --chart-2: 210 52% 22%;
+        --chart-3: 213 31% 24%;
+        --chart-4: 38 92% 50%;
+        --chart-5: 0 84% 60%;
+        --radius: 0.5rem;
+
+        --orwion-green: #66a345;
+        --orwion-navy: #1B3A57;
+        --orwion-grey: #2C3E50;
+    }
+
+    .dark {
+        --background: 222 47% 11%;
+        --foreground: 210 40% 98%;
+        --card: 217 33% 17%;
+        --card-foreground: 210 40% 98%;
+        --popover: 217 33% 17%;
+        --popover-foreground: 210 40% 98%;
+        --primary: 95 45% 46%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 210 52% 22%;
+        --secondary-foreground: 0 0% 100%;
+        --muted: 217 33% 17%;
+        --muted-foreground: 215 20% 65%;
+        --accent: 217 33% 17%;
+        --accent-foreground: 210 40% 98%;
+        --destructive: 0 62% 30%;
+        --destructive-foreground: 0 0% 98%;
+        --border: 217 33% 17%;
+        --input: 217 33% 17%;
+        --ring: 95 45% 46%;
+        --chart-1: 95 45% 46%;
+        --chart-2: 210 52% 35%;
+        --chart-3: 213 31% 35%;
+        --chart-4: 38 92% 50%;
+        --chart-5: 0 84% 60%;
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+    body {
+        @apply bg-background text-foreground;
+        font-family: 'Inter', sans-serif;
+    }
+    h1, h2, h3, h4, h5, h6 {
+        font-family: 'Manrope', sans-serif;
+    }
+    code, pre {
+        font-family: 'JetBrains Mono', monospace;
+    }
+}
+
+@layer utilities {
+    .font-heading {
+        font-family: 'Manrope', sans-serif;
+    }
+    .font-body {
+        font-family: 'Inter', sans-serif;
+    }
+    .font-mono {
+        font-family: 'JetBrains Mono', monospace;
+    }
+}
+
+@layer components {
+    .sidebar-gradient {
+        background: linear-gradient(180deg, #1B3A57 0%, #0f2438 100%);
+    }
+    .login-left-bg {
+        background-color: #1B3A57 !important;
+    }
+    .card-metric {
+        @apply bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden;
+        border-top: 4px solid #66a345;
+    }
+    .btn-primary {
+        @apply bg-[#66a345] hover:bg-[#558b38] text-white font-medium shadow-sm transition-all active:scale-95;
+    }
+    .btn-secondary {
+        @apply bg-[#1B3A57] hover:bg-[#142d45] text-white font-medium shadow-sm transition-all;
+    }
+    .input-orwion {
+        @apply flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#66a345] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    }
+}
+
+@layer base {
+    [data-debug-wrapper="true"] {
+        display: contents !important;
+    }
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.signature-canvas {
+    touch-action: none;
+    cursor: crosshair;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
