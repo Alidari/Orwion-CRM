@@ -1,15 +1,17 @@
 # 🔄 Migration Planı: Python FastAPI + MongoDB → NestJS + PostgreSQL + Prisma
+# 🔄 Frontend Modernizasyonu: React (CRA+JS) → Vite + React + TypeScript
 
-> **Tarih:** 2026-02-10  
-> **Mevcut Stack:** Python FastAPI + MongoDB (Motor) + Monolitik `server.py`  
-> **Hedef Stack:** NestJS + PostgreSQL + Prisma ORM + TypeScript  
-> **Tahmini Toplam Süre:** ~7–10 gün (tam zamanlı)
+> **Tarih:** 2026-02-11  
+> **Mevcut Stack:** Python FastAPI + MongoDB + React (CRA)  
+> **Hedef Stack:** NestJS + PostgreSQL + Prisma ORM + Vite + React + TypeScript  
+> **Tahmini Toplam Süre:** ~10–14 gün (tam zamanlı)
 
 ---
 
 ## 📋 İçindekiler
 
-- [Faz 0 — Proje Kurulumu](#faz-0--proje-kurulumu)
+- [Faz 0 — Proje Kurulumu (Backend)](#faz-0--proje-kurulumu-backend)
+- [Faz 0.5 — Frontend Modernizasyonu (Vite + TS)](#faz-05--frontend-modernizasyonu-vite--ts)
 - [Faz 1 — Veritabanı Şeması (Prisma)](#faz-1--veritabanı-şeması-prisma)
 - [Faz 2 — Auth Modülü](#faz-2--auth-modülü)
 - [Faz 3 — Temel CRUD Modülleri](#faz-3--temel-crud-modülleri)
@@ -18,7 +20,7 @@
 - [Faz 6 — Otel Operasyon Modülleri](#faz-6--otel-operasyon-modülleri)
 - [Faz 7 — Dashboard, Dosya Yükleme & Ortak Servisler](#faz-7--dashboard-dosya-yükleme--ortak-servisler)
 - [Faz 8 — Veri Migrasyonu (MongoDB → PostgreSQL)](#faz-8--veri-migrasyonu-mongodb--postgresql)
-- [Faz 9 — Frontend Entegrasyonu](#faz-9--frontend-entegrasyonu)
+- [Faz 9 — API Entegrasyonu & Tip Güvenliği](#faz-9--api-entegrasyonu--tip-güvenliği)
 - [Faz 10 — Test, Polish & Deploy](#faz-10--test-polish--deploy)
 - [Hedef Dosya Yapısı](#hedef-dosya-yapısı)
 - [Ortam Değişkenleri](#ortam-değişkenleri)
@@ -26,7 +28,7 @@
 
 ---
 
-## Faz 0 — Proje Kurulumu
+## Faz 0 — Proje Kurulumu (Backend)
 
 > **Amaç:** NestJS projesini oluştur, Prisma'yı kur, PostgreSQL bağlantısını yap.  
 > **Tahmini Süre:** ~2 saat
@@ -87,6 +89,37 @@
 - `yarn start:dev` ile NestJS çalışıyor
 - `GET /` endpoint'i "Hello World" dönüyor
 - Prisma PostgreSQL'e bağlanabiliyor
+
+---
+
+## Faz 0.5 — Frontend Modernizasyonu (Vite + TS)
+
+> **Amaç:** Mevcut React projesini Vite'e taşı ve TypeScript'e geçişi başlat.  
+> **Tahmini Süre:** ~1 gün
+
+### Yapılacaklar
+
+- [ ] **0.5.1** — Vite Bağımlılıklarını Ekle:
+  ```bash
+  cd frontend
+  yarn add -D vite @vitejs/plugin-react typescript @types/react @types/react-dom
+  yarn remove react-scripts @craco/craco
+  ```
+- [ ] **0.5.2** — `vite.config.ts` oluştur ve Alias ayarlarını yap (@/ -> src/).
+- [ ] **0.5.3** — `public/index.html` dosyasını kök dizine taşı ve `<script type="module" src="/src/index.jsx"></script>` ekle.
+- [ ] **0.5.4** — `package.json` scriptlerini güncelle (start -> vite, build -> vite build).
+- [ ] **0.5.5** — TypeScript Konfigürasyonu:
+  - `tsconfig.json` oluştur.
+  - Dosya uzantılarını yavaş yavaş `.js/.jsx` -> `.ts/.tsx` olarak değiştir.
+- [ ] **0.5.6** — TanStack Query (React Query) Kurulumu:
+  ```bash
+  yarn add @tanstack/react-query @tanstack/react-query-devtools
+  ```
+
+### Kabul Kriteri
+- `npm start` ile Vite dev server 1 saniyenin altında açılıyor.
+- Build işlemi hatasız tamamlanıyor.
+- TypeScript hataları (en azından kritik olanlar) temizlendi.
 
 ---
 
@@ -691,60 +724,29 @@ src/{module}/
 
 ---
 
-## Faz 9 — Frontend Entegrasyonu
+## Faz 9 — API Entegrasyonu & Tip Güvenliği
 
-> **Amaç:** Frontend'i yeni backend'e bağla, API uyumluluğunu doğrula  
-> **Tahmini Süre:** ~2 saat
+> **Amaç:** Frontend'i yeni backend'e bağla, NestJS DTO'larını frontend interface'leri olarak kullan.  
+> **Tahmini Süre:** ~1 gün
 
 ### Yapılacaklar
 
-- [ ] **9.1** — Frontend `.env` kontrol et:
-  ```env
-  REACT_APP_BACKEND_URL=http://localhost:3001
-  ```
-  > Port farklı olabilir; NestJS default 3000, React de 3000 kullanıyor. NestJS'i 3001'de çalıştır.
-
-- [ ] **9.2** — API response formatı uyumluluk kontrolü:
-  
-  **Kritik fark:** FastAPI direkt model dönüyor, NestJS de aynısını yapmalı.
-  
-  Kontrol edilecekler:
-  - [ ] Response field isimleri aynı mı? (`company_name` vs `companyName`)
-    - **ÖNEMLİ:** Frontend `snake_case` bekliyor (Python convention), NestJS `camelCase` döner
-    - **Çözüm 1:** Frontend'i `camelCase`'e güncelle (tercih edilen)
-    - **Çözüm 2:** NestJS'te `ClassSerializerInterceptor` ile `snake_case`'e dönüştür
-  - [ ] Tarih formatları aynı mı? (ISO 8601)
-  - [ ] Hata response formatı aynı mı?
-
-- [ ] **9.3** — Frontend `lib/api.js` güncelleme:
-  - Response field isimlerini `camelCase`'e güncelle (eğer Çözüm 1 seçildiyse)
-  - Tüm sayfa bileşenlerinde alan isimlerini güncelle:
-    ```javascript
-    // Eski (snake_case):
-    ticket.company_name
-    ticket.created_by_name
-    ticket.assigned_to_name
-
-    // Yeni (camelCase):
-    ticket.companyName
-    ticket.createdByName
-    ticket.assignedToName
+- [ ] **9.1** — API Servis Katmanı Güncelleme:
+  - `lib/api.js` dosyasını `lib/api.ts` yap.
+  - Axios instance'ı NestJS portuna (3001) yönlendir.
+- [ ] **9.2** — Tip Tanımlamaları:
+  - Backend'deki Prisma modellerine uygun `types/` klasörü oluştur.
+  - `User`, `Ticket`, `Company` gibi temel tipleri tanımla.
+- [ ] **9.3** — snake_case → camelCase Dönüşümü:
+  - Frontend'de API'dan gelen verileri `camelCase` bekleyecek şekilde güncelle.
+  - Örn: `ticket.company_name` -> `ticket.companyName`
+- [ ] **9.4** — React Query Hook'ları Oluştur:
+  - Her modül için (tickets, companies vb.) custom hook'lar yaz:
+    ```typescript
+    export const useTickets = () => useQuery({ queryKey: ['tickets'], queryFn: fetchTickets });
     ```
-
-- [ ] **9.4** — Her sayfayı tek tek test et:
-  - [ ] Login / Register
-  - [ ] Dashboard
-  - [ ] Companies (list + form)
-  - [ ] Assets (list + form)
-  - [ ] Tickets (list + form)
-  - [ ] Proposals (list + form)
-  - [ ] Service Forms
-  - [ ] Users
-  - [ ] Notifications
-  - [ ] CRM (requests + guests + department)
-  - [ ] Bar Stock
-  - [ ] Reservations
-  - [ ] Reviews
+- [ ] **9.5** — Sayfa Testleri:
+  - Tüm CRUD formlarını yeni API ile test et.
 
 ### Kabul Kriteri
 - Frontend tüm sayfalarla çalışıyor
@@ -957,8 +959,22 @@ CRM/
 │   ├── server.py
 │   └── requirements.txt
 │
-├── frontend/                             # React Frontend (değişmez)
-│   └── ...
+├── frontend/                             # React Frontend (Vite + TS)
+│   ├── src/
+│   │   ├── main.tsx                      # Entry point (Vite)
+│   │   ├── App.tsx
+│   │   ├── components/                   # Shadcn UI & Custom Components
+│   │   ├── hooks/                        # Custom Hooks (React Query)
+│   │   ├── lib/
+│   │   │   └── api.ts                    # Axios instance
+│   │   ├── types/                        # TypeScript Interfaces/Types
+│   │   └── pages/                        # Page components
+│   ├── public/
+│   ├── index.html                        # Vite entry html
+│   ├── vite.config.ts
+│   ├── tsconfig.json
+│   ├── package.json
+│   └── .env
 │
 ├── docker-compose.yml
 ├── MIGRATION_PLAN.md                     # Bu dosya
@@ -1007,7 +1023,7 @@ HOTEL_NAME="Orwion Otel"
 
 ### Frontend `.env`
 ```env
-REACT_APP_BACKEND_URL=http://localhost:3001
+VITE_API_URL=http://localhost:3001/api
 ```
 
 ---
@@ -1017,13 +1033,15 @@ REACT_APP_BACKEND_URL=http://localhost:3001
 | # | Risk | Etki | Önlem |
 |---|------|------|-------|
 | 1 | **snake_case → camelCase** geçişi | Frontend'de tüm field isimleri değişmeli | Faz 9'da sistematik find/replace |
-| 2 | **Veri kaybı** migration sırasında | Kritik | Migration öncesi MongoDB backup al |
-| 3 | **Emergent LLM** NestJS'te çalışmayabilir | Çeviri servisi etkilenir | Alternatif: OpenAI SDK veya doğrudan HTTP call |
-| 4 | **bcrypt hash uyumu** | Eski şifreler çalışmayabilir | Test: Python bcrypt → Node bcrypt uyumlu (genelde uyumlu) |
-| 5 | **Dosya upload path** değişikliği | Eski dosyalar erişilemez olabilir | Upload klasörünü taşı veya symlink oluştur |
-| 6 | **WhatsApp webhook** URL değişikliği | Meta webhook'u yeni URL'e yönlendirilmeli | Meta Developer Console'da güncelle |
-| 7 | **PostgreSQL kurulumu** | Local geliştirme ortamında gerekli | Docker ile PostgreSQL çalıştır veya local yükle |
-| 8 | **Downtime** geçiş sırasında | Kullanıcılar etkilenir | Paralel çalıştırma ile sıfır kesinti |
+| 2 | **TypeScript Hataları** | Derleme hataları ve "any" kullanımı | Kademeli geçiş, kritik tiplerin öncelendirilmesi |
+| 3 | **Vite Yapılandırması** | Build veya Alias hataları | `vite.config.ts`'de path resolver ayarı |
+| 4 | **Veri kaybı** migration sırasında | Kritik | Migration öncesi MongoDB backup al |
+| 5 | **Emergent LLM** NestJS'te çalışmayabilir | Çeviri servisi etkilenir | Alternatif: OpenAI SDK veya doğrudan HTTP call |
+| 6 | **bcrypt hash uyumu** | Eski şifreler çalışmayabilir | Test: Python bcrypt → Node bcrypt uyumlu (genelde uyumlu) |
+| 7 | **Dosya upload path** değişikliği | Eski dosyalar erişilemez olabilir | Upload klasörünü taşı veya symlink oluştur |
+| 8 | **WhatsApp webhook** URL değişikliği | Meta webhook'u yeni URL'e yönlendirilmeli | Meta Developer Console'da güncelle |
+| 9 | **PostgreSQL kurulumu** | Local geliştirme ortamında gerekli | Docker ile PostgreSQL çalıştır veya local yükle |
+| 10 | **Downtime** geçiş sırasında | Kullanıcılar etkilenir | Paralel çalıştırma ile sıfır kesinti |
 
 ### Önerilen Geçiş Stratejisi
 ```
@@ -1041,7 +1059,8 @@ REACT_APP_BACKEND_URL=http://localhost:3001
 
 | Faz | Açıklama | Durum | Tarih |
 |:---:|----------|:-----:|-------|
-| 0 | Proje Kurulumu | ⬜ Bekliyor | — |
+| 0 | Proje Kurulumu (Backend) | ⬜ Bekliyor | — |
+| 0.5 | Frontend Modernizasyonu | ⬜ Bekliyor | — |
 | 1 | Veritabanı Şeması | ⬜ Bekliyor | — |
 | 2 | Auth Modülü | ⬜ Bekliyor | — |
 | 3 | Temel CRUD | ⬜ Bekliyor | — |
@@ -1050,5 +1069,5 @@ REACT_APP_BACKEND_URL=http://localhost:3001
 | 6 | Otel Operasyon | ⬜ Bekliyor | — |
 | 7 | Dashboard & Upload | ⬜ Bekliyor | — |
 | 8 | Veri Migrasyonu | ⬜ Bekliyor | — |
-| 9 | Frontend Entegrasyonu | ⬜ Bekliyor | — |
+| 9 | API Entegrasyonu | ⬜ Bekliyor | — |
 | 10 | Test & Deploy | ⬜ Bekliyor | — |
