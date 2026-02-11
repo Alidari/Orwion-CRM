@@ -15,7 +15,7 @@ import jwt
 import bcrypt
 import base64
 import httpx
-from emergentintegrations.llm.chat import LlmChat, UserMessage
+# from emergentintegrations.llm.chat import LlmChat, UserMessage
 from twilio.rest import Client as TwilioClient
 from twilio.base.exceptions import TwilioRestException
 
@@ -1205,43 +1205,8 @@ async def health_check():
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
 
 async def translate_message_to_turkish(message: str) -> dict:
-    """Translate guest message to Turkish using AI"""
-    if not EMERGENT_LLM_KEY:
-        return {"translated": message, "detected_language": "unknown"}
-    
-    try:
-        chat = LlmChat(
-            api_key=EMERGENT_LLM_KEY,
-            session_id=f"translate-{uuid.uuid4()}",
-            system_message="You are a translation assistant. You detect languages and translate messages to Turkish."
-        ).with_model("anthropic", "claude-4-sonnet-20250514")
-        
-        prompt = f"""Analyze the following hotel guest message:
-1. Detect the language of the message
-2. If it's not in Turkish, translate it to Turkish
-3. If it's already in Turkish, just return the original message
-
-Return your response in this exact JSON format:
-{{"detected_language": "detected language name", "translated_message": "Turkish translation or original if already Turkish"}}
-
-Guest message: {message}"""
-        
-        user_msg = UserMessage(text=prompt)
-        response = await chat.send_message(user_msg)
-        
-        import json
-        import re
-        json_match = re.search(r'\{[^{}]*\}', response)
-        if json_match:
-            result = json.loads(json_match.group())
-            return {
-                "translated": result.get("translated_message", message),
-                "detected_language": result.get("detected_language", "unknown")
-            }
-        return {"translated": message, "detected_language": "unknown"}
-    except Exception as e:
-        logger.error(f"Translation error: {e}")
-        return {"translated": message, "detected_language": "error"}
+    """Stubbed translation - original message returned"""
+    return {"translated": message, "detected_language": "unknown"}
 
 # ===================== WHATSAPP SERVICE =====================
 

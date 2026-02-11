@@ -97,10 +97,10 @@ export function Companies() {
                                     <h3 className="font-semibold text-slate-800 mb-3">{company.name}</h3>
 
                                     <div className="space-y-2 text-sm text-slate-500">
-                                        {company.contact_person && (
+                                        {company.contactPerson && (
                                             <div className="flex items-center gap-2">
                                                 <User className="w-3 h-3" />
-                                                <span className="truncate">{company.contact_person}</span>
+                                                <span className="truncate">{company.contactPerson}</span>
                                             </div>
                                         )}
                                         {company.email && (
@@ -118,7 +118,7 @@ export function Companies() {
                                     </div>
 
                                     <div className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-400">
-                                        Oluşturma: {formatDate(company.created_at)}
+                                        Oluşturma: {formatDate(company.createdAt)}
                                     </div>
                                 </CardContent>
                             </Card>

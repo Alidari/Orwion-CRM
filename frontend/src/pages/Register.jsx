@@ -54,7 +54,7 @@ export function Register() {
             });
             navigate('/dashboard');
         } catch (err) {
-            setError(err.response?.data?.detail || 'Kayıt olurken bir hata oluştu');
+            setError(err.response?.data?.message || 'Kayıt olurken bir hata oluştu');
         } finally {
             setLoading(false);
         }
@@ -63,7 +63,7 @@ export function Register() {
     return (
         <div className="min-h-screen flex">
             {/* Left Side */}
-            <div className="hidden lg:flex lg:w-1/2 relative" style={{backgroundColor: '#1B3A57'}}>
+            <div className="hidden lg:flex lg:w-1/2 relative" style={{ backgroundColor: '#1B3A57' }}>
                 <div className="absolute inset-0 flex flex-col items-center justify-center p-12">
                     <img src={LOGO_URL} alt="Orwion" className="h-32 w-auto mb-12" />
                     <h1 className="font-heading text-4xl font-bold mb-4 text-white text-center">

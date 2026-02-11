@@ -55,8 +55,8 @@ class OrwionAPITester:
                 response = requests.get(url, headers=headers, timeout=30)
             elif method == 'POST':
                 response = requests.post(url, json=data, headers=headers, timeout=30)
-            elif method == 'PUT':
-                response = requests.put(url, json=data, headers=headers, timeout=30)
+            elif method == 'PATCH':
+                response = requests.patch(url, json=data, headers=headers, timeout=30)
             elif method == 'DELETE':
                 response = requests.delete(url, headers=headers, timeout=30)
             else:
@@ -148,8 +148,8 @@ class OrwionAPITester:
             "address": "Test Address 123",
             "phone": "+90 555 123 4567",
             "email": "test@company.com",
-            "tax_number": "1234567890",
-            "contact_person": "Test Contact"
+            "taxNumber": "1234567890",
+            "contactPerson": "Test Contact"
         }
         
         success, data = self.make_request('POST', 'companies', company_data, 200)
@@ -173,7 +173,7 @@ class OrwionAPITester:
         
         # Update company
         update_data = {"name": "Updated Test Company"}
-        success, data = self.make_request('PUT', f'companies/{company_id}', update_data)
+        success, data = self.make_request('PATCH', f'companies/{company_id}', update_data)
         self.log_result("Update Company", success,
                        "" if success else f"Failed to update: {data}")
         
@@ -184,11 +184,11 @@ class OrwionAPITester:
         # Create asset
         asset_data = {
             "name": f"Test Server {datetime.now().strftime('%H%M%S')}",
-            "serial_number": f"SN{datetime.now().strftime('%Y%m%d%H%M%S')}",
+            "serialNumber": f"SN{datetime.now().strftime('%Y%m%d%H%M%S')}",
             "category": "network",
-            "company_id": company_id,
-            "installation_date": datetime.now().isoformat(),
-            "warranty_months": 24,
+            "companyId": company_id,
+            "installationDate": datetime.now().isoformat(),
+            "warrantyMonths": 24,
             "description": "Test network device"
         }
         
@@ -214,7 +214,7 @@ class OrwionAPITester:
         # Test warranty calculation
         if success and isinstance(data, list) and len(data) > 0:
             asset = next((a for a in data if a['id'] == asset_id), None)
-            if asset and 'warranty_end_date' in asset:
+            if asset and 'warrantyEndDate' in asset:
                 self.log_result("Warranty Calculation", True)
             else:
                 self.log_result("Warranty Calculation", False, "Missing warranty_end_date")
@@ -227,12 +227,12 @@ class OrwionAPITester:
         ticket_data = {
             "title": f"Test Service Request {datetime.now().strftime('%H%M%S')}",
             "description": "Test ticket for network issue",
-            "company_id": company_id,
+            "companyId": company_id,
             "priority": "medium"
         }
         
         if asset_id:
-            ticket_data["asset_id"] = asset_id
+            ticket_data["assetId"] = asset_id
         
         success, data = self.make_request('POST', 'tickets', ticket_data, 200)
         if not success:
@@ -254,8 +254,8 @@ class OrwionAPITester:
                        "" if success else f"Failed to list tickets: {data}")
         
         # Update ticket status
-        update_data = {"status": "assigned", "assigned_to": self.user_id}
-        success, data = self.make_request('PUT', f'tickets/{ticket_id}', update_data)
+        update_data = {"status": "assigned", "assignedToId": self.user_id}
+        success, data = self.make_request('PATCH', f'tickets/{ticket_id}', update_data)
         self.log_result("Update Ticket", success,
                        "" if success else f"Failed to update: {data}")
         
@@ -266,7 +266,7 @@ class OrwionAPITester:
         # Create proposal
         proposal_data = {
             "title": f"Test Proposal {datetime.now().strftime('%H%M%S')}",
-            "company_id": company_id,
+            "companyId": company_id,
             "line_items": [
                 {
                     "description": "Network Setup Service",
@@ -321,7 +321,7 @@ class OrwionAPITester:
         
         # Update proposal status
         update_data = {"status": "sent"}
-        success, data = self.make_request('PUT', f'proposals/{proposal_id}', update_data)
+        success, data = self.make_request('PATCH', f'proposals/{proposal_id}', update_data)
         self.log_result("Update Proposal", success,
                        "" if success else f"Failed to update: {data}")
         
@@ -331,8 +331,8 @@ class OrwionAPITester:
         """Test service form operations"""
         # Create service form
         form_data = {
-            "ticket_id": ticket_id,
-            "work_description": "Replaced network switch and configured VLAN",
+            "ticketId": ticket_id,
+            "workDescription": "Replaced network switch and configured VLAN",
             "parts_used": [
                 {"name": "Network Cable", "quantity": 2, "part_number": "CAT6-001"},
                 {"name": "Switch Port", "quantity": 1, "part_number": "SW-PORT-24"}
@@ -361,7 +361,7 @@ class OrwionAPITester:
         if success and len(data) > 0:
             # Mark first notification as read
             notification_id = data[0]['id']
-            success, _ = self.make_request('PUT', f'notifications/{notification_id}/read')
+            success, _ = self.make_request('PATCH', f'notifications/{notification_id}/read')
             self.log_result("Mark Notification Read", success)
 
     def test_user_management(self):
@@ -389,7 +389,7 @@ class OrwionAPITester:
                        "" if success else f"Failed to filter assets: {data}")
         
         # Test company filtering
-        success, data = self.make_request('GET', f'tickets?company_id={company_id}')
+        success, data = self.make_request('GET', f'tickets?companyId={company_id}')
         self.log_result("Filter by Company", success and isinstance(data, list),
                        "" if success else f"Failed to filter by company: {data}")
 

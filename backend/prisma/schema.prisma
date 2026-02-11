@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  password     String
+  name         String
+  role         String    @default("customer") // admin, customer, technician
+  phone        String?
+  companyId    String?
+  company      Company?  @relation(fields: [companyId], references: [id])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  createdTickets  Ticket[] @relation("CreatedBy")
+  assignedTickets Ticket[] @relation("AssignedTo")
+  serviceForms    ServiceForm[]
+  proposals       Proposal[]
+  assignedGuestRequests GuestRequest[]
+}
+
+model Company {
+  id            String    @id @default(uuid())
+  name          String
+  address       String?
+  phone         String?
+  email         String?
+  taxNumber     String?
+  contactPerson String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  users         User[]
+  assets        Asset[]
+  tickets       Ticket[]
+  serviceForms  ServiceForm[]
+  proposals     Proposal[]
+  inventoryItems InventoryItem[]
+}
+
+model Asset {
+  id                String    @id @default(uuid())
+  name              String
+  serialNumber      String
+  category          String // network, software, low_voltage, other
+  companyId         String
+  company           Company   @relation(fields: [companyId], references: [id])
+  installationDate  DateTime
+  warrantyMonths    Int       @default(24)
+  description       String?
+  barcode           String?
+  status            String    @default("active")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  tickets           Ticket[]
+}
+
+model Ticket {
+  id              String    @id @default(uuid())
+  title           String
+  description     String
+  assetId         String?
+  asset           Asset?    @relation(fields: [assetId], references: [id])
+  companyId       String
+  company         Company   @relation(fields: [companyId], references: [id])
+  createdById     String
+  createdBy       User      @relation("CreatedBy", fields: [createdById], references: [id])
+  assignedToId    String?
+  assignedTo      User?     @relation("AssignedTo", fields: [assignedToId], references: [id])
+  status          String    @default("pending") // pending, assigned, in_progress, completed, cancelled
+  priority        String    @default("medium") // low, medium, high, urgent
+  attachments     String    @default("[]") // JSON string for list of URLs
+  resolutionNotes String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  serviceForms    ServiceForm[]
+}
+
+model ServiceForm {
+  id                String    @id @default(uuid())
+  ticketId          String
+  ticket            Ticket    @relation(fields: [ticketId], references: [id])
+  companyId         String
+  company           Company   @relation(fields: [companyId], references: [id])
+  technicianId      String
+  technician        User      @relation(fields: [technicianId], references: [id])
+  workDescription   String
+  partsUsed         String    @default("[]") // JSON string
+  laborHours        Float     @default(0)
+  customerSignature String?   // Base64 or URL
+  technicianNotes   String?
+  status            String    @default("draft") // draft, signed
+  createdAt         DateTime  @default(now())
+  signedAt          DateTime?
+}
+
+model Proposal {
+  id              String    @id @default(uuid())
+  title           String
+  companyId       String
+  company         Company   @relation(fields: [companyId], references: [id])
+  createdById     String
+  createdBy       User      @relation(fields: [createdById], references: [id])
+  lineItems       String    @default("[]") // JSON string
+  discountPercent Float     @default(0)
+  taxPercent      Float     @default(20)
+  notes           String?
+  validUntil      DateTime?
+  status          String    @default("draft") // draft, sent, approved, rejected, expired
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model GuestRequest {
+  id                String    @id @default(uuid())
+  guestName         String
+  roomNumber        String
+  guestPhone        String?
+  originalMessage   String
+  translatedMessage String?
+  detectedLanguage  String?
+  department        String    // technical, front_desk, kitchen, housekeeping, management, other
+  priority          String    @default("medium")
+  status            String    @default("pending") // pending, in_progress, resolved, cancelled
+  source            String    @default("manual") // manual, whatsapp, phone, email
+  assignedToId      String?
+  assignedTo        User?     @relation(fields: [assignedToId], references: [id])
+  resolutionNotes   String?
+  notes             String?
+  whatsappSent      Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  resolvedAt        DateTime?
+}
+
+model InventoryItem {
+  id           String    @id @default(uuid())
+  companyId    String
+  company      Company   @relation(fields: [companyId], references: [id])
+  deviceType   String    @default("pc") // pc, laptop, printer, scanner, server, network, other
+  deviceName   String
+  brand        String?
+  model        String?
+  serialNumber String?
+  macAddress   String?
+  ipAddress    String?
+  userName     String?
+  username     String?
+  password     String?
+  location     String?
+  notes        String?
+  quantity     Int       @default(1)
+  status       String    @default("active")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([companyId])
+}

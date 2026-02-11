@@ -16,8 +16,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../components/ui/dialog';
 import { formatDate, formatDateTime, getStatusColor, getStatusLabel, getCategoryColor, getCategoryLabel, getDeviceTypeLabel, getDeviceTypeColor } from '../lib/utils';
 import { toast } from 'sonner';
-import { 
-    ArrowLeft, Save, Loader2, AlertTriangle, Trash2, Building2, Phone, Mail, User, 
+import {
+    ArrowLeft, Save, Loader2, AlertTriangle, Trash2, Building2, Phone, Mail, User,
     Server, FileSignature, Network, Plus, X, Move, Circle, Square, Router, Monitor,
     Wifi, Database, Shield, Cloud, Printer, MousePointer, Laptop, HardDrive, Eye, EyeOff, Copy
 } from 'lucide-react';
@@ -70,14 +70,14 @@ export function CompanyForm() {
     const [savingInventory, setSavingInventory] = useState(false);
     const [showPasswords, setShowPasswords] = useState({});
     const [inventoryForm, setInventoryForm] = useState({
-        device_type: 'pc',
-        device_name: '',
+        deviceType: 'pc',
+        deviceName: '',
         brand: '',
         model: '',
-        serial_number: '',
-        mac_address: '',
-        ip_address: '',
-        user_name: '',
+        serialNumber: '',
+        macAddress: '',
+        ipAddress: '',
+        userName: '',
         username: '',
         password: '',
         location: '',
@@ -90,8 +90,8 @@ export function CompanyForm() {
         address: '',
         phone: '',
         email: '',
-        tax_number: '',
-        contact_person: ''
+        taxNumber: '',
+        contactPerson: ''
     });
 
     useEffect(() => {
@@ -102,24 +102,24 @@ export function CompanyForm() {
         try {
             const [companyRes, assetsRes, formsRes, inventoryRes] = await Promise.all([
                 companiesAPI.getOne(id),
-                assetsAPI.getAll({ company_id: id }),
-                serviceFormsAPI.getAll({ company_id: id }),
-                inventoryAPI.getAll({ company_id: id })
+                assetsAPI.getAll({ companyId: id }),
+                serviceFormsAPI.getAll({ companyId: id }),
+                inventoryAPI.getAll({ companyId: id })
             ]);
-            
+
             const data = companyRes.data;
             setCompany(data);
             setAssets(assetsRes.data);
             setServiceForms(formsRes.data);
             setInventory(inventoryRes.data);
-            
+
             setFormData({
                 name: data.name,
                 address: data.address || '',
                 phone: data.phone || '',
                 email: data.email || '',
-                tax_number: data.tax_number || '',
-                contact_person: data.contact_person || ''
+                taxNumber: data.taxNumber || '',
+                contactPerson: data.contactPerson || ''
             });
 
             // Load topology from localStorage
@@ -152,7 +152,7 @@ export function CompanyForm() {
             }
             navigate('/companies');
         } catch (err) {
-            setError(err.response?.data?.detail || 'İşlem başarısız oldu');
+            setError(err.response?.data?.message || 'İşlem başarısız oldu');
         } finally {
             setSaving(false);
         }
@@ -160,7 +160,7 @@ export function CompanyForm() {
 
     const handleDelete = async () => {
         if (!window.confirm('Bu şirketi silmek istediğinizden emin misiniz?')) return;
-        
+
         setDeleting(true);
         try {
             await companiesAPI.delete(id);
@@ -207,14 +207,14 @@ export function CompanyForm() {
     // Inventory Functions
     const resetInventoryForm = () => {
         setInventoryForm({
-            device_type: 'pc',
-            device_name: '',
+            deviceType: 'pc',
+            deviceName: '',
             brand: '',
             model: '',
-            serial_number: '',
-            mac_address: '',
-            ip_address: '',
-            user_name: '',
+            serialNumber: '',
+            macAddress: '',
+            ipAddress: '',
+            userName: '',
             username: '',
             password: '',
             location: '',
@@ -228,14 +228,14 @@ export function CompanyForm() {
         if (item) {
             setEditingInventory(item);
             setInventoryForm({
-                device_type: item.device_type,
-                device_name: item.device_name,
+                deviceType: item.deviceType,
+                deviceName: item.deviceName,
                 brand: item.brand || '',
                 model: item.model || '',
-                serial_number: item.serial_number || '',
-                mac_address: item.mac_address || '',
-                ip_address: item.ip_address || '',
-                user_name: item.user_name || '',
+                serialNumber: item.serialNumber || '',
+                macAddress: item.macAddress || '',
+                ipAddress: item.ipAddress || '',
+                userName: item.userName || '',
                 username: item.username || '',
                 password: item.password || '',
                 location: item.location || '',
@@ -249,14 +249,14 @@ export function CompanyForm() {
     };
 
     const handleSaveInventory = async () => {
-        if (!inventoryForm.device_name.trim()) {
+        if (!inventoryForm.deviceName.trim()) {
             toast.error('Cihaz adı gerekli');
             return;
         }
 
         setSavingInventory(true);
         try {
-            const data = { ...inventoryForm, company_id: id };
+            const data = { ...inventoryForm, companyId: id };
             if (editingInventory) {
                 await inventoryAPI.update(editingInventory.id, data);
                 toast.success('Envanter güncellendi');
@@ -266,7 +266,7 @@ export function CompanyForm() {
             }
             setInventoryDialogOpen(false);
             resetInventoryForm();
-            const res = await inventoryAPI.getAll({ company_id: id });
+            const res = await inventoryAPI.getAll({ companyId: id });
             setInventory(res.data);
         } catch (err) {
             toast.error(err.response?.data?.detail || 'İşlem başarısız oldu');
@@ -277,7 +277,7 @@ export function CompanyForm() {
 
     const handleDeleteInventory = async (itemId) => {
         if (!window.confirm('Bu envanter kaydını silmek istediğinizden emin misiniz?')) return;
-        
+
         try {
             await inventoryAPI.delete(itemId);
             toast.success('Envanter silindi');
@@ -311,18 +311,18 @@ export function CompanyForm() {
 
     const handleNodeClick = (node, e) => {
         e.stopPropagation();
-        
+
         if (isConnecting && connectionStart && connectionStart.id !== node.id) {
             // Create connection
             const exists = connections.some(
                 c => (c.from === connectionStart.id && c.to === node.id) ||
-                     (c.from === node.id && c.to === connectionStart.id)
+                    (c.from === node.id && c.to === connectionStart.id)
             );
             if (!exists) {
-                setConnections([...connections, { 
+                setConnections([...connections, {
                     id: `conn_${Date.now()}`,
-                    from: connectionStart.id, 
-                    to: node.id 
+                    from: connectionStart.id,
+                    to: node.id
                 }]);
             }
             setIsConnecting(false);
@@ -348,8 +348,8 @@ export function CompanyForm() {
             const rect = e.currentTarget.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
-            
-            setNodes(nodes.map(n => 
+
+            setNodes(nodes.map(n =>
                 n.id === draggingNode.id ? { ...n, x, y } : n
             ));
         }
@@ -452,11 +452,11 @@ export function CompanyForm() {
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                         <div className="space-y-2">
-                                            <Label htmlFor="contact_person">Yetkili Kişi</Label>
+                                            <Label htmlFor="contactPerson">Yetkili Kişi</Label>
                                             <Input
-                                                id="contact_person"
-                                                value={formData.contact_person}
-                                                onChange={(e) => setFormData({ ...formData, contact_person: e.target.value })}
+                                                id="contactPerson"
+                                                value={formData.contactPerson}
+                                                onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
                                                 data-testid="contact-input"
                                             />
                                         </div>
@@ -483,11 +483,11 @@ export function CompanyForm() {
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label htmlFor="tax_number">Vergi Numarası</Label>
+                                            <Label htmlFor="taxNumber">Vergi Numarası</Label>
                                             <Input
-                                                id="tax_number"
-                                                value={formData.tax_number}
-                                                onChange={(e) => setFormData({ ...formData, tax_number: e.target.value })}
+                                                id="taxNumber"
+                                                value={formData.taxNumber}
+                                                onChange={(e) => setFormData({ ...formData, taxNumber: e.target.value })}
                                                 data-testid="tax-input"
                                             />
                                         </div>
@@ -506,7 +506,7 @@ export function CompanyForm() {
 
                                     {company && (
                                         <div className="text-sm text-slate-500">
-                                            Oluşturma: {formatDate(company.created_at)}
+                                            Oluşturma: {formatDate(company.createdAt)}
                                         </div>
                                     )}
 
@@ -576,34 +576,34 @@ export function CompanyForm() {
                                                     <TableRow key={item.id}>
                                                         <TableCell>
                                                             <div>
-                                                                <p className="font-medium">{item.device_name}</p>
+                                                                <p className="font-medium">{item.deviceName}</p>
                                                                 <p className="text-xs text-slate-500">
                                                                     {item.brand} {item.model}
                                                                 </p>
-                                                                {item.serial_number && (
-                                                                    <p className="text-xs text-slate-400 font-mono">{item.serial_number}</p>
+                                                                {item.serialNumber && (
+                                                                    <p className="text-xs text-slate-400 font-mono">{item.serialNumber}</p>
                                                                 )}
                                                             </div>
                                                         </TableCell>
                                                         <TableCell>
-                                                            <Badge className={getDeviceTypeColor(item.device_type)}>
-                                                                {getDeviceTypeLabel(item.device_type)}
+                                                            <Badge className={getDeviceTypeColor(item.deviceType)}>
+                                                                {getDeviceTypeLabel(item.deviceType)}
                                                             </Badge>
                                                         </TableCell>
                                                         <TableCell>
                                                             <div className="space-y-1">
-                                                                {item.ip_address && (
+                                                                {item.ipAddress && (
                                                                     <div className="flex items-center gap-1">
-                                                                        <span className="text-xs font-mono bg-slate-100 px-1.5 py-0.5 rounded">{item.ip_address}</span>
-                                                                        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => copyToClipboard(item.ip_address)}>
+                                                                        <span className="text-xs font-mono bg-slate-100 px-1.5 py-0.5 rounded">{item.ipAddress}</span>
+                                                                        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => copyToClipboard(item.ipAddress)}>
                                                                             <Copy className="h-3 w-3" />
                                                                         </Button>
                                                                     </div>
                                                                 )}
-                                                                {item.mac_address && (
+                                                                {item.macAddress && (
                                                                     <div className="flex items-center gap-1">
-                                                                        <span className="text-xs font-mono text-slate-500">{item.mac_address}</span>
-                                                                        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => copyToClipboard(item.mac_address)}>
+                                                                        <span className="text-xs font-mono text-slate-500">{item.macAddress}</span>
+                                                                        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => copyToClipboard(item.macAddress)}>
                                                                             <Copy className="h-3 w-3" />
                                                                         </Button>
                                                                     </div>
@@ -611,8 +611,8 @@ export function CompanyForm() {
                                                             </div>
                                                         </TableCell>
                                                         <TableCell>
-                                                            {item.user_name && (
-                                                                <p className="text-sm">{item.user_name}</p>
+                                                            {item.userName && (
+                                                                <p className="text-sm">{item.userName}</p>
                                                             )}
                                                             {item.location && (
                                                                 <p className="text-xs text-slate-500">{item.location}</p>
@@ -665,7 +665,7 @@ export function CompanyForm() {
                                     <div className="text-center py-12">
                                         <HardDrive className="w-12 h-12 mx-auto mb-4 text-slate-300" />
                                         <p className="text-slate-500">Henüz envanter kaydı yok</p>
-                                        <Button 
+                                        <Button
                                             className="mt-4 bg-orwion-green hover:bg-orwion-green-hover"
                                             onClick={() => openInventoryDialog()}
                                         >
@@ -745,7 +745,7 @@ export function CompanyForm() {
                                 </div>
 
                                 {/* Canvas */}
-                                <div 
+                                <div
                                     ref={canvasRef}
                                     className="relative w-full h-[500px] bg-slate-100 rounded-lg border-2 border-dashed border-slate-300 overflow-hidden"
                                     onClick={handleCanvasClick}
@@ -758,11 +758,11 @@ export function CompanyForm() {
                                     <svg className="absolute inset-0 w-full h-full pointer-events-none">
                                         <defs>
                                             <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
-                                                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e2e8f0" strokeWidth="0.5"/>
+                                                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e2e8f0" strokeWidth="0.5" />
                                             </pattern>
                                         </defs>
                                         <rect width="100%" height="100%" fill="url(#grid)" />
-                                        
+
                                         {/* Connections */}
                                         {connections.map(conn => {
                                             const fromNode = nodes.find(n => n.id === conn.from);
@@ -810,20 +810,18 @@ export function CompanyForm() {
                                         return (
                                             <div
                                                 key={node.id}
-                                                className={`absolute flex flex-col items-center cursor-move transition-transform ${
-                                                    isSelected ? 'scale-110 z-10' : ''
-                                                }`}
-                                                style={{ 
-                                                    left: node.x - 30, 
+                                                className={`absolute flex flex-col items-center cursor-move transition-transform ${isSelected ? 'scale-110 z-10' : ''
+                                                    }`}
+                                                style={{
+                                                    left: node.x - 30,
                                                     top: node.y - 30,
                                                 }}
                                                 onClick={(e) => handleNodeClick(node, e)}
                                                 onMouseDown={(e) => handleNodeDragStart(node, e)}
                                             >
-                                                <div 
-                                                    className={`w-14 h-14 rounded-xl flex items-center justify-center shadow-lg transition-all ${
-                                                        isSelected ? 'ring-4 ring-blue-400' : ''
-                                                    }`}
+                                                <div
+                                                    className={`w-14 h-14 rounded-xl flex items-center justify-center shadow-lg transition-all ${isSelected ? 'ring-4 ring-blue-400' : ''
+                                                        }`}
                                                     style={{ backgroundColor: node.color }}
                                                 >
                                                     <NodeIcon className="w-7 h-7 text-white" />
@@ -860,7 +858,7 @@ export function CompanyForm() {
                                             const Icon = type.icon;
                                             return (
                                                 <div key={type.id} className="flex items-center gap-1.5 text-xs">
-                                                    <div 
+                                                    <div
                                                         className="w-5 h-5 rounded flex items-center justify-center"
                                                         style={{ backgroundColor: type.color }}
                                                     >
@@ -900,14 +898,14 @@ export function CompanyForm() {
                                             {assets.map(asset => (
                                                 <TableRow key={asset.id} className="cursor-pointer hover:bg-slate-50" onClick={() => navigate(`/assets/${asset.id}`)}>
                                                     <TableCell className="font-medium">{asset.name}</TableCell>
-                                                    <TableCell className="font-mono text-sm">{asset.serial_number}</TableCell>
+                                                    <TableCell className="font-mono text-sm">{asset.serialNumber}</TableCell>
                                                     <TableCell>
                                                         <Badge variant="outline" className={getCategoryColor(asset.category)}>
                                                             {getCategoryLabel(asset.category)}
                                                         </Badge>
                                                     </TableCell>
-                                                    <TableCell>{formatDate(asset.installation_date)}</TableCell>
-                                                    <TableCell>{formatDate(asset.warranty_end_date)}</TableCell>
+                                                    <TableCell>{formatDate(asset.installationDate)}</TableCell>
+                                                    <TableCell>{formatDate(asset.warrantyEndDate)}</TableCell>
                                                     <TableCell>
                                                         <Badge className={getStatusColor(asset.status)}>
                                                             {getStatusLabel(asset.status)}
@@ -921,7 +919,7 @@ export function CompanyForm() {
                                     <div className="text-center py-12">
                                         <Server className="w-12 h-12 mx-auto mb-4 text-slate-300" />
                                         <p className="text-slate-500">Bu şirkete henüz ürün kaydedilmemiş</p>
-                                        <Button 
+                                        <Button
                                             className="mt-4 bg-orwion-green hover:bg-orwion-green-hover"
                                             onClick={() => navigate('/assets/new')}
                                         >
@@ -956,10 +954,10 @@ export function CompanyForm() {
                                         <TableBody>
                                             {serviceForms.map(form => (
                                                 <TableRow key={form.id}>
-                                                    <TableCell className="font-medium">{form.ticket_title}</TableCell>
-                                                    <TableCell>{form.technician_name}</TableCell>
-                                                    <TableCell className="max-w-xs truncate">{form.work_description}</TableCell>
-                                                    <TableCell>{formatDateTime(form.created_at)}</TableCell>
+                                                    <TableCell className="font-medium">{form.ticket?.title}</TableCell>
+                                                    <TableCell>{form.technician?.name}</TableCell>
+                                                    <TableCell className="max-w-xs truncate">{form.workDescription}</TableCell>
+                                                    <TableCell>{formatDateTime(form.createdAt)}</TableCell>
                                                     <TableCell>
                                                         <Badge className={getStatusColor(form.status)}>
                                                             {getStatusLabel(form.status)}
@@ -1008,11 +1006,11 @@ export function CompanyForm() {
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 <div className="space-y-2">
-                                    <Label htmlFor="contact_person">Yetkili Kişi</Label>
+                                    <Label htmlFor="contactPerson">Yetkili Kişi</Label>
                                     <Input
-                                        id="contact_person"
-                                        value={formData.contact_person}
-                                        onChange={(e) => setFormData({ ...formData, contact_person: e.target.value })}
+                                        id="contactPerson"
+                                        value={formData.contactPerson}
+                                        onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
                                         data-testid="contact-input"
                                     />
                                 </div>
@@ -1039,11 +1037,11 @@ export function CompanyForm() {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="tax_number">Vergi Numarası</Label>
+                                    <Label htmlFor="taxNumber">Vergi Numarası</Label>
                                     <Input
-                                        id="tax_number"
-                                        value={formData.tax_number}
-                                        onChange={(e) => setFormData({ ...formData, tax_number: e.target.value })}
+                                        id="taxNumber"
+                                        value={formData.taxNumber}
+                                        onChange={(e) => setFormData({ ...formData, taxNumber: e.target.value })}
                                         data-testid="tax-input"
                                     />
                                 </div>
@@ -1152,7 +1150,7 @@ export function CompanyForm() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label>Cihaz Türü *</Label>
-                            <Select value={inventoryForm.device_type} onValueChange={(v) => setInventoryForm({...inventoryForm, device_type: v})}>
+                            <Select value={inventoryForm.deviceType} onValueChange={(v) => setInventoryForm({ ...inventoryForm, deviceType: v })}>
                                 <SelectTrigger>
                                     <SelectValue />
                                 </SelectTrigger>
@@ -1170,8 +1168,8 @@ export function CompanyForm() {
                         <div className="space-y-2">
                             <Label>Cihaz Adı *</Label>
                             <Input
-                                value={inventoryForm.device_name}
-                                onChange={(e) => setInventoryForm({...inventoryForm, device_name: e.target.value})}
+                                value={inventoryForm.deviceName}
+                                onChange={(e) => setInventoryForm({ ...inventoryForm, deviceName: e.target.value })}
                                 placeholder="Örn: Muhasebe PC"
                             />
                         </div>
@@ -1179,7 +1177,7 @@ export function CompanyForm() {
                             <Label>Marka</Label>
                             <Input
                                 value={inventoryForm.brand}
-                                onChange={(e) => setInventoryForm({...inventoryForm, brand: e.target.value})}
+                                onChange={(e) => setInventoryForm({ ...inventoryForm, brand: e.target.value })}
                                 placeholder="Örn: HP, Dell, Lenovo"
                             />
                         </div>
@@ -1187,15 +1185,15 @@ export function CompanyForm() {
                             <Label>Model</Label>
                             <Input
                                 value={inventoryForm.model}
-                                onChange={(e) => setInventoryForm({...inventoryForm, model: e.target.value})}
+                                onChange={(e) => setInventoryForm({ ...inventoryForm, model: e.target.value })}
                                 placeholder="Model numarası"
                             />
                         </div>
                         <div className="space-y-2">
                             <Label>Seri Numarası</Label>
                             <Input
-                                value={inventoryForm.serial_number}
-                                onChange={(e) => setInventoryForm({...inventoryForm, serial_number: e.target.value})}
+                                value={inventoryForm.serialNumber}
+                                onChange={(e) => setInventoryForm({ ...inventoryForm, serialNumber: e.target.value })}
                                 placeholder="Seri no"
                             />
                         </div>
@@ -1205,7 +1203,7 @@ export function CompanyForm() {
                                 type="number"
                                 min={1}
                                 value={inventoryForm.quantity}
-                                onChange={(e) => setInventoryForm({...inventoryForm, quantity: parseInt(e.target.value) || 1})}
+                                onChange={(e) => setInventoryForm({ ...inventoryForm, quantity: parseInt(e.target.value) || 1 })}
                             />
                         </div>
                         <div className="col-span-full border-t pt-4 mt-2">
@@ -1214,16 +1212,16 @@ export function CompanyForm() {
                         <div className="space-y-2">
                             <Label>IP Adresi</Label>
                             <Input
-                                value={inventoryForm.ip_address}
-                                onChange={(e) => setInventoryForm({...inventoryForm, ip_address: e.target.value})}
+                                value={inventoryForm.ipAddress}
+                                onChange={(e) => setInventoryForm({ ...inventoryForm, ipAddress: e.target.value })}
                                 placeholder="192.168.1.100"
                             />
                         </div>
                         <div className="space-y-2">
                             <Label>MAC Adresi</Label>
                             <Input
-                                value={inventoryForm.mac_address}
-                                onChange={(e) => setInventoryForm({...inventoryForm, mac_address: e.target.value})}
+                                value={inventoryForm.macAddress}
+                                onChange={(e) => setInventoryForm({ ...inventoryForm, macAddress: e.target.value })}
                                 placeholder="00:1A:2B:3C:4D:5E"
                             />
                         </div>
@@ -1233,8 +1231,8 @@ export function CompanyForm() {
                         <div className="space-y-2">
                             <Label>Kullanıcı Adı Soyadı</Label>
                             <Input
-                                value={inventoryForm.user_name}
-                                onChange={(e) => setInventoryForm({...inventoryForm, user_name: e.target.value})}
+                                value={inventoryForm.userName}
+                                onChange={(e) => setInventoryForm({ ...inventoryForm, userName: e.target.value })}
                                 placeholder="Cihazı kullanan kişi"
                             />
                         </div>
@@ -1242,7 +1240,7 @@ export function CompanyForm() {
                             <Label>Konum</Label>
                             <Input
                                 value={inventoryForm.location}
-                                onChange={(e) => setInventoryForm({...inventoryForm, location: e.target.value})}
+                                onChange={(e) => setInventoryForm({ ...inventoryForm, location: e.target.value })}
                                 placeholder="Oda/Departman"
                             />
                         </div>
@@ -1250,7 +1248,7 @@ export function CompanyForm() {
                             <Label>PC Kullanıcı Adı</Label>
                             <Input
                                 value={inventoryForm.username}
-                                onChange={(e) => setInventoryForm({...inventoryForm, username: e.target.value})}
+                                onChange={(e) => setInventoryForm({ ...inventoryForm, username: e.target.value })}
                                 placeholder="Windows kullanıcı adı"
                             />
                         </div>
@@ -1259,7 +1257,7 @@ export function CompanyForm() {
                             <Input
                                 type="password"
                                 value={inventoryForm.password}
-                                onChange={(e) => setInventoryForm({...inventoryForm, password: e.target.value})}
+                                onChange={(e) => setInventoryForm({ ...inventoryForm, password: e.target.value })}
                                 placeholder="••••••••"
                             />
                         </div>
@@ -1267,7 +1265,7 @@ export function CompanyForm() {
                             <Label>Notlar</Label>
                             <Textarea
                                 value={inventoryForm.notes}
-                                onChange={(e) => setInventoryForm({...inventoryForm, notes: e.target.value})}
+                                onChange={(e) => setInventoryForm({ ...inventoryForm, notes: e.target.value })}
                                 placeholder="Ek notlar..."
                                 rows={2}
                             />
@@ -1277,8 +1275,8 @@ export function CompanyForm() {
                         <Button variant="outline" onClick={() => setInventoryDialogOpen(false)}>
                             İptal
                         </Button>
-                        <Button 
-                            className="bg-orwion-green hover:bg-orwion-green-hover" 
+                        <Button
+                            className="bg-orwion-green hover:bg-orwion-green-hover"
                             onClick={handleSaveInventory}
                             disabled={savingInventory}
                         >

@@ -31,7 +31,7 @@ export function Assets() {
             const params = {};
             if (categoryFilter && categoryFilter !== 'all') params.category = categoryFilter;
             if (statusFilter && statusFilter !== 'all') params.status = statusFilter;
-            if (companyFilter && companyFilter !== 'all') params.company_id = companyFilter;
+            if (companyFilter && companyFilter !== 'all') params.companyId = companyFilter;
 
             const [assetsRes, companiesRes] = await Promise.all([
                 assetsAPI.getAll(params),
@@ -49,8 +49,8 @@ export function Assets() {
 
     const filteredAssets = assets.filter(asset =>
         asset.name.toLowerCase().includes(search.toLowerCase()) ||
-        asset.serial_number.toLowerCase().includes(search.toLowerCase()) ||
-        asset.company_name?.toLowerCase().includes(search.toLowerCase())
+        asset.serialNumber.toLowerCase().includes(search.toLowerCase()) ||
+        asset.company?.name?.toLowerCase().includes(search.toLowerCase())
     );
 
     if (loading) {
@@ -155,13 +155,13 @@ export function Assets() {
                                     </div>
 
                                     <h3 className="font-semibold text-slate-800 mb-1 truncate">{asset.name}</h3>
-                                    <p className="text-sm text-slate-500 mb-3 font-mono">{asset.serial_number}</p>
+                                    <p className="text-sm text-slate-500 mb-3 font-mono">{asset.serialNumber}</p>
 
                                     <div className="space-y-2 text-sm">
                                         <div className="flex items-center justify-between text-slate-500">
                                             <span className="flex items-center gap-1">
                                                 <Building2 className="w-3 h-3" />
-                                                {asset.company_name}
+                                                {asset.company?.name || 'Şirket Yok'}
                                             </span>
                                             <Badge variant="outline" className={getCategoryColor(asset.category)}>
                                                 {getCategoryLabel(asset.category)}
@@ -173,7 +173,7 @@ export function Assets() {
                                                 <Calendar className="w-3 h-3" />
                                                 Kurulum
                                             </span>
-                                            <span className="text-slate-600">{formatDate(asset.installation_date)}</span>
+                                            <span className="text-slate-600">{formatDate(asset.installationDate)}</span>
                                         </div>
 
                                         <div className="flex items-center justify-between">
@@ -182,7 +182,7 @@ export function Assets() {
                                                 Garanti Bitiş
                                             </span>
                                             <span className={`font-medium ${asset.status === 'warranty_expired' ? 'text-red-600' : asset.status === 'warranty_expiring' ? 'text-amber-600' : 'text-slate-600'}`}>
-                                                {formatDate(asset.warranty_end_date)}
+                                                {formatDate(asset.warrantyEndDate)}
                                             </span>
                                         </div>
                                     </div>

@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8001';
 const API_BASE = `${BACKEND_URL}/api`;
 
 const api = axios.create({
@@ -40,7 +40,7 @@ export const companiesAPI = {
     getAll: () => api.get('/companies'),
     getOne: (id) => api.get(`/companies/${id}`),
     create: (data) => api.post('/companies', data),
-    update: (id, data) => api.put(`/companies/${id}`, data),
+    update: (id, data) => api.patch(`/companies/${id}`, data),
     delete: (id) => api.delete(`/companies/${id}`),
 };
 
@@ -55,7 +55,7 @@ export const assetsAPI = {
     getAll: (params) => api.get('/assets', { params }),
     getOne: (id) => api.get(`/assets/${id}`),
     create: (data) => api.post('/assets', data),
-    update: (id, data) => api.put(`/assets/${id}`, data),
+    update: (id, data) => api.patch(`/assets/${id}`, data),
     delete: (id) => api.delete(`/assets/${id}`),
 };
 
@@ -63,7 +63,7 @@ export const ticketsAPI = {
     getAll: (params) => api.get('/tickets', { params }),
     getOne: (id) => api.get(`/tickets/${id}`),
     create: (data) => api.post('/tickets', data),
-    update: (id, data) => api.put(`/tickets/${id}`, data),
+    update: (id, data) => api.patch(`/tickets/${id}`, data),
     delete: (id) => api.delete(`/tickets/${id}`),
 };
 
@@ -83,7 +83,7 @@ export const proposalsAPI = {
     getAll: (params) => api.get('/proposals', { params }),
     getOne: (id) => api.get(`/proposals/${id}`),
     create: (data) => api.post('/proposals', data),
-    update: (id, data) => api.put(`/proposals/${id}`, data),
+    update: (id, data) => api.patch(`/proposals/${id}`, data),
     delete: (id) => api.delete(`/proposals/${id}`),
 };
 
@@ -97,7 +97,7 @@ export const inventoryAPI = {
     getAll: (params) => api.get('/inventory', { params }),
     getOne: (id) => api.get(`/inventory/${id}`),
     create: (data) => api.post('/inventory', data),
-    update: (id, data) => api.put(`/inventory/${id}`, data),
+    update: (id, data) => api.patch(`/inventory/${id}`, data),
     delete: (id) => api.delete(`/inventory/${id}`),
 };
 
@@ -109,7 +109,7 @@ export const crmAPI = {
     getRequests: (params) => api.get('/crm/requests', { params }),
     getOne: (id) => api.get(`/crm/requests/${id}`),
     create: (data) => api.post('/crm/requests', data),
-    update: (id, data) => api.put(`/crm/requests/${id}`, data),
+    update: (id, data) => api.patch(`/crm/requests/${id}`, data),
     delete: (id) => api.delete(`/crm/requests/${id}`),
     getStats: (period) => api.get('/crm/stats', { params: { period } }),
     translate: (text) => {

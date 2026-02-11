@@ -35,11 +35,11 @@ export function AssetForm() {
 
     const [formData, setFormData] = useState({
         name: '',
-        serial_number: '',
+        serialNumber: '',
         category: 'network',
-        company_id: '',
-        installation_date: '',
-        warranty_months: 24,
+        companyId: '',
+        installationDate: '',
+        warrantyMonths: 24,
         description: '',
         barcode: ''
     });
@@ -59,15 +59,15 @@ export function AssetForm() {
                 setAsset(assetData);
                 setFormData({
                     name: assetData.name,
-                    serial_number: assetData.serial_number,
+                    serialNumber: assetData.serialNumber,
                     category: assetData.category,
-                    company_id: assetData.company_id,
-                    installation_date: assetData.installation_date,
-                    warranty_months: assetData.warranty_months,
+                    companyId: assetData.companyId,
+                    installationDate: assetData.installationDate,
+                    warrantyMonths: assetData.warrantyMonths,
                     description: assetData.description || '',
                     barcode: assetData.barcode || ''
                 });
-                setInstallDate(new Date(assetData.installation_date));
+                setInstallDate(new Date(assetData.installationDate));
             }
         } catch (err) {
             console.error(err);
@@ -80,7 +80,7 @@ export function AssetForm() {
     const handleDateSelect = (date) => {
         setInstallDate(date);
         if (date) {
-            setFormData({ ...formData, installation_date: date.toISOString() });
+            setFormData({ ...formData, installationDate: date.toISOString() });
         }
     };
 
@@ -107,7 +107,7 @@ export function AssetForm() {
 
     const handleDelete = async () => {
         if (!window.confirm('Bu varlığı silmek istediğinizden emin misiniz?')) return;
-        
+
         setDeleting(true);
         try {
             await assetsAPI.delete(id);
@@ -193,11 +193,11 @@ export function AssetForm() {
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="serial_number">Seri Numarası *</Label>
+                                <Label htmlFor="serialNumber">Seri Numarası *</Label>
                                 <Input
-                                    id="serial_number"
-                                    value={formData.serial_number}
-                                    onChange={(e) => setFormData({ ...formData, serial_number: e.target.value })}
+                                    id="serialNumber"
+                                    value={formData.serialNumber}
+                                    onChange={(e) => setFormData({ ...formData, serialNumber: e.target.value })}
                                     placeholder="Örn: SN123456789"
                                     required
                                     disabled={!isAdmin}
@@ -209,8 +209,8 @@ export function AssetForm() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div className="space-y-2">
                                 <Label htmlFor="category">Kategori *</Label>
-                                <Select 
-                                    value={formData.category} 
+                                <Select
+                                    value={formData.category}
                                     onValueChange={(v) => setFormData({ ...formData, category: v })}
                                     disabled={!isAdmin}
                                 >
@@ -228,9 +228,9 @@ export function AssetForm() {
 
                             <div className="space-y-2">
                                 <Label htmlFor="company">Şirket *</Label>
-                                <Select 
-                                    value={formData.company_id} 
-                                    onValueChange={(v) => setFormData({ ...formData, company_id: v })}
+                                <Select
+                                    value={formData.companyId}
+                                    onValueChange={(v) => setFormData({ ...formData, companyId: v })}
                                     disabled={!isAdmin}
                                 >
                                     <SelectTrigger data-testid="company-select">
@@ -276,13 +276,13 @@ export function AssetForm() {
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="warranty_months">Garanti Süresi (Ay) *</Label>
+                                <Label htmlFor="warrantyMonths">Garanti Süresi (Ay) *</Label>
                                 <Input
-                                    id="warranty_months"
+                                    id="warrantyMonths"
                                     type="number"
                                     min={0}
-                                    value={formData.warranty_months}
-                                    onChange={(e) => setFormData({ ...formData, warranty_months: parseInt(e.target.value) || 0 })}
+                                    value={formData.warrantyMonths}
+                                    onChange={(e) => setFormData({ ...formData, warrantyMonths: parseInt(e.target.value) || 0 })}
                                     disabled={!isAdmin}
                                     data-testid="warranty-input"
                                 />
@@ -319,12 +319,12 @@ export function AssetForm() {
                                 <div className="flex justify-between">
                                     <span className="text-slate-500">Garanti Bitiş:</span>
                                     <span className={`font-medium ${asset.status === 'warranty_expired' ? 'text-red-600' : asset.status === 'warranty_expiring' ? 'text-amber-600' : 'text-slate-800'}`}>
-                                        {formatDate(asset.warranty_end_date)}
+                                        {formatDate(asset.warrantyEndDate)}
                                     </span>
                                 </div>
                                 <div className="flex justify-between">
                                     <span className="text-slate-500">Oluşturma:</span>
-                                    <span className="text-slate-800">{formatDate(asset.created_at)}</span>
+                                    <span className="text-slate-800">{formatDate(asset.createdAt)}</span>
                                 </div>
                             </div>
                         )}

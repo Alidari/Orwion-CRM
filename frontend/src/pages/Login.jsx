@@ -28,7 +28,7 @@ export function Login() {
             await login(email, password);
             navigate('/dashboard');
         } catch (err) {
-            setError(err.response?.data?.detail || 'Giriş yapılırken bir hata oluştu');
+            setError(err.response?.data?.message || 'Giriş yapılırken bir hata oluştu');
         } finally {
             setLoading(false);
         }
@@ -37,7 +37,7 @@ export function Login() {
     return (
         <div className="min-h-screen flex">
             {/* Left Side - Image */}
-            <div className="hidden lg:flex lg:w-1/2 relative" style={{backgroundColor: '#1B3A57'}}>
+            <div className="hidden lg:flex lg:w-1/2 relative" style={{ backgroundColor: '#1B3A57' }}>
                 <div className="absolute inset-0 flex flex-col items-center justify-center p-12">
                     <img src={LOGO_URL} alt="Orwion" className="h-32 w-auto mb-12" />
                     <h1 className="font-heading text-4xl font-bold mb-4 text-white text-center">
@@ -48,19 +48,19 @@ export function Login() {
                     </p>
                     <div className="space-y-4 w-full max-w-sm">
                         <div className="flex items-center gap-4 text-white/90 bg-white/10 rounded-xl p-4">
-                            <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{backgroundColor: '#66a345'}}>
+                            <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#66a345' }}>
                                 <Server className="w-6 h-6" />
                             </div>
                             <span className="font-medium">Varlık & Garanti Yönetimi</span>
                         </div>
                         <div className="flex items-center gap-4 text-white/90 bg-white/10 rounded-xl p-4">
-                            <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{backgroundColor: '#66a345'}}>
+                            <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#66a345' }}>
                                 <Headphones className="w-6 h-6" />
                             </div>
                             <span className="font-medium">Teknik Servis Takibi</span>
                         </div>
                         <div className="flex items-center gap-4 text-white/90 bg-white/10 rounded-xl p-4">
-                            <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{backgroundColor: '#66a345'}}>
+                            <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#66a345' }}>
                                 <ShieldCheck className="w-6 h-6" />
                             </div>
                             <span className="font-medium">Siber Güvenlik İzleme</span>
