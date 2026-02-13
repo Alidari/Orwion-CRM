@@ -20,7 +20,7 @@ launch_terminal() {
 }
 
 echo "Starting Backend (NestJS)..."
-launch_terminal "Backend API" "cd backend && yarn start"
+launch_terminal "Backend API" "cd backend && yarn start:dev"
 
 echo "Starting Frontend (Vite)..."
 launch_terminal "Frontend (Vite)" "cd frontend && yarn start"

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, Request } from '@nestjs/common';
 import { GuestRequestService } from './guest-request.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -14,8 +14,8 @@ export class GuestRequestController {
     }
 
     @Get()
-    findAll(@Query() query: any) {
-        return this.guestRequestService.findAll(query);
+    findAll(@Query() query: any, @Request() req) {
+        return this.guestRequestService.findAll(query, req.user);
     }
 
     @Get(':id')

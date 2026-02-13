@@ -1,13 +1,22 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { InventoryItem, Prisma } from '@prisma/client';
+import { DataMapper } from '../common/utils/data-mapper';
 
 @Injectable()
 export class InventoryService {
+    private readonly mapper = {
+        company_id: 'companyId',
+        device_type: 'deviceType',
+        serial_number: 'serialNumber',
+        purchase_date: 'purchaseDate',
+        warranty_status: 'warrantyStatus',
+    };
     constructor(private prisma: PrismaService) { }
 
-    async create(data: Prisma.InventoryItemUncheckedCreateInput): Promise<InventoryItem> {
-        return this.prisma.inventoryItem.create({ data });
+    async create(data: any): Promise<InventoryItem> {
+        const cleanData = DataMapper.mapAndClean(data, this.mapper);
+        return this.prisma.inventoryItem.create({ data: cleanData });
     }
 
     async findAll(query: any): Promise<InventoryItem[]> {
@@ -33,10 +42,11 @@ export class InventoryService {
         });
     }
 
-    async update(id: string, data: Prisma.InventoryItemUncheckedUpdateInput): Promise<InventoryItem> {
+    async update(id: string, data: any): Promise<InventoryItem> {
+        const cleanData = DataMapper.mapAndClean(data, this.mapper);
         return this.prisma.inventoryItem.update({
             where: { id },
-            data,
+            data: cleanData,
         });
     }
 

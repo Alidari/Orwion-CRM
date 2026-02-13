@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, Request } from '@nestjs/common';
 import { ServiceFormService } from './service-form.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -14,8 +14,8 @@ export class ServiceFormController {
     }
 
     @Get()
-    findAll(@Query() query: any) {
-        return this.serviceFormService.findAll(query);
+    findAll(@Query() query: any, @Request() req) {
+        return this.serviceFormService.findAll(query, req.user);
     }
 
     @Get(':id')

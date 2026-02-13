@@ -8,116 +8,126 @@ datasource db {
 }
 
 model User {
-  id           String    @id @default(uuid())
-  email        String    @unique
-  password     String
-  name         String
-  role         String    @default("customer") // admin, customer, technician
-  phone        String?
-  companyId    String?
-  company      Company?  @relation(fields: [companyId], references: [id])
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-
-  createdTickets  Ticket[] @relation("CreatedBy")
-  assignedTickets Ticket[] @relation("AssignedTo")
-  serviceForms    ServiceForm[]
-  proposals       Proposal[]
+  id                    String         @id @default(uuid())
+  email                 String         @unique
+  password              String
+  name                  String
+  role                  String         @default("customer")
+  phone                 String?
+  companyId             String?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
   assignedGuestRequests GuestRequest[]
+  notifications         Notification[]
+  proposals             Proposal[]
+  serviceForms          ServiceForm[]
+  assignedTickets       Ticket[]       @relation("AssignedTo")
+  createdTickets        Ticket[]       @relation("CreatedBy")
+  company               Company?       @relation(fields: [companyId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("info")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
 }
 
 model Company {
-  id            String    @id @default(uuid())
-  name          String
-  address       String?
-  phone         String?
-  email         String?
-  taxNumber     String?
-  contactPerson String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-
-  users         User[]
-  assets        Asset[]
-  tickets       Ticket[]
-  serviceForms  ServiceForm[]
-  proposals     Proposal[]
+  id             String          @id @default(uuid())
+  name           String
+  address        String?
+  phone          String?
+  email          String?
+  taxNumber      String?
+  contactPerson  String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  assets         Asset[]
   inventoryItems InventoryItem[]
+  proposals      Proposal[]
+  serviceForms   ServiceForm[]
+  tickets        Ticket[]
+  users          User[]
 }
 
 model Asset {
-  id                String    @id @default(uuid())
-  name              String
-  serialNumber      String
-  category          String // network, software, low_voltage, other
-  companyId         String
-  company           Company   @relation(fields: [companyId], references: [id])
-  installationDate  DateTime
-  warrantyMonths    Int       @default(24)
-  description       String?
-  barcode           String?
-  status            String    @default("active")
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  tickets           Ticket[]
+  id               String   @id @default(uuid())
+  name             String
+  serialNumber     String
+  category         String
+  companyId        String
+  installationDate DateTime
+  warrantyMonths   Int      @default(24)
+  description      String?
+  barcode          String?
+  status           String   @default("active")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  company          Company  @relation(fields: [companyId], references: [id])
+  tickets          Ticket[]
 }
 
 model Ticket {
-  id              String    @id @default(uuid())
+  id              String        @id @default(uuid())
   title           String
   description     String
   assetId         String?
-  asset           Asset?    @relation(fields: [assetId], references: [id])
   companyId       String
-  company         Company   @relation(fields: [companyId], references: [id])
   createdById     String
-  createdBy       User      @relation("CreatedBy", fields: [createdById], references: [id])
   assignedToId    String?
-  assignedTo      User?     @relation("AssignedTo", fields: [assignedToId], references: [id])
-  status          String    @default("pending") // pending, assigned, in_progress, completed, cancelled
-  priority        String    @default("medium") // low, medium, high, urgent
-  attachments     String    @default("[]") // JSON string for list of URLs
+  status          String        @default("pending")
+  priority        String        @default("medium")
+  attachments     String        @default("[]")
   resolutionNotes String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
   serviceForms    ServiceForm[]
+  asset           Asset?        @relation(fields: [assetId], references: [id])
+  assignedTo      User?         @relation("AssignedTo", fields: [assignedToId], references: [id])
+  company         Company       @relation(fields: [companyId], references: [id])
+  createdBy       User          @relation("CreatedBy", fields: [createdById], references: [id])
 }
 
 model ServiceForm {
   id                String    @id @default(uuid())
   ticketId          String
-  ticket            Ticket    @relation(fields: [ticketId], references: [id])
   companyId         String
-  company           Company   @relation(fields: [companyId], references: [id])
   technicianId      String
-  technician        User      @relation(fields: [technicianId], references: [id])
   workDescription   String
-  partsUsed         String    @default("[]") // JSON string
+  partsUsed         String    @default("[]")
   laborHours        Float     @default(0)
-  customerSignature String?   // Base64 or URL
+  customerSignature String?
   technicianNotes   String?
-  status            String    @default("draft") // draft, signed
+  status            String    @default("draft")
   createdAt         DateTime  @default(now())
   signedAt          DateTime?
+  company           Company   @relation(fields: [companyId], references: [id])
+  technician        User      @relation(fields: [technicianId], references: [id])
+  ticket            Ticket    @relation(fields: [ticketId], references: [id])
 }
 
 model Proposal {
   id              String    @id @default(uuid())
   title           String
   companyId       String
-  company         Company   @relation(fields: [companyId], references: [id])
   createdById     String
-  createdBy       User      @relation(fields: [createdById], references: [id])
-  lineItems       String    @default("[]") // JSON string
+  lineItems       String    @default("[]")
   discountPercent Float     @default(0)
   taxPercent      Float     @default(20)
   notes           String?
   validUntil      DateTime?
-  status          String    @default("draft") // draft, sent, approved, rejected, expired
+  status          String    @default("draft")
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
+  company         Company   @relation(fields: [companyId], references: [id])
+  createdBy       User      @relation(fields: [createdById], references: [id])
 }
 
 model GuestRequest {
@@ -128,25 +138,24 @@ model GuestRequest {
   originalMessage   String
   translatedMessage String?
   detectedLanguage  String?
-  department        String    // technical, front_desk, kitchen, housekeeping, management, other
+  department        String
   priority          String    @default("medium")
-  status            String    @default("pending") // pending, in_progress, resolved, cancelled
-  source            String    @default("manual") // manual, whatsapp, phone, email
+  status            String    @default("pending")
+  source            String    @default("manual")
   assignedToId      String?
-  assignedTo        User?     @relation(fields: [assignedToId], references: [id])
   resolutionNotes   String?
   notes             String?
   whatsappSent      Boolean   @default(false)
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
   resolvedAt        DateTime?
+  assignedTo        User?     @relation(fields: [assignedToId], references: [id])
 }
 
 model InventoryItem {
-  id           String    @id @default(uuid())
+  id           String   @id @default(uuid())
   companyId    String
-  company      Company   @relation(fields: [companyId], references: [id])
-  deviceType   String    @default("pc") // pc, laptop, printer, scanner, server, network, other
+  deviceType   String   @default("pc")
   deviceName   String
   brand        String?
   model        String?
@@ -158,10 +167,11 @@ model InventoryItem {
   password     String?
   location     String?
   notes        String?
-  quantity     Int       @default(1)
-  status       String    @default("active")
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  quantity     Int      @default(1)
+  status       String   @default("active")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  company      Company  @relation(fields: [companyId], references: [id])
 
   @@index([companyId])
 }

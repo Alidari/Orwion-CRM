@@ -1,22 +1,34 @@
 import { Injectable } from '@nestjs/common';
-import { Proposal, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { Proposal, Prisma } from '@prisma/client';
+import { DataMapper } from '../common/utils/data-mapper';
 
 @Injectable()
 export class ProposalService {
+    private readonly mapper = {
+        company_id: 'companyId',
+        created_by: 'createdById',
+    };
     constructor(private prisma: PrismaService) { }
 
-    async create(data: Prisma.ProposalUncheckedCreateInput): Promise<Proposal> {
-        return this.prisma.proposal.create({ data });
+    async create(data: any): Promise<Proposal> {
+        const cleanData = DataMapper.mapAndClean(data, this.mapper);
+        return this.prisma.proposal.create({ data: cleanData });
     }
 
-    async findAll(query: any): Promise<Proposal[]> {
+    async findAll(query: any, user: any): Promise<Proposal[]> {
         const { companyId, company_id, status } = query;
         const where: Prisma.ProposalWhereInput = {};
 
-        if (companyId || company_id) {
-            where.companyId = companyId || company_id;
+        // Role-based visibility enforcement
+        if (user.role === 'customer') {
+            where.companyId = user.companyId;
+        } else if (user.role === 'admin') {
+            if (companyId || company_id) {
+                where.companyId = companyId || company_id;
+            }
         }
+
         if (status) {
             where.status = status;
         }
@@ -38,10 +50,11 @@ export class ProposalService {
         });
     }
 
-    async update(id: string, data: Prisma.ProposalUncheckedUpdateInput): Promise<Proposal> {
+    async update(id: string, data: any): Promise<Proposal> {
+        const cleanData = DataMapper.mapAndClean(data, this.mapper);
         return this.prisma.proposal.update({
             where: { id },
-            data,
+            data: cleanData,
         });
     }
 

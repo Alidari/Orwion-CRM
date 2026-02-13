@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, Request } from '@nestjs/common';
 import { TicketService } from './ticket.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -10,14 +10,16 @@ export class TicketController {
     constructor(private readonly ticketService: TicketService) { }
 
     @Post()
-    create(@Body() body: any, @Query('user') user: any) {
-        // In a real app, user ID comes from Request
-        return this.ticketService.create(body);
+    create(@Body() body: any, @Request() req) {
+        return this.ticketService.create({
+            ...body,
+            createdById: req.user.id,
+        });
     }
 
     @Get()
-    findAll(@Query() query: any) {
-        return this.ticketService.findAll(query);
+    findAll(@Query() query: any, @Request() req) {
+        return this.ticketService.findAll(query, req.user);
     }
 
     @Get(':id')

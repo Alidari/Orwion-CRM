@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { notificationsAPI } from '../lib/api';
 import { Button } from './ui/button';
 import { ScrollArea } from './ui/scroll-area';
 import { Badge } from './ui/badge';
@@ -136,11 +137,31 @@ export function Layout({ children }) {
     const location = useLocation();
     const navigate = useNavigate();
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const [expandedMenus, setExpandedMenus] = useState(['crm', 'bar-stock']); // Varsayılan açık menüler
+    const [expandedMenus, setExpandedMenus] = useState(['crm', 'bar-stock']);
+    const [notifications, setNotifications] = useState([]);
+
+    React.useEffect(() => {
+        if (user) {
+            loadNotifications();
+            const interval = setInterval(loadNotifications, 30000);
+            return () => clearInterval(interval);
+        }
+    }, [user]);
+
+    const loadNotifications = async () => {
+        try {
+            const res = await notificationsAPI.getAll();
+            setNotifications(res.data || []);
+        } catch (error) {
+            console.error('Navbar notif load error', error);
+        }
+    };
+
+    const unreadCount = notifications.filter(n => !n.is_read).length;
 
     const toggleMenu = (menuId) => {
-        setExpandedMenus(prev => 
-            prev.includes(menuId) 
+        setExpandedMenus(prev =>
+            prev.includes(menuId)
                 ? prev.filter(id => id !== menuId)
                 : [...prev, menuId]
         );
@@ -178,11 +199,10 @@ export function Layout({ children }) {
                             to={item.href}
                             onClick={() => setSidebarOpen(false)}
                             data-testid={`nav-${item.id}`}
-                            className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
-                                isPathActive(item.href)
+                            className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${isPathActive(item.href)
                                     ? 'bg-white/15 text-white'
                                     : 'text-white/70 hover:bg-white/10 hover:text-white'
-                            }`}
+                                }`}
                         >
                             <item.icon className="w-5 h-5 flex-shrink-0" />
                             <span className="font-medium">{item.label}</span>
@@ -193,11 +213,10 @@ export function Layout({ children }) {
                             <button
                                 onClick={() => toggleMenu(item.id)}
                                 data-testid={`nav-${item.id}`}
-                                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
-                                    isMenuActive(item)
+                                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${isMenuActive(item)
                                         ? 'bg-white/15 text-white'
                                         : 'text-white/70 hover:bg-white/10 hover:text-white'
-                                }`}
+                                    }`}
                             >
                                 <item.icon className="w-5 h-5 flex-shrink-0" />
                                 <span className="font-medium flex-1 text-left">{item.label}</span>
@@ -207,7 +226,7 @@ export function Layout({ children }) {
                                     <ChevronRight className="w-4 h-4" />
                                 )}
                             </button>
-                            
+
                             {/* Alt menü */}
                             {expandedMenus.includes(item.id) && item.children && (
                                 <div className="ml-4 mt-1 space-y-1 border-l border-white/20 pl-2">
@@ -218,11 +237,10 @@ export function Layout({ children }) {
                                                     to={child.href}
                                                     onClick={() => setSidebarOpen(false)}
                                                     data-testid={`nav-${child.href.replace(/\//g, '-')}`}
-                                                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-all ${
-                                                        isPathActive(child.href)
+                                                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-all ${isPathActive(child.href)
                                                             ? 'bg-white/10 text-white'
                                                             : 'text-white/60 hover:bg-white/5 hover:text-white'
-                                                    }`}
+                                                        }`}
                                                 >
                                                     <child.icon className="w-4 h-4" />
                                                     <span>{child.label}</span>
@@ -241,11 +259,10 @@ export function Layout({ children }) {
                                                                 to={sub.href}
                                                                 onClick={() => setSidebarOpen(false)}
                                                                 data-testid={`nav-${sub.href.replace(/\//g, '-')}`}
-                                                                className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs transition-all ${
-                                                                    isPathActive(sub.href)
+                                                                className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs transition-all ${isPathActive(sub.href)
                                                                         ? 'bg-white/10 text-white'
                                                                         : 'text-white/50 hover:bg-white/5 hover:text-white'
-                                                                }`}
+                                                                    }`}
                                                             >
                                                                 <sub.icon className="w-3 h-3" />
                                                                 <span>{sub.label}</span>
@@ -274,11 +291,10 @@ export function Layout({ children }) {
                     to={item.href}
                     onClick={() => setSidebarOpen(false)}
                     data-testid={`nav-${item.href.replace('/', '')}`}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
-                        isPathActive(item.href)
+                    className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${isPathActive(item.href)
                             ? 'bg-white/15 text-white'
                             : 'text-white/70 hover:bg-white/10 hover:text-white'
-                    }`}
+                        }`}
                 >
                     <item.icon className="w-5 h-5 flex-shrink-0" />
                     <span className="font-medium">{item.label}</span>
@@ -291,7 +307,7 @@ export function Layout({ children }) {
     // Sayfa başlığını bul
     const getPageTitle = () => {
         const path = location.pathname;
-        
+
         // Admin menüsünde ara
         for (const menu of adminMenuStructure) {
             if (menu.href === path) return menu.label;
@@ -306,12 +322,12 @@ export function Layout({ children }) {
                 }
             }
         }
-        
+
         // Müşteri/teknisyen menüsünde ara
         const simpleItems = isTechnician ? technicianNavItems : customerNavItems;
         const found = simpleItems.find(i => path.startsWith(i.href));
         if (found) return found.label;
-        
+
         return 'Portal';
     };
 
@@ -327,9 +343,8 @@ export function Layout({ children }) {
 
             {/* Sidebar */}
             <aside
-                className={`fixed md:sticky top-0 left-0 z-50 w-72 h-screen sidebar-gradient flex flex-col transform transition-transform duration-300 ${
-                    sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-                }`}
+                className={`fixed md:sticky top-0 left-0 z-50 w-72 h-screen sidebar-gradient flex flex-col transform transition-transform duration-300 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+                    }`}
             >
                 {/* Logo */}
                 <div className="p-4 border-b border-white/10 flex justify-center">
@@ -399,6 +414,11 @@ export function Layout({ children }) {
                         <Link to="/notifications" data-testid="notifications-btn">
                             <Button variant="ghost" size="icon" className="relative">
                                 <Bell className="w-5 h-5" />
+                                {unreadCount > 0 && (
+                                    <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white animate-pulse">
+                                        {unreadCount > 9 ? '9+' : unreadCount}
+                                    </span>
+                                )}
                             </Button>
                         </Link>
                     </div>

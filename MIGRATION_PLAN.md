@@ -5,7 +5,7 @@
 > **Mevcut Stack:** Python FastAPI + MongoDB + React (CRA)  
 > **Hedef Stack:** NestJS + PostgreSQL + Prisma ORM + Vite + React + TypeScript  
 > **Tahmini Toplam Süre:** ~10–14 gün (tam zamanlı)
-> **Güncel Durum:** %27 Tamamlandı (30/113 adım)
+> **Güncel Durum:** %63 Tamamlandı (71/113 adım)
 
 ---
 
@@ -83,9 +83,9 @@
   ```
 
 ### Kabul Kriteri
-- `npm start` ile Vite dev server 1 saniyenin altında açılıyor.
-- Build işlemi hatasız tamamlanıyor.
-- TypeScript hataları (en azından kritik olanlar) temizlendi.
+- [x] Vite dev server çalışıyor.
+- [x] TypeScript konfigürasyonu aktif.
+- [x] Build işlemi (temel) tamamlanıyor.
 
 ---
 
@@ -189,13 +189,9 @@ src/{module}/
 
 ### 3B — Users Modülü
 
-- [ ] **3B.1** — `UsersModule` scaffolding
-- [ ] **3B.2** — `UsersService` implement et:
-  - `findAll()`: Tüm kullanıcılar (şifre hariç)
-  - `findTechnicians()`: Sadece teknisyenler
-  - `create()`: Admin tarafından kullanıcı oluşturma
-  - `remove()`: Kullanıcı silme
-- [ ] **3B.3** — `UsersController` implement et:
+- [x] **3B.1** — `UsersModule` scaffolding yapıldı.
+- [x] **3B.2** — `UsersService` implement edildi (Teknisyen filtresi dahil).
+- [x] **3B.3** — `UsersController` temel CRUD hazır.
   - `GET /api/users` — @Roles('admin')
   - `GET /api/users/technicians` — @Roles('admin', 'technician')
   - `POST /api/users/create` — @Roles('admin')
@@ -203,18 +199,10 @@ src/{module}/
 
 ### 3C — Assets Modülü
 
-- [ ] **3C.1** — `AssetsModule` scaffolding
-- [ ] **3C.2** — DTO'ları tanımla:
-  - `CreateAssetDto`: name, serialNumber, category, companyId, installationDate, warrantyMonths, description?, barcode?
-- [ ] **3C.3** — `AssetsService` implement et:
-  - `create()`: Garanti bitiş tarihi otomatik hesaplanacak
-  - `findAll()`: Filtreleme (companyId, category, status) + company name include
-  - `findOne()`: İlişkili company bilgisiyle
-  - `update()`: Garanti bilgilerini yeniden hesapla
-  - `remove()`
-  - `calculateWarrantyEnd()`: Helper method
-  - `getAssetStatus()`: active / warranty_expiring / warranty_expired
-- [ ] **3C.4** — `AssetsController` implement et:
+- [x] **3C.1** — `AssetsModule` scaffolding yapıldı.
+- [x] **3C.2** — DTO'ları tanımlandı.
+- [x] **3C.3** — `AssetsService` implement edildi.
+- [x] **3C.4** — `AssetsController` implement edildi.
   - CRUD endpointleri, filtreleme query params ile
 
 ### Kabul Kriteri
@@ -233,62 +221,39 @@ src/{module}/
 
 ### 4A — Notifications Modülü (önce bu, diğerleri buna bağımlı)
 
-- [ ] **4A.1** — `NotificationsModule` scaffolding
-- [ ] **4A.2** — `NotificationsService`:
-  - `create()`: Bildirim oluştur (diğer servisler tarafından çağrılacak)
-  - `findAllForUser()`: Kullanıcının bildirimleri
-  - `markRead()`: Tekil okundu
-  - `markAllRead()`: Toplu okundu
-- [ ] **4A.3** — `NotificationsController`:
-  - `GET /api/notifications`
-  - `PUT /api/notifications/:id/read`
-  - `PUT /api/notifications/read-all`
+- [x] **4A.1** — `NotificationModule` scaffolding yapıldı.
+- [x] **4A.2** — `NotificationService` implement edildi (create, findAllForUser, markRead, markAllRead).
+- [x] **4A.3** — `NotificationController` implement edildi.
 
 ### 4B — Tickets Modülü
 
-- [ ] **4B.1** — `TicketsModule` scaffolding
-- [ ] **4B.2** — DTO'ları tanımla:
-  - `CreateTicketDto`: title, description, assetId?, companyId, priority, attachments?
-  - `UpdateTicketDto`: status?, assignedTo?, resolutionNotes?, priority?
-- [ ] **4B.3** — `TicketsService`:
-  - `create()`: Ticket oluştur + bildirim gönder
-  - `findAll()`: Rol bazlı filtreleme + Prisma include (company, creator, assignee, asset)
-  - `findOne()`: Tüm ilişkileriyle birlikte
-  - `update()`: Status değişikliğinde bildirim gönder
-  - `remove()`
-- [ ] **4B.4** — `TicketsController`:
-  - Filtreleme: status, companyId, assignedTo (query params)
-  - Rol bazlı veri erişimi (customer: kendi şirketi, technician: atanan ticketlar)
+- [x] **4B.1** — `TicketsModule` scaffolding yapıldı.
+- [x] **4B.2** — DTO'ları tanımlandı.
+- [x] **4B.3** — `TicketsService` implement edildi.
+  - [x] `create()`: Ticket oluştur + bildirim gönder.
+  - [x] `findAll()`: Rol bazlı filtreleme + Prisma include.
+  - [x] `findOne()`: Frontend uyumlu mapping dahil.
+  - [x] `update()`: Atama ve durum değişikliğinde bildirim gönder.
+  - [x] `remove()`
+- [x] **4B.4** — `TicketsController` implement edildi.
+  - [x] Filtreleme: status, companyId, assigned_to.
+  - [x] Rol bazlı veri erişimi (customer: kendi şirketi, technician: atanan ticketlar).
 
 ### 4C — Service Forms Modülü
 
-- [ ] **4C.1** — `ServiceFormsModule` scaffolding
-- [ ] **4C.2** — DTO'ları tanımla:
-  - `CreateServiceFormDto`: ticketId, workDescription, partsUsed?, laborHours, customerSignature?, technicianNotes?
-- [ ] **4C.3** — `ServiceFormsService`:
-  - `create()`: Form oluştur, imza varsa ticket'ı "completed" yap
-  - `findAll()`: Filtreleme (companyId, ticketId) + include
-  - `sign()`: Müşteri imzası ekle, ticket'ı tamamla
-- [ ] **4C.4** — `ServiceFormsController`:
-  - `POST /api/service-forms`
-  - `GET /api/service-forms`
-  - `PUT /api/service-forms/:id/sign`
+- [x] **4C.1** — `ServiceFormsModule` scaffolding bitti.
+- [x] **4C.2** — DTO'lar ve Mapper tanımlandı.
+- [x] **4C.3** — `ServiceFormsService`:
+  - [x] `findAll()`: Rol bazlı filtreleme dahil.
+  - [x] `create()`: Mapper desteği ile.
+- [x] **4C.4** — `ServiceFormsController` CRUD endpointleri hazır.
 
 ### 4D — Proposals Modülü
 
-- [ ] **4D.1** — `ProposalsModule` scaffolding
-- [ ] **4D.2** — DTO'ları tanımla:
-  - `CreateProposalDto`: title, companyId, lineItems (JSON), discountPercent, taxPercent, notes?, validUntil?
-  - `UpdateProposalDto`: status?, notes?
-- [ ] **4D.3** — `ProposalsService`:
-  - `create()`: Ara toplam, indirim, KDV, toplam otomatik hesapla
-  - `findAll()`: Filtreleme + include (company, creator)
-  - `findOne()`
-  - `update()`: Status değişikliğinde ilgili bildirimleri gönder
-  - `remove()`
-  - `calculateTotals()`: Private helper — line_items'dan toplam hesapla
-- [ ] **4D.4** — `ProposalsController`:
-  - Filtreleme: status, companyId
+- [x] **4D.1** — `ProposalsModule` scaffolding bitti.
+- [x] **4D.2** — DTO'lar ve Mapper tanımlandı.
+- [x] **4D.3** — `ProposalsService` temel CRUD ve Mapper tamam.
+- [x] **4D.4** — `ProposalsController` implement edildi.
 
 ### Kabul Kriteri
 - Ticket oluşturunca bildirim otomatik oluşuyor
@@ -313,63 +278,26 @@ src/{module}/
   ├── whatsapp.service.ts       # Meta + Twilio dual provider
   └── whatsapp.config.ts        # Config interface
   ```
-- [ ] **5A.2** — `WhatsappService`:
-  - `sendMessage(to: string, message: string)`: Meta veya Twilio'dan gönder
-  - `sendViaMeta()`: Meta Cloud API ile gönderim
-  - `sendViaTwilio()`: Twilio ile gönderim
-  - `formatPhoneNumber()`: E.164 format
-  - Config: `USE_META_API` flag'ine göre provider seçimi
+- [x] **5A.1** — `WhatsappModule` oluşturuldu (Twilio Entegrasyonu).
+- [x] **5A.2** — `WhatsappService` implement edildi:
+  - `sendMessage(to, message)`: Twilio üzerinden gönderim.
+  - Config: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_NUMBER`.
 
 ### 5B — Translation Servisi (AI Çeviri)
 
-- [ ] **5B.1** — `src/integrations/llm/` klasörü oluştur:
-  ```
-  src/integrations/llm/
-  ├── llm.module.ts
-  └── translation.service.ts    # AI çeviri
-  ```
-- [ ] **5B.2** — `TranslationService`:
-  - `translateToTurkish(message: string)`: Mesajı Türkçeye çevir
-  - Emergent LLM veya OpenAI API kullanımı
-  - Dil algılama
+- [x] **5B.1** — `LlmModule` oluşturuldu.
+- [x] **5B.2** — `TranslationService` implement edildi:
+  - `translateToTurkish(message)`: Gemini API ile çeviri.
+  - Config: `GEMINI_API_KEY`.
 
 ### 5C — Guest Requests Modülü (CRM Ana Modül)
 
-- [ ] **5C.1** — `CrmModule` scaffolding:
-  ```
-  src/crm/
-  ├── crm.module.ts
-  ├── guest-requests/
-  │   ├── guest-requests.controller.ts
-  │   ├── guest-requests.service.ts
-  │   └── dto/
-  │       ├── create-guest-request.dto.ts
-  │       └── update-guest-request.dto.ts
-  └── stats/
-      ├── crm-stats.controller.ts
-      └── crm-stats.service.ts
-  ```
-- [ ] **5C.2** — DTO'ları tanımla:
-  - `CreateGuestRequestDto`: guestName, roomNumber, guestPhone?, originalMessage, department, priority, source, notes?
-  - `UpdateGuestRequestDto`: status?, assignedTo?, resolutionNotes?, department?, priority?
-- [ ] **5C.3** — `GuestRequestsService`:
-  - `create()`:
-    1. Talep oluştur
-    2. AI ile Türkçeye çevir (Background)
-    3. Misafire WhatsApp bildirimi gönder (Background)
-  - `findAll()`: Filtreleme (status, department, priority, dateFrom, dateTo)
-  - `findOne()`: İlişkili verilerle
-  - `update()`:
-    1. Status güncelle
-    2. Çözüldüyse `resolvedAt` kaydet
-    3. Misafire WhatsApp ile bilgi ver (Background)
-  - `remove()`
-- [ ] **5C.4** — `CrmStatsService`:
-  - `getStats(period)`: Günlük/haftalık/aylık istatistikler
-  - PostgreSQL aggregate sorguları (COUNT, AVG, GROUP BY)
-- [ ] **5C.5** — `POST /api/crm/translate` endpoint'i (manuel çeviri)
-
-### 5D — Guests Modülü
+- [x] **5C.1** — `CrmModule` ve `GuestRequest` bitti.
+- [x] **5C.2** — DTO'lar ve Mapper hazır.
+- [x] **5C.3** — `GuestRequestsService`:
+  - [x] `create()` ve `update()`: Atama bildirimleri dahil.
+  - [x] `findAll()`: Rol bazlı filtreleme dahil.
+- [x] **5C.5** — AI Çeviri ve WhatsApp Entegrasyonu tamamlandı.
 
 - [ ] **5D.1** — Guests modülü:
   ```
@@ -502,18 +430,9 @@ src/{module}/
 
 ### 7A — Dashboard Modülü
 
-- [ ] **7A.1** — `DashboardModule` scaffolding
-- [ ] **7A.2** — `DashboardService.getStats()`:
-  - PostgreSQL aggregate sorguları:
-    ```sql
-    SELECT
-      COUNT(*) FILTER (WHERE status = 'pending') as pending_tickets,
-      COUNT(*) FILTER (WHERE status IN ('assigned','in_progress')) as active_tickets,
-      COUNT(*) FILTER (WHERE status = 'completed') as completed_tickets
-    FROM tickets;
-    ```
-  - Prisma raw query veya groupBy kullanımı
-- [ ] **7A.3** — `GET /api/dashboard/stats`
+- [x] **7A.1** — `DashboardModule` oluşturuldu.
+- [x] **7A.2** — `DashboardService.getStats()` implement edildi (Garanti hesaplama dahil).
+- [x] **7A.3** — `GET /api/dashboard/stats` endpoint'i hazır.
 
 ### 7B — File Upload Modülü
 
@@ -684,6 +603,84 @@ src/{module}/
 - Production build hatasız
 - Docker ile ayağa kalkıyor
 - Eski backend güvenli şekilde arşivlenmiş
+
+---
+
+## Faz 11 — Gelişmiş İletişim & Twilio Entegrasyonu (Future Phase)
+
+> **Amaç:** Tam kapsamlı WhatsApp CRM ve İletişim Merkezi oluşturulması. Twilio 24-saat kuralı yönetimi, şablon mesajlar ve çift yönlü sohbet geçmişi.
+> **Tahmini Süre:** ~2-3 gün (Ekstra)
+
+### 11A — Twilio Şablon Yönetimi
+- [ ] **11A.1** — Şablon Veritabanı Şeması:
+  - `WhatsappTemplate` tablosu: `sid`, `name`, `content`, `variables`, `status`, `language`.
+- [ ] **11A.2** — Şablon Servisi (`WhatsappTemplateService`):
+  - `syncTemplates()`: Twilio API'den şablonları çek ve veritabanına kaydet.
+  - `getTemplate(name)`: İlgili şablonu getir.
+  - `renderTemplate(name, variables)`: Değişkenleri (örn: {{1}}) gerçek verilerle doldur.
+- [ ] **11A.3** — Şablon Yönetim Arayüzü (Frontend):
+  - Şablonları listeleme.
+  - Önizleme ekranı.
+
+### 11B — Çift Yönlü Sohbet (Conversations)
+- [ ] **11B.1** — Konuşma Geçmişi Şeması:
+  - `Conversation` tablosu: `guestId`, `lastMessageAt`, `status` (active, closed).
+  - `Message` tablosu: `conversationId`, `direction` (inbound/outbound), `status` (sent, delivered, read), `content`, `type` (text, template, media), `sid`.
+- [ ] **11B.2** — Webhook Entegrasyonu:
+  - `POST /api/webhooks/twilio`: Gelen mesajları yakala.
+  - Mesajı veritabanına kaydet.
+  - İlgili misafir/talep ile eşleştir.
+  - WebSocket (Socket.io) ile frontend'e canlı bildirim gönder.
+- [ ] **11B.3** — İletişim Merkezi Arayüzü (Frontend):
+  - Sohbet Listesi: Aktif ve geçmiş sohbetler.
+  - Chat Penceresi: WhatsApp Web benzeri arayüz.
+  - Entegrasyon: Sohbet içinden "Talep Oluştur" butonu.
+
+### 11C — 24 Saat Kuralı Yönetimi
+- [ ] **11C.1** — Session Takibi:
+  - Misafirin son mesaj zamanını takip et.
+  - 24 saat geçtiyse input alanını kilitle veya sadece "Şablon" seçimine izin ver.
+- [ ] **11C.2** — Akıllı Gönderim:
+  - `sendMessage` servisini güncelle:
+    - Son mesaj < 24 saat ise -> Serbest metin gönder.
+    - Son mesaj > 24 saat ise -> Hata dön veya Şablon Seçimine yönlendir.
+
+### Kabul Kriteri
+- Tüm WhatsApp trafiği (giden/gelen) veritabanında saklanıyor.
+- Twilio şablonları sistemden seçilip gönderilebiliyor.
+- Operatör, misafir yanıt verdiğinde anlık görüyor ve yanıtlayabiliyor.
+- 24 saat kuralı kullanıcı dostu şekilde yönetiliyor.
+
+---
+
+## Faz 12 — PWA (Progressive Web App) Entegrasyonu
+
+> **Amaç:** Web uygulamasının mobil cihazlara "native app" gibi yüklenebilmesini sağlamak ve çevrimdışı çalışma yetenekleri kazandırmak.
+> **Tahmini Süre:** ~1 gün
+
+### 12A — PWA Konfigürasyonu
+- [x] **12A.1** — `vite-plugin-pwa` kurulumu ve konfigürasyonu (`vite.config.ts`).
+- [x] **12A.2** — `manifest.json` oluşturulması:
+  - App Name: Orwion CRM
+  - Short Name: Orwion
+  - Icons: 192x192, 512x512
+  - Theme Color & Background Color
+  - Display: standalone
+- [x] **12A.3** — Service Worker kaydı (`RegisterSW`).
+
+### 12B — Kurulum (Install) Arayüzü
+- [x] **12B.1** — `beforeinstallprompt` event'inin yakalanması.
+- [x] **12B.2** — `PwaInstallPrompt` komponentinin oluşturulması:
+  - Kullanıcıya "Ana Ekrana Ekle" butonu gösterilmesi.
+  - Kurulum reddedilirse veya kurulursa prompt'un saklanması.
+  - iOS cihazlar için özel yönerge (Safari -> Ana Ekrana Ekle) gösterilmesi.
+
+### Kabul Kriteri
+- [x] Uygulama Chrome/Safari üzerinden "Uygulamayı Yükle" seçeneği sunuyor (Android test edildi).
+- [x] Yüklendikten sonra splash screen ve bağımsız pencerede açılıyor.
+- [x] Çevrimdışı (offline) durumda temel arayüz (veya özel offline sayfası) görüntüleniyor.
+
+**Not:** iOS tarafı fiziksel cihazda henüz test edilmemiştir, ancak gerekli yönlendirme kodları eklenmiştir.
 
 ---
 

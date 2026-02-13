@@ -12,6 +12,10 @@ import { ServiceFormModule } from './service-form/service-form.module';
 import { ProposalModule } from './proposal/proposal.module';
 import { GuestRequestModule } from './guest-request/guest-request.module';
 import { InventoryModule } from './inventory/inventory.module';
+import { NotificationModule } from './notification/notification.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { LlmModule } from './integrations/llm/llm.module';
+import { WhatsappModule } from './integrations/whatsapp/whatsapp.module';
 
 @Module({
   imports: [
@@ -28,6 +32,10 @@ import { InventoryModule } from './inventory/inventory.module';
     ProposalModule,
     GuestRequestModule,
     InventoryModule,
+    NotificationModule,
+    DashboardModule,
+    LlmModule,
+    WhatsappModule,
   ],
   controllers: [AppController],
   providers: [AppService],

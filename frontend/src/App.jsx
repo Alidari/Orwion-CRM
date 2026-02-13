@@ -24,6 +24,7 @@ import BarStock from './pages/BarStock';
 import GuestReservations from './pages/GuestReservations';
 import GuestReviews from './pages/GuestReviews';
 import './App.css';
+import PwaInstallPrompt from './components/PwaInstallPrompt';
 
 function ProtectedRoute({ children }) {
     const { isAuthenticated, loading } = useAuth();
@@ -70,44 +71,44 @@ function AppRoutes() {
 
             {/* Protected Routes */}
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-            
+
             {/* IT Danışmanlık */}
             <Route path="/tickets" element={<ProtectedRoute><Tickets /></ProtectedRoute>} />
             <Route path="/tickets/new" element={<ProtectedRoute><TicketForm /></ProtectedRoute>} />
             <Route path="/tickets/:id" element={<ProtectedRoute><TicketForm /></ProtectedRoute>} />
-            
+
             <Route path="/assets" element={<ProtectedRoute><Assets /></ProtectedRoute>} />
             <Route path="/assets/new" element={<ProtectedRoute><AssetForm /></ProtectedRoute>} />
             <Route path="/assets/:id" element={<ProtectedRoute><AssetForm /></ProtectedRoute>} />
-            
+
             <Route path="/proposals" element={<ProtectedRoute><Proposals /></ProtectedRoute>} />
             <Route path="/proposals/new" element={<ProtectedRoute><ProposalForm /></ProtectedRoute>} />
             <Route path="/proposals/:id" element={<ProtectedRoute><ProposalForm /></ProtectedRoute>} />
-            
+
             <Route path="/companies" element={<ProtectedRoute><Companies /></ProtectedRoute>} />
             <Route path="/companies/new" element={<ProtectedRoute><CompanyForm /></ProtectedRoute>} />
             <Route path="/companies/:id" element={<ProtectedRoute><CompanyForm /></ProtectedRoute>} />
-            
+
             <Route path="/users" element={<ProtectedRoute><Users /></ProtectedRoute>} />
-            
+
             <Route path="/service-forms" element={<ProtectedRoute><ServiceForms /></ProtectedRoute>} />
-            
+
             <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
-            
+
             {/* CRM Routes */}
             <Route path="/crm" element={<ProtectedRoute><CRM /></ProtectedRoute>} />
             <Route path="/crm/guests" element={<ProtectedRoute><CRMGuests /></ProtectedRoute>} />
             <Route path="/crm/requests" element={<ProtectedRoute><CRM /></ProtectedRoute>} />
             <Route path="/crm/dept/:deptId" element={<ProtectedRoute><CRMDepartment /></ProtectedRoute>} />
-            
+
             {/* Bar Stok Routes */}
             <Route path="/bar/:barId" element={<ProtectedRoute><BarStock /></ProtectedRoute>} />
-            
+
             {/* Guestrelation Routes */}
             <Route path="/guest/reservations" element={<ProtectedRoute><GuestReservations /></ProtectedRoute>} />
             <Route path="/guest/surveys" element={<ProtectedRoute><div className="p-8 text-center text-slate-500">Anketler modülü yakında...</div></ProtectedRoute>} />
             <Route path="/guest/reviews" element={<ProtectedRoute><GuestReviews /></ProtectedRoute>} />
-            
+
             {/* Yönetim Routes */}
             <Route path="/management/settings" element={<ProtectedRoute><div className="p-8 text-center text-slate-500">Ayarlar yakında...</div></ProtectedRoute>} />
             <Route path="/management/reports" element={<ProtectedRoute><div className="p-8 text-center text-slate-500">Raporlar yakında...</div></ProtectedRoute>} />
@@ -119,11 +120,13 @@ function AppRoutes() {
     );
 }
 
+
 function App() {
     return (
         <BrowserRouter>
             <AuthProvider>
                 <AppRoutes />
+                <PwaInstallPrompt />
                 <Toaster position="top-right" richColors />
             </AuthProvider>
         </BrowserRouter>

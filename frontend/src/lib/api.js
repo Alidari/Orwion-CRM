@@ -89,8 +89,8 @@ export const proposalsAPI = {
 
 export const notificationsAPI = {
     getAll: () => api.get('/notifications'),
-    markRead: (id) => api.put(`/notifications/${id}/read`),
-    markAllRead: () => api.put('/notifications/read-all'),
+    markRead: (id) => api.patch(`/notifications/${id}/read`),
+    markAllRead: () => api.patch('/notifications/read-all'),
 };
 
 export const inventoryAPI = {

@@ -81,7 +81,7 @@ export function CRM() {
     });
     const [statsPeriod, setStatsPeriod] = useState('daily');
     const [translating, setTranslating] = useState(false);
-    
+
     const [formData, setFormData] = useState({
         guest_name: '',
         room_number: '',
@@ -108,12 +108,12 @@ export function CRM() {
             if (filters.status) params.status = filters.status;
             if (filters.department) params.department = filters.department;
             if (filters.priority) params.priority = filters.priority;
-            
+
             const [requestsRes, usersRes] = await Promise.all([
                 crmAPI.getRequests(params),
                 usersAPI.getAll().catch(() => ({ data: [] }))
             ]);
-            
+
             setRequests(requestsRes.data);
             setUsers(usersRes.data);
         } catch (error) {
@@ -411,7 +411,7 @@ export function CRM() {
                                                                 </Badge>
                                                             </div>
                                                             <p className="text-slate-600 mt-2">{request.original_message}</p>
-                                                            {request.translated_message && request.detected_language && request.detected_language !== 'Turkish' && request.detected_language !== 'Türkçe' && (
+                                                            {request.translated_message && request.detected_language && request.detected_language !== 'Turkish' && request.detected_language !== 'Türkçe' && request.translated_message !== request.original_message && (
                                                                 <div className="mt-2 p-2 bg-blue-50 rounded-lg border border-blue-100">
                                                                     <div className="flex items-center gap-1 text-xs text-blue-600 mb-1">
                                                                         <Languages className="w-3 h-3" />
@@ -440,8 +440,8 @@ export function CRM() {
                                                     </div>
                                                 </div>
                                                 <div className="flex items-center gap-2">
-                                                    <Select 
-                                                        value={request.status} 
+                                                    <Select
+                                                        value={request.status}
                                                         onValueChange={(v) => handleStatusChange(request.id, v)}
                                                     >
                                                         <SelectTrigger className="w-[130px]" data-testid={`status-select-${request.id}`}>
@@ -453,8 +453,8 @@ export function CRM() {
                                                             ))}
                                                         </SelectContent>
                                                     </Select>
-                                                    <Select 
-                                                        value={request.assigned_to || ''} 
+                                                    <Select
+                                                        value={request.assigned_to || ''}
                                                         onValueChange={(v) => handleAssign(request.id, v)}
                                                     >
                                                         <SelectTrigger className="w-[150px]" data-testid={`assign-select-${request.id}`}>
@@ -515,7 +515,7 @@ export function CRM() {
                                                 const total = stats.total_requests || 1;
                                                 const percentage = Math.round((count / total) * 100);
                                                 const DeptIcon = dept.icon;
-                                                
+
                                                 return (
                                                     <div key={dept.value} className="flex items-center gap-3">
                                                         <div className={`p-1.5 rounded ${dept.color} text-white`}>
@@ -531,7 +531,7 @@ export function CRM() {
                                             })}
                                         </div>
                                     </div>
-                                    
+
                                     {/* Priority Distribution */}
                                     <div>
                                         <h4 className="font-semibold text-slate-700 mb-4">Öncelik Dağılımı</h4>
@@ -540,7 +540,7 @@ export function CRM() {
                                                 const count = stats.by_priority[prio.value] || 0;
                                                 const total = stats.total_requests || 1;
                                                 const percentage = Math.round((count / total) * 100);
-                                                
+
                                                 return (
                                                     <div key={prio.value} className="flex items-center gap-3">
                                                         <div className={`w-3 h-3 rounded-full ${prio.color}`} />
@@ -608,7 +608,7 @@ export function CRM() {
                             />
                             <p className="text-xs text-slate-500">Telefon girilirse misafire otomatik WhatsApp mesajı gönderilir</p>
                         </div>
-                        
+
                         <div className="space-y-2">
                             <Label htmlFor="original_message">Mesaj / Talep *</Label>
                             <Textarea

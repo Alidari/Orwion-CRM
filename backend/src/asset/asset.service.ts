@@ -1,15 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Asset, Prisma } from '@prisma/client';
-import { CreateAssetDto } from './dto/create-asset.dto';
-import { UpdateAssetDto } from './dto/update-asset.dto';
+import { DataMapper } from '../common/utils/data-mapper';
 
 @Injectable()
 export class AssetService {
+    private readonly mapper = {
+        company_id: 'companyId',
+        installation_date: 'installationDate',
+        serial_number: 'serialNumber',
+        warranty_months: 'warrantyMonths',
+    };
     constructor(private prisma: PrismaService) { }
 
-    async create(data: CreateAssetDto): Promise<Asset> {
-        return this.prisma.asset.create({ data });
+    async create(data: any): Promise<Asset> {
+        const cleanData = DataMapper.mapAndClean(data, this.mapper);
+        return this.prisma.asset.create({ data: cleanData });
     }
 
     async findAll(query: any): Promise<Asset[]> {
@@ -39,10 +45,11 @@ export class AssetService {
         });
     }
 
-    async update(id: string, data: UpdateAssetDto): Promise<Asset> {
+    async update(id: string, data: any): Promise<Asset> {
+        const cleanData = DataMapper.mapAndClean(data, this.mapper);
         return this.prisma.asset.update({
             where: { id },
-            data,
+            data: cleanData,
         });
     }
 
