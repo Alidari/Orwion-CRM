@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: crm-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-orwion_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-orwion_crm_password}
+      POSTGRES_DB: ${POSTGRES_DB:-orwion_crm}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: crm-backend
+    restart: always
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-orwion_admin}:${POSTGRES_PASSWORD:-orwion_crm_password}@db:5432/${POSTGRES_DB:-orwion_crm}?schema=public
+      PORT: 3001
+      JWT_SECRET: ${JWT_SECRET:-super-secret-key}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+    ports:
+      - "3001:3001"
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:

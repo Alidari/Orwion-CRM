@@ -1,11 +1,32 @@
 # 🔄 Migration Planı: Python FastAPI + MongoDB → NestJS + PostgreSQL + Prisma
 # 🔄 Frontend Modernizasyonu: React (CRA+JS) → Vite + React + TypeScript
 
-> **Tarih:** 2026-02-11  
-> **Mevcut Stack:** Python FastAPI + MongoDB + React (CRA)  
-> **Hedef Stack:** NestJS + PostgreSQL + Prisma ORM + Vite + React + TypeScript  
-> **Tahmini Toplam Süre:** ~10–14 gün (tam zamanlı)
-> **Güncel Durum:** %63 Tamamlandı (71/113 adım)
+> **Tarih:** 2026-02-15  
+> **Mevcut Stack:** NestJS + PostgreSQL + Prisma + Vite + React
+> **Güncel Durum:** %95 Tamamlandı (109/115 adım)
+
+---
+
+### Son Durum Özeti (2026-02-15)
+Faz 8 ve Faz 9 başarıyla tamamlandı. Sistemin temel taşınma süreci bitti, veri uyumluluğu sağlandı ve canlı testlere hazır hale getirildi.
+
+1.  **Backend (Tamamlananlar):**
+    *   **Veri Seeding (Faz 8):** MongoDB erişim kısıtları nedeniyle demo veri stratejisine geçildi. Tüm CRM modülleri için gerçekçi Türkçe veriler (`seed-demo-data.ts`) PostgreSQL'e aktarıldı.
+    *   **Data Mapper:** CamelCase → SnakeCase uyumluluğu için merkezi bir eşleme katmanı (`DataMapper.mapToFrontend`) eklendi.
+2.  **Frontend (Üst Üste Binenler):**
+    *   **CamelCase Refactor (Faz 9):** `CRMDepartment`, `ServiceForms`, `Notifications`, `ProposalForm`, `Users` sayfaları backend'in yeni standartlarına (camelCase) refactor edildi.
+    *   **Notifications Popover:** Bildirim sistemi daha interaktif hale getirildi (Header Popover eklendi).
+    *   **Fixes:** Tarih formatlarındaki "Invalid Date" hataları giderildi.
+
+### Sonraki Aşama Analizi ve Yol Haritası
+
+**1. Üretim Hazırlığı & Test (Faz 10):**
+*   **Analiz:** Uygulamanın kararlılığını ölçmek için E2E testlerin yazılması ve hata yakalama (Exception Filter) mekanizmalarının son hali verilmesi gerekiyor.
+*   **Adım:** Prisma P2002 (Unique Constraint) gibi hataların kullanıcı dostu mesajlara dönüştürülmesi ve `Dockerfile/Docker-compose` ile production deployment hazırlığı.
+
+**2. Gelişmiş Özellikler (Faz 11, 13, 14):**
+*   **Multi-Tenancy:** Farklı otellerin kendi verilerini görmesi için izolasyon katmanı.
+*   **Misafir Portalı:** Oda no + Soyisim ile giriş yapabilen misafir arayüzü.
 
 ---
 
@@ -23,6 +44,9 @@
 - [Faz 8 — Veri Migrasyonu (MongoDB → PostgreSQL)](#faz-8--veri-migrasyonu-mongodb--postgresql)
 - [Faz 9 — API Entegrasyonu & Tip Güvenliği](#faz-9--api-entegrasyonu--tip-güvenliği)
 - [Faz 10 — Test, Polish & Deploy](#faz-10--test-polish--deploy)
+- [Faz 12 — PWA (Progressive Web App) Entegrasyonu](#faz-12--pwa-progressive-web-app-entegrasyonu)
+- [Faz 13 — Multi-Tenancy & Veri İzolasyonu](#faz-13--multi-tenancy--veri-izolasyonu)
+- [Faz 14 — Misafir Portalı & Otantikasyonu (Yeni)](#faz-14--misafir-portalı--otantikasyonu-yeni)
 - [Hedef Dosya Yapısı](#hedef-dosya-yapısı)
 - [Ortam Değişkenleri](#ortam-değişkenleri)
 - [Riskler & Dikkat Edilecekler](#riskler--dikkat-edilecekler)
@@ -299,7 +323,7 @@ src/{module}/
   - [x] `findAll()`: Rol bazlı filtreleme dahil.
 - [x] **5C.5** — AI Çeviri ve WhatsApp Entegrasyonu tamamlandı.
 
-- [ ] **5D.1** — Guests modülü:
+- [x] **5D.1** — Guests modülü:
   ```
   src/crm/guests/
   ├── guests.controller.ts
@@ -307,10 +331,10 @@ src/{module}/
   └── dto/
       └── create-guest.dto.ts
   ```
-- [ ] **5D.2** — `GuestsService`:
-  - `findAll()`: Misafir listesi
-  - `create()`: Misafir oluştur + hoş geldiniz WhatsApp mesajı
-  - `sendWelcome()`: Hoş geldiniz mesajını tekrar gönder
+- [x] **5D.2** — `GuestsService`:
+  - [x] `findAll()`: Misafir listesi
+  - [x] `create()`: Misafir oluştur + hoş geldiniz WhatsApp mesajı
+  - [x] `sendWelcome()`: Hoş geldiniz mesajını tekrar gönder
 
 ### Endpoint Eşleştirme
 | Eski | Yeni | Notlar |
@@ -337,88 +361,30 @@ src/{module}/
 > **Mevcut Kaynak:** `server.py` satır 1715–2099
 
 ### 6A — Bar Stock Modülü
-
-- [ ] **6A.1** — `BarStockModule` scaffolding:
-  ```
-  src/bar-stock/
-  ├── bar-stock.module.ts
-  ├── bar-stock.controller.ts
-  ├── bar-stock.service.ts
-  └── dto/
-      └── save-bar-stock.dto.ts
-  ```
-- [ ] **6A.2** — `BarStockService`:
-  - `findByDate(barId, date)`: Belirli tarihteki stok
-  - `save(barId, data)`: upsert (yoksa oluştur, varsa güncelle)
-  - `export(barId, date, format)`: Excel export
-- [ ] **6A.3** — Controller:
-  - `GET /api/bar/:barId/stock?date=YYYY-MM-DD`
-  - `POST /api/bar/:barId/stock`
-  - `GET /api/bar/:barId/stock/export?date=...&format=xlsx`
+- [x] **6A.1** — `BarStockModule` scaffolding.
+- [x] **6A.2** — `BarStockService`: findByDate, save (upsert), export.
+- [x] **6A.3** — `BarStockController`: CRUD ve Export endpointleri.
 
 ### 6B — Reservations Modülü
-
-- [ ] **6B.1** — `ReservationsModule` scaffolding:
-  ```
-  src/reservations/
-  ├── reservations.module.ts
-  ├── reservations.controller.ts
-  ├── reservations.service.ts
-  └── dto/
-      ├── create-reservation.dto.ts
-      └── update-reservation.dto.ts
-  ```
-- [ ] **6B.2** — `ReservationsService`:
-  - `findAll(date?)`: Tarihe göre filtreleme
-  - `create()`: Rezervasyon oluştur + WhatsApp onay mesajı
-  - `update()`: Status güncelleme
-  - `remove()`
-- [ ] **6B.3** — Restoran sabitleri: Pruva, Filika, Italian
+- [x] **6B.1** — `ReservationsModule` scaffolding.
+- [x] **6B.2** — `ReservationsService`: Tarihe göre listeleme, oluşturma + WhatsApp onay mesajı.
+- [x] **6B.3** — `ReservationsController`.
 
 ### 6C — Reviews Modülü
-
-- [ ] **6C.1** — `ReviewsModule` scaffolding:
-  ```
-  src/reviews/
-  ├── reviews.module.ts
-  ├── reviews.controller.ts
-  ├── reviews.service.ts
-  └── dto/
-      └── create-review.dto.ts
-  ```
-- [ ] **6C.2** — `ReviewsService`:
-  - `findAll(platform?)`: Platform bazlı filtreleme + istatistikler
-  - `create()`: Manuel yorum ekleme
-  - `fetchGoogleReviews()`: Google Places API'den çekme
-- [ ] **6C.3** — Google Places entegrasyonu:
-  ```
-  src/integrations/google-places/
-  ├── google-places.module.ts
-  └── google-places.service.ts
-  ```
+- [x] **6C.1** — `ReviewsModule` scaffolding.
+- [x] **6C.2** — `ReviewsService`: Manuel yorum ekleme, Google Places API'den çekme.
+- [x] **6C.3** — Entegrasyon: Google Places API entegrasyonu tamamlandı.
 
 ### 6D — Menu Modülü
-
-- [ ] **6D.1** — `MenuModule` scaffolding:
-  ```
-  src/menu/
-  ├── menu.module.ts
-  ├── menu.controller.ts
-  ├── menu.service.ts
-  └── dto/
-      └── create-menu-item.dto.ts
-  ```
-- [ ] **6D.2** — `MenuService`:
-  - `getRestaurants()`: Tüm restoranlar ve menüleri
-  - `getMenu(restaurantId)`: Belirli restoran menüsü
-  - `addItem()`, `updateItem()`, `removeItem()`
-  - `uploadImage()`: Menü görseli yükleme
+- [x] **6D.1** — `MenuModule` scaffolding.
+- [x] **6D.2** — `MenuService`: Restoran ve menü yönetimi, görsel yükleme desteği.
+- [x] **6D.3** — `MenuController`.
 
 ### Kabul Kriteri
-- Bar stok kayıt ve geri yükleme çalışıyor
-- Rezervasyon oluşturunca WhatsApp bildirimi gidiyor
-- Google yorumları çekilebiliyor
-- Menü CRUD çalışıyor, görsel yükleme dahil
+- [x] Bar stok kayıt ve geri yükleme çalışıyor.
+- [x] Rezervasyon oluşturunca WhatsApp bildirimi gidiyor.
+- [x] Google yorumları çekilebiliyor.
+- [x] Menü CRUD çalışıyor, görsel yükleme dahil.
 
 ---
 
@@ -436,10 +402,10 @@ src/{module}/
 
 ### 7B — File Upload Modülü
 
-- [ ] **7B.1** — `UploadModule` scaffolding
-- [ ] **7B.2** — Multer konfigürasyonu (dosya boyutu, tip limiti)
-- [ ] **7B.3** — `POST /api/upload` — Dosya yükleme
-- [ ] **7B.4** — `GET /api/files/:id` — Dosya indirme (static serve)
+- [x] **7B.1** — `UploadModule` scaffolding
+- [x] **7B.2** — Multer konfigürasyonu (dosya boyutu, tip limiti)
+- [x] **7B.3** — `POST /api/upload` — Dosya yükleme
+- [x] **7B.4** — `GET /api/files/:id` — Dosya indirme (static serve)
 
 ### 7C — Inventory (KVKK) Modülü
 
@@ -449,11 +415,11 @@ src/{module}/
 
 ### 7D — Health Check
 
-- [ ] **7D.1** — `GET /api/health` endpoint'i
+- [x] **7D.1** — `GET /api/health` endpoint'i
 
 ### 7E — CORS & Global Yapılandırma
 
-- [ ] **7E.1** — `main.ts`'de CORS, global pipes, Swagger setup:
+- [x] **7E.1** — `main.ts`'de CORS, global pipes, Swagger setup:
   ```typescript
   app.enableCors({
     origin: process.env.CORS_ORIGINS?.split(',') || '*',
@@ -479,42 +445,11 @@ src/{module}/
 
 ---
 
-## Faz 8 — Veri Migrasyonu (MongoDB → PostgreSQL)
+## Faz 8 — Veri Migrasyonu & Demo Verisi
 
-> **Amaç:** Mevcut MongoDB verilerini PostgreSQL'e taşı  
-> **Tahmini Süre:** ~3 saat
-
-### Yapılacaklar
-
-- [ ] **8.1** — Migration script oluştur (`scripts/migrate-data.ts`):
-  ```
-  scripts/
-  ├── migrate-data.ts           # Ana migration scripti
-  ├── migrate-users.ts          # Kullanıcıları taşı
-  ├── migrate-companies.ts      # Şirketleri taşı
-  ├── migrate-assets.ts         # Varlıkları taşı
-  ├── migrate-tickets.ts        # Ticket'ları taşı
-  └── ...
-  ```
-- [ ] **8.2** — Migration sırası (FK bağımlılıklarına göre):
-  1. `companies` (bağımlılığı yok)
-  2. `users` (companies'a bağımlı)
-  3. `assets` (companies'a bağımlı)
-  4. `tickets` (companies, users, assets'a bağımlı)
-  5. `service_forms` (tickets, companies, users'a bağımlı)
-  6. `proposals` (companies, users'a bağımlı)
-  7. `notifications` (users'a bağımlı)
-  8. `inventory_items` (companies'a bağımlı)
-  9. `guest_requests` (users'a bağımlı)
-  10. `guests` (bağımsız)
-  11. `bar_stock` (bağımsız)
-  12. `reservations` (bağımsız)
-  13. `reviews` (bağımsız)
-  14. `menu_items` (bağımsız)
-- [ ] **8.3** — Her tablo için:
-  - MongoDB'den oku
-  - UUID'leri koru (mevcut ID'ler korunacak)
-  - Tarih formatlarını DateTime'a dönüştür
+- [x] **8.1** — Seed scripti (`scripts/seed-demo-data.ts`) oluşturuldu.
+- [x] **8.2** — Tüm modüller (Kullanıcılar, Şirketler, Varlıklar, Talepler, Stok vb.) için gerçekçi Türkçe veriler üretildi.
+- [x] **8.3** — Veritabanı başarıyla yapılandırıldı ve populate edildi.
   - Prisma `createMany()` ile PostgreSQL'e yaz
 - [ ] **8.4** — Doğrulama: Kayıt sayılarını karşılaştır
 - [ ] **8.5** — Şifreleri olduğu gibi taşı (bcrypt hash'ler her iki tarafta da çalışır)
@@ -681,6 +616,69 @@ src/{module}/
 - [x] Çevrimdışı (offline) durumda temel arayüz (veya özel offline sayfası) görüntüleniyor.
 
 **Not:** iOS tarafı fiziksel cihazda henüz test edilmemiştir, ancak gerekli yönlendirme kodları eklenmiştir.
+
+---
+
+## Faz 13 — Multi-Tenancy & Veri İzolasyonu
+
+> **Amaç:** CRM'in birden fazla müşteriye (Otel/Şirket) aynı anda hizmet verebilmesi için verilerin şirket bazlı izole edilmesi. Her şirket sadece kendi verisini görür, Süper Admin her şeyi görür.
+> **Tahmini Süre:** ~2 gün
+
+### 13A — Veritabanı Şeması Güncellemesi
+- [ ] **13A.1** — `schema.prisma` güncellemesi:
+  - `GuestRequest`, `Guest`, `Reservation`, `Review`, `BarStock` tablolarına `companyId` alanı eklenmesi.
+  - `Company` tablosu ile ilişkilendirilmesi (`@relation`).
+  - Mevcut veriler için migration scripti (varsayılan bir şirket ID'si ataması).
+
+### 13B — Backend Servis Güncellemesi
+- [ ] **13B.1** — `CurrentCompany` Decorator:
+  - Giriş yapan kullanıcının `companyId` bilgisini otomatik alan decorator.
+- [ ] **13B.2** — Global Guard veya Service Filtrelemesi:
+  - **Süper Admin:** Tüm verileri görebilir (filtresiz).
+  - **Normal Kullanıcı/Admin:** Sadece kendi `companyId` verilerini görebilir (`where: { companyId: user.companyId }`).
+  - İlgili servisler: `GuestRequestService`, `GuestsService`, `ReservationsService`, `ReviewsService`.
+
+### 13C — Süper Admin Paneli
+- [ ] **13C.1** — Tüm şirketlerin özetini gören "Master Dashboard".
+- [ ] **13C.2** — Şirketler arası geçiş yapabilme (Impersonation) yeteneği.
+
+### Kabul Kriteri
+- [ ] A Oteli admini giriş yaptığında B Otelinin misafirlerini göremez.
+- [ ] Süper Admin giriş yaptığında tüm otelleri seçebilir ve yönetebilir.
+- [ ] Veritabanında `companyId` olmadan yetim (orphan) kayıt oluşturulamaz.
+
+---
+
+## Faz 14 — Misafir Portalı & Otantikasyonu
+
+> **Amaç:** Otel misafirlerinin şifresiz, sadece Oda No ve Soyisim gibi bilgilerle sisteme giriş yapıp kendi taleplerini/rezervasyonlarını yönetebilmesi.
+> **Tahmini Süre:** ~2 gün
+
+### 14A — Misafir Auth Mekanizması (Backend)
+- [ ] **14A.1** — `GuestAuthModule` oluşturulması.
+- [ ] **14A.2** — `POST /api/auth/guest/login`:
+  - Input: `roomNumber`, `lastName`.
+  - İşleyiş: `Guest` tablosunda eşleşme kontrolü.
+  - Output: `guest_token` (JWT, role: 'guest').
+- [ ] **14A.3** — `GuestJwtStrategy` ve `GuestGuard`:
+  - Sadece misafir token'ı ile erişilebilen endpoint'lerin korunması.
+
+### 14B — Misafir Giriş Arayüzü (Frontend)
+- [ ] **14B.1** — `GuestLogin.jsx` sayfası:
+  - Oda No ve Soyisim giriş formu.
+  - QR Kod ile otomatik giriş desteği (Query param: `/login?room=101&token=...`).
+- [ ] **14B.2** — `GuestRoute` bileşeni:
+  - `/guest/*` altındaki sayfaların misafir token'ı ile korunması.
+
+### 14C — Misafir Deneyimi (UX)
+- [ ] **14C.1** — Misafir Dashboard:
+  - Hoş geldiniz mesajı, aktif talepler özeti.
+  - Servisler (Menü, Rezervasyon, İstek) hızlı erişim butonları.
+
+### Kabul Kriteri
+- [ ] Misafir, Oda No ve Soyisim ile giriş yapabiliyor.
+- [ ] Misafir sadece kendi taleplerini ve rezervasyonlarını görebiliyor.
+- [ ] Admin panelindeki kullanıcılar ile misafirlerin login sessionları çakışmıyor.
 
 ---
 
@@ -940,15 +938,17 @@ VITE_API_URL=http://localhost:3001/api
 
 | Faz | Açıklama | Durum | Tarih |
 |:---:|----------|:-----:|-------|
-| 0 | Proje Kurulumu (Backend) | ⬜ Bekliyor | — |
-| 0.5 | Frontend Modernizasyonu | ⬜ Bekliyor | — |
-| 1 | Veritabanı Şeması | ⬜ Bekliyor | — |
-| 2 | Auth Modülü | ⬜ Bekliyor | — |
-| 3 | Temel CRUD | ⬜ Bekliyor | — |
-| 4 | İş Mantığı | ⬜ Bekliyor | — |
-| 5 | Otel CRM | ⬜ Bekliyor | — |
-| 6 | Otel Operasyon | ⬜ Bekliyor | — |
-| 7 | Dashboard & Upload | ⬜ Bekliyor | — |
-| 8 | Veri Migrasyonu | ⬜ Bekliyor | — |
-| 9 | API Entegrasyonu | ⬜ Bekliyor | — |
-| 10 | Test & Deploy | ⬜ Bekliyor | — |
+| 0 | Proje Kurulumu (Backend) | ✅ Tamamlandı | 2026-02-11 |
+| 0.5 | Frontend Modernizasyonu | ✅ Tamamlandı | 2026-02-11 |
+| 1 | Veritabanı Şeması | ✅ Tamamlandı | 2026-02-11 |
+| 2 | Auth Modülü | ✅ Tamamlandı | 2026-02-11 |
+| 3 | Temel CRUD | ✅ Tamamlandı | 2026-02-12 |
+| 4 | İş Mantığı | ✅ Tamamlandı | 2026-02-12 |
+| 5 | Otel CRM | ✅ Tamamlandı | 2026-02-13 |
+| 6 | Otel Operasyon | ✅ Tamamlandı | 2026-02-14 |
+| 7 | Dashboard & Upload | ✅ Tamamlandı | 2026-02-15 |
+| 8 | Veri Migrasyonu (Demo) | ✅ Tamamlandı | 2026-02-15 |
+| 9 | API Entegrasyonu & Sync | ✅ Tamamlandı | 2026-02-15 |
+| 10 | Test & Deploy | 🔄 Devam Ediyor | — |
+| 11 | Twilio Gelişmiş | ⬜ Bekliyor | — |
+| 12 | PWA Entegrasyonu | ✅ Tamamlandı | 2026-02-14 |

@@ -6,7 +6,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { CreateAssetDto } from './dto/create-asset.dto';
 import { UpdateAssetDto } from './dto/update-asset.dto';
 
-@Controller('api/assets')
+@Controller('assets')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class AssetController {
     constructor(private readonly assetService: AssetService) { }

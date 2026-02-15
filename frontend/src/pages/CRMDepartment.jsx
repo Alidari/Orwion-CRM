@@ -82,7 +82,7 @@ export function CRMDepartment() {
             setResolveDialogOpen(true);
             return;
         }
-        
+
         try {
             await crmAPI.update(requestId, { status: newStatus });
             toast.success('Durum güncellendi');
@@ -94,11 +94,11 @@ export function CRMDepartment() {
 
     const handleResolve = async () => {
         if (!selectedRequest) return;
-        
+
         try {
             await crmAPI.update(selectedRequest.id, {
                 status: 'resolved',
-                resolution_notes: resolutionNotes
+                resolutionNotes: resolutionNotes
             });
             toast.success('Talep çözüldü ve misafire bildirim gönderildi');
             setResolveDialogOpen(false);
@@ -188,7 +188,7 @@ export function CRMDepartment() {
                     {requests.map((request) => {
                         const priority = PRIORITIES[request.priority] || PRIORITIES['medium'];
                         const status = STATUSES[request.status] || STATUSES['pending'];
-                        
+
                         return (
                             <Card key={request.id} className={`overflow-hidden ${request.status === 'pending' ? 'ring-2 ring-yellow-400' : ''}`}>
                                 <div className={`h-1 ${priority.color}`} />
@@ -198,16 +198,16 @@ export function CRMDepartment() {
                                             <div className="flex items-center gap-2 flex-wrap">
                                                 <div className="flex items-center gap-2">
                                                     <User className="w-4 h-4 text-slate-400" />
-                                                    <span className="font-semibold text-slate-800">{request.guest_name}</span>
+                                                    <span className="font-semibold text-slate-800">{request.guestName}</span>
                                                 </div>
                                                 <Badge variant="outline">
                                                     <Home className="w-3 h-3 mr-1" />
-                                                    Oda {request.room_number}
+                                                    Oda {request.roomNumber}
                                                 </Badge>
-                                                {request.guest_phone && (
+                                                {request.guestPhone && (
                                                     <Badge variant="outline" className="text-green-600">
                                                         <Phone className="w-3 h-3 mr-1" />
-                                                        {request.guest_phone}
+                                                        {request.guestPhone}
                                                     </Badge>
                                                 )}
                                                 <Badge className={`${priority.color} text-white`}>
@@ -217,23 +217,23 @@ export function CRMDepartment() {
                                                     {status.label}
                                                 </Badge>
                                             </div>
-                                            
+
                                             <div className="bg-slate-50 p-3 rounded-lg">
-                                                <p className="text-slate-700">{request.original_message}</p>
-                                                {request.translated_message && request.detected_language !== 'Turkish' && (
+                                                <p className="text-slate-700">{request.originalMessage}</p>
+                                                {request.translatedMessage && request.detectedLanguage !== 'Turkish' && (
                                                     <div className="mt-2 pt-2 border-t border-slate-200">
-                                                        <p className="text-xs text-blue-600 mb-1">Çeviri ({request.detected_language})</p>
-                                                        <p className="text-sm text-blue-800">{request.translated_message}</p>
+                                                        <p className="text-xs text-blue-600 mb-1">Çeviri ({request.detectedLanguage})</p>
+                                                        <p className="text-sm text-blue-800">{request.translatedMessage}</p>
                                                     </div>
                                                 )}
                                             </div>
-                                            
+
                                             <div className="flex items-center gap-4 text-sm text-slate-500">
                                                 <span className="flex items-center gap-1">
                                                     <Clock className="w-3 h-3" />
-                                                    {new Date(request.created_at).toLocaleString('tr-TR')}
+                                                    {new Date(request.createdAt).toLocaleString('tr-TR')}
                                                 </span>
-                                                {request.whatsapp_sent && (
+                                                {request.whatsappSent && (
                                                     <span className="flex items-center gap-1 text-green-600">
                                                         <MessageSquare className="w-3 h-3" />
                                                         WhatsApp gönderildi
@@ -241,7 +241,7 @@ export function CRMDepartment() {
                                                 )}
                                             </div>
                                         </div>
-                                        
+
                                         <div className="flex items-center gap-2">
                                             {request.status !== 'resolved' && request.status !== 'cancelled' && (
                                                 <>
@@ -283,9 +283,9 @@ export function CRMDepartment() {
                     <div className="space-y-4">
                         {selectedRequest && (
                             <div className="bg-slate-50 p-3 rounded-lg">
-                                <p className="text-sm text-slate-500">Misafir: {selectedRequest.guest_name}</p>
-                                <p className="text-sm text-slate-500">Oda: {selectedRequest.room_number}</p>
-                                <p className="text-sm mt-2">{selectedRequest.original_message}</p>
+                                <p className="text-sm text-slate-500">Misafir: {selectedRequest.guestName}</p>
+                                <p className="text-sm text-slate-500">Oda: {selectedRequest.roomNumber}</p>
+                                <p className="text-sm mt-2">{selectedRequest.originalMessage}</p>
                             </div>
                         )}
                         <div className="space-y-2">

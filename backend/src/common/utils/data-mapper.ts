@@ -29,4 +29,33 @@ export class DataMapper {
 
         return cleaned;
     }
+
+    /**
+     * Converts camelCase keys to snake_case for frontend compatibility
+     */
+    static toSnakeCase(str: string): string {
+        return str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+    }
+
+    /**
+     * Maps an object or array of objects to snake_case
+     */
+    static mapToFrontend(data: any): any {
+        if (!data) return data;
+
+        if (Array.isArray(data)) {
+            return data.map((item) => this.mapToFrontend(item));
+        }
+
+        if (typeof data !== 'object' || data instanceof Date) {
+            return data;
+        }
+
+        const result: any = {};
+        for (const [key, value] of Object.entries(data)) {
+            const snakeKey = this.toSnakeCase(key);
+            result[snakeKey] = this.mapToFrontend(value);
+        }
+        return result;
+    }
 }

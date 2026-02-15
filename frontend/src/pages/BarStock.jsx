@@ -69,7 +69,7 @@ export function BarStock() {
     const [saving, setSaving] = useState(false);
     const [stockItems, setStockItems] = useState([]);
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
-    const [euroRate, setEuroRate] = useState(35.5); // Varsayılan Euro kuru
+    const [euroRate, setEuroRate] = useState(36.5); // Varsayılan Euro kuru (Updated)
 
     const barConfig = BAR_CONFIG[barId] || BAR_CONFIG['lobby'];
     const BarIcon = barConfig.icon;
@@ -82,35 +82,40 @@ export function BarStock() {
         try {
             setLoading(true);
             const res = await api.get(`/bar-stock/${barId}`, { params: { date: selectedDate } });
+
+            // Veri gelse de gelmese de Euro kurunu güncelle
+            if (res.data.euroRate) {
+                setEuroRate(res.data.euroRate);
+            }
+
             if (res.data && res.data.items && res.data.items.length > 0) {
                 setStockItems(res.data.items);
-                if (res.data.euro_rate) setEuroRate(res.data.euro_rate);
             } else {
                 // Varsayılan ürün listesi
                 setStockItems(DEFAULT_PRODUCTS.map(p => ({
-                    product_name: p.name,
+                    productName: p.name,
                     unit: p.unit,
-                    yesterday_remaining: 0,
+                    yesterdayRemaining: 0,
                     received: 0,
-                    today_count: 0,
+                    todayCount: 0,
                     consumption: 0,
-                    unit_price_tl: 0,
-                    total_cost_tl: 0,
-                    total_cost_eur: 0,
+                    unitPriceTl: 0,
+                    totalCostTl: 0,
+                    totalCostEur: 0,
                 })));
             }
         } catch (error) {
             // API henüz yoksa varsayılan liste
             setStockItems(DEFAULT_PRODUCTS.map(p => ({
-                product_name: p.name,
+                productName: p.name,
                 unit: p.unit,
-                yesterday_remaining: 0,
+                yesterdayRemaining: 0,
                 received: 0,
-                today_count: 0,
+                todayCount: 0,
                 consumption: 0,
-                unit_price_tl: 0,
-                total_cost_tl: 0,
-                total_cost_eur: 0,
+                unitPriceTl: 0,
+                totalCostTl: 0,
+                totalCostEur: 0,
             })));
         } finally {
             setLoading(false);
@@ -121,33 +126,33 @@ export function BarStock() {
         const newItems = [...stockItems];
         const numValue = parseFloat(value) || 0;
         newItems[index][field] = numValue;
-        
+
         // Otomatik hesaplamalar
         const item = newItems[index];
         // Tüketim = Dünden kalan + Çekilen - Bugün sayılan
-        item.consumption = (item.yesterday_remaining || 0) + (item.received || 0) - (item.today_count || 0);
+        item.consumption = (item.yesterdayRemaining || 0) + (item.received || 0) - (item.todayCount || 0);
         if (item.consumption < 0) item.consumption = 0;
-        
+
         // Toplam maliyet TL
-        item.total_cost_tl = item.consumption * (item.unit_price_tl || 0);
-        
+        item.totalCostTl = item.consumption * (item.unitPriceTl || 0);
+
         // Toplam maliyet Euro
-        item.total_cost_eur = euroRate > 0 ? item.total_cost_tl / euroRate : 0;
-        
+        item.totalCostEur = euroRate > 0 ? item.totalCostTl / euroRate : 0;
+
         setStockItems(newItems);
     };
 
     const addNewProduct = () => {
         setStockItems([...stockItems, {
-            product_name: 'Yeni Ürün',
+            productName: 'Yeni Ürün',
             unit: 'Adet',
-            yesterday_remaining: 0,
+            yesterdayRemaining: 0,
             received: 0,
-            today_count: 0,
+            todayCount: 0,
             consumption: 0,
-            unit_price_tl: 0,
-            total_cost_tl: 0,
-            total_cost_eur: 0,
+            unitPriceTl: 0,
+            totalCostTl: 0,
+            totalCostEur: 0,
         }]);
     };
 
@@ -161,7 +166,7 @@ export function BarStock() {
             setSaving(true);
             await api.post(`/bar-stock/${barId}`, {
                 date: selectedDate,
-                euro_rate: euroRate,
+                euroRate: euroRate,
                 items: stockItems,
             });
             toast.success('Stok kaydedildi');
@@ -213,9 +218,9 @@ export function BarStock() {
     // Toplamlar
     const totals = stockItems.reduce((acc, item) => ({
         consumption: acc.consumption + (item.consumption || 0),
-        total_tl: acc.total_tl + (item.total_cost_tl || 0),
-        total_eur: acc.total_eur + (item.total_cost_eur || 0),
-    }), { consumption: 0, total_tl: 0, total_eur: 0 });
+        totalTl: acc.totalTl + (item.totalCostTl || 0),
+        totalEur: acc.totalEur + (item.totalCostEur || 0),
+    }), { consumption: 0, totalTl: 0, totalEur: 0 });
 
     return (
         <div className="space-y-6">
@@ -291,7 +296,7 @@ export function BarStock() {
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-sm text-slate-500">Toplam Maliyet (TL)</p>
-                                <p className="text-2xl font-bold text-green-600">₺{totals.total_tl.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</p>
+                                <p className="text-2xl font-bold text-green-600">₺{totals.totalTl.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</p>
                             </div>
                             <Banknote className="w-8 h-8 text-green-300" />
                         </div>
@@ -302,7 +307,7 @@ export function BarStock() {
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-sm text-slate-500">Toplam Maliyet (EUR)</p>
-                                <p className="text-2xl font-bold text-blue-600">€{totals.total_eur.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</p>
+                                <p className="text-2xl font-bold text-blue-600">€{totals.totalEur.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</p>
                             </div>
                             <Euro className="w-8 h-8 text-blue-300" />
                         </div>
@@ -351,10 +356,10 @@ export function BarStock() {
                                         <TableRow key={index} className="hover:bg-slate-50">
                                             <TableCell>
                                                 <Input
-                                                    value={item.product_name}
+                                                    value={item.productName}
                                                     onChange={(e) => {
                                                         const newItems = [...stockItems];
-                                                        newItems[index].product_name = e.target.value;
+                                                        newItems[index].productName = e.target.value;
                                                         setStockItems(newItems);
                                                     }}
                                                     className="h-8 text-sm"
@@ -375,8 +380,8 @@ export function BarStock() {
                                             <TableCell>
                                                 <Input
                                                     type="number"
-                                                    value={item.yesterday_remaining || ''}
-                                                    onChange={(e) => updateItem(index, 'yesterday_remaining', e.target.value)}
+                                                    value={item.yesterdayRemaining || ''}
+                                                    onChange={(e) => updateItem(index, 'yesterdayRemaining', e.target.value)}
                                                     className="h-8 text-sm text-center"
                                                     data-testid={`yesterday-${index}`}
                                                 />
@@ -393,8 +398,8 @@ export function BarStock() {
                                             <TableCell>
                                                 <Input
                                                     type="number"
-                                                    value={item.today_count || ''}
-                                                    onChange={(e) => updateItem(index, 'today_count', e.target.value)}
+                                                    value={item.todayCount || ''}
+                                                    onChange={(e) => updateItem(index, 'todayCount', e.target.value)}
                                                     className="h-8 text-sm text-center"
                                                     data-testid={`today-${index}`}
                                                 />
@@ -408,20 +413,20 @@ export function BarStock() {
                                                 <Input
                                                     type="number"
                                                     step="0.01"
-                                                    value={item.unit_price_tl || ''}
-                                                    onChange={(e) => updateItem(index, 'unit_price_tl', e.target.value)}
+                                                    value={item.unitPriceTl || ''}
+                                                    onChange={(e) => updateItem(index, 'unitPriceTl', e.target.value)}
                                                     className="h-8 text-sm text-center"
                                                     data-testid={`price-${index}`}
                                                 />
                                             </TableCell>
                                             <TableCell className="bg-green-50">
                                                 <div className="text-center font-semibold text-green-700">
-                                                    ₺{(item.total_cost_tl || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 })}
+                                                    ₺{(item.totalCostTl || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 })}
                                                 </div>
                                             </TableCell>
                                             <TableCell className="bg-blue-50">
                                                 <div className="text-center font-semibold text-blue-700">
-                                                    €{(item.total_cost_eur || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 })}
+                                                    €{(item.totalCostEur || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 })}
                                                 </div>
                                             </TableCell>
                                             <TableCell>

@@ -34,8 +34,8 @@ export function Notifications() {
     const handleMarkRead = async (id) => {
         try {
             await notificationsAPI.markRead(id);
-            setNotifications(notifications.map(n => 
-                n.id === id ? { ...n, is_read: true } : n
+            setNotifications(notifications.map(n =>
+                n.id === id ? { ...n, isRead: true } : n
             ));
         } catch (err) {
             toast.error('İşlem başarısız oldu');
@@ -46,7 +46,7 @@ export function Notifications() {
         setMarkingAll(true);
         try {
             await notificationsAPI.markAllRead();
-            setNotifications(notifications.map(n => ({ ...n, is_read: true })));
+            setNotifications(notifications.map(n => ({ ...n, isRead: true })));
             toast.success('Tüm bildirimler okundu olarak işaretlendi');
         } catch (err) {
             toast.error('İşlem başarısız oldu');
@@ -68,7 +68,7 @@ export function Notifications() {
         }
     };
 
-    const unreadCount = notifications.filter(n => !n.is_read).length;
+    const unreadCount = notifications.filter(n => !n.isRead).length;
 
     if (loading) {
         return (
@@ -112,27 +112,26 @@ export function Notifications() {
                     notifications.map((notification) => (
                         <Card
                             key={notification.id}
-                            className={`transition-all ${!notification.is_read ? 'border-l-4 border-l-orwion-green bg-orwion-green/5' : ''}`}
+                            className={`transition-all ${!notification.isRead ? 'border-l-4 border-l-orwion-green bg-orwion-green/5' : ''}`}
                             data-testid={`notification-${notification.id}`}
                         >
                             <CardContent className="p-4">
                                 <div className="flex items-start gap-4">
-                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
-                                        !notification.is_read 
-                                            ? 'bg-orwion-green text-white' 
+                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${!notification.isRead
+                                            ? 'bg-orwion-green text-white'
                                             : 'bg-slate-100 text-slate-500'
-                                    }`}>
-                                        {getIcon(notification.notification_type)}
+                                        }`}>
+                                        {getIcon(notification.notificationType)}
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-start justify-between gap-2">
                                             <div>
-                                                <h3 className={`font-medium ${!notification.is_read ? 'text-slate-800' : 'text-slate-600'}`}>
+                                                <h3 className={`font-medium ${!notification.isRead ? 'text-slate-800' : 'text-slate-600'}`}>
                                                     {notification.title}
                                                 </h3>
                                                 <p className="text-sm text-slate-500 mt-0.5">{notification.message}</p>
                                             </div>
-                                            {!notification.is_read && (
+                                            {!notification.isRead && (
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
@@ -146,7 +145,7 @@ export function Notifications() {
                                         </div>
                                         <div className="flex items-center gap-3 mt-2">
                                             <span className="text-xs text-slate-400">
-                                                {formatDateTime(notification.created_at)}
+                                                {formatDateTime(notification.createdAt)}
                                             </span>
                                             {notification.link && (
                                                 <Link

@@ -29,7 +29,7 @@ export function Users() {
         email: '',
         password: '',
         role: 'customer',
-        company_id: '',
+        companyId: '',
         phone: ''
     });
 
@@ -60,7 +60,7 @@ export function Users() {
             await usersAPI.create(formData);
             toast.success('Kullanıcı oluşturuldu');
             setDialogOpen(false);
-            setFormData({ name: '', email: '', password: '', role: 'customer', company_id: '', phone: '' });
+            setFormData({ name: '', email: '', password: '', role: 'customer', companyId: '', phone: '' });
             loadData();
         } catch (err) {
             toast.error(err.response?.data?.detail || 'Oluşturma başarısız oldu');
@@ -159,8 +159,8 @@ export function Users() {
                     <h1 className="font-heading text-2xl font-bold text-slate-800">Kullanıcı Yönetimi</h1>
                     <p className="text-slate-500 text-sm mt-1">Sistem kullanıcılarını yönetin</p>
                 </div>
-                <Button 
-                    className="bg-orwion-green hover:bg-orwion-green-hover" 
+                <Button
+                    className="bg-orwion-green hover:bg-orwion-green-hover"
                     onClick={() => setDialogOpen(true)}
                     data-testid="create-user-btn"
                 >
@@ -220,10 +220,10 @@ export function Users() {
                                             </Badge>
                                         </TableCell>
                                         <TableCell className="hidden md:table-cell text-slate-600">
-                                            {getCompanyName(user.company_id)}
+                                            {getCompanyName(user.companyId)}
                                         </TableCell>
                                         <TableCell className="hidden lg:table-cell text-slate-500">
-                                            {formatDate(user.created_at)}
+                                            {formatDate(user.createdAt)}
                                         </TableCell>
                                         <TableCell>
                                             <Button
@@ -314,7 +314,7 @@ export function Users() {
                         {formData.role === 'customer' && (
                             <div className="space-y-2">
                                 <Label htmlFor="company">Şirket</Label>
-                                <Select value={formData.company_id} onValueChange={(v) => setFormData({ ...formData, company_id: v })}>
+                                <Select value={formData.companyId} onValueChange={(v) => setFormData({ ...formData, companyId: v })}>
                                     <SelectTrigger data-testid="user-company-select">
                                         <SelectValue placeholder="Şirket seçin" />
                                     </SelectTrigger>

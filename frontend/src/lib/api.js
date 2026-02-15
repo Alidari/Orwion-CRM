@@ -121,6 +121,37 @@ export const crmAPI = {
     },
 };
 
+export const barStockAPI = {
+    get: (barId, params) => api.get(`/bar-stock/${barId}`, { params }),
+    save: (barId, data) => api.post(`/bar-stock/${barId}`, data),
+    export: (barId, params) => api.get(`/bar-stock/${barId}/export`, { params, responseType: 'blob' }),
+};
+
+export const reservationsAPI = {
+    getAll: (params) => api.get('/guest/reservations', { params }),
+    create: (data) => api.post('/guest/reservations', data),
+    update: (id, data) => api.put(`/guest/reservations/${id}`, data),
+    delete: (id) => api.delete(`/guest/reservations/${id}`),
+};
+
+export const reviewsAPI = {
+    getAll: (params) => api.get('/guest/reviews', { params }),
+    create: (data) => api.post('/guest/reviews', data),
+    updateResponse: (id, data) => api.put(`/guest/reviews/${id}/response`, data),
+    fetchGoogle: () => api.get('/guest/reviews/fetch-google'),
+};
+
+export const menuAPI = {
+    getRestaurants: () => api.get('/restaurants'),
+    getMenu: (restaurantId) => api.get(`/restaurants/${restaurantId}/menu`),
+    addItem: (restaurantId, data) => api.post(`/restaurants/${restaurantId}/menu`, data),
+    updateItem: (id, data) => api.put(`/restaurants/menu/${id}`, data),
+    deleteItem: (id) => api.delete(`/restaurants/menu/${id}`),
+    uploadImage: (id, formData) => api.post(`/restaurants/menu/${id}/upload-image`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+    }),
+};
+
 export const uploadAPI = {
     upload: (file) => {
         const formData = new FormData();

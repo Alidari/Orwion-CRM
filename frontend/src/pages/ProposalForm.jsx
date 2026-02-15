@@ -31,16 +31,16 @@ export function ProposalForm() {
 
     const [formData, setFormData] = useState({
         title: '',
-        company_id: '',
-        discount_percent: 0,
-        tax_percent: 20,
+        companyId: '',
+        discountPercent: 0,
+        taxPercent: 20,
         notes: '',
-        valid_until: '',
+        validUntil: '',
         status: 'draft'
     });
 
     const [lineItems, setLineItems] = useState([
-        { description: '', quantity: 1, unit_price: 0, item_type: 'product' }
+        { description: '', quantity: 1, unitPrice: 0, itemType: 'product' }
     ]);
 
     useEffect(() => {
@@ -60,16 +60,16 @@ export function ProposalForm() {
                 setProposal(proposalData);
                 setFormData({
                     title: proposalData.title,
-                    company_id: proposalData.company_id,
-                    discount_percent: proposalData.discount_percent,
-                    tax_percent: proposalData.tax_percent,
+                    companyId: proposalData.companyId,
+                    discountPercent: proposalData.discountPercent,
+                    taxPercent: proposalData.taxPercent,
                     notes: proposalData.notes || '',
-                    valid_until: proposalData.valid_until || '',
+                    validUntil: proposalData.validUntil || '',
                     status: proposalData.status
                 });
-                setLineItems(proposalData.line_items.length > 0 
-                    ? proposalData.line_items 
-                    : [{ description: '', quantity: 1, unit_price: 0, item_type: 'product' }]
+                setLineItems(proposalData.lineItems.length > 0
+                    ? proposalData.lineItems
+                    : [{ description: '', quantity: 1, unitPrice: 0, itemType: 'product' }]
                 );
             }
         } catch (err) {
@@ -81,7 +81,7 @@ export function ProposalForm() {
     };
 
     const addLineItem = () => {
-        setLineItems([...lineItems, { description: '', quantity: 1, unit_price: 0, item_type: 'product' }]);
+        setLineItems([...lineItems, { description: '', quantity: 1, unitPrice: 0, itemType: 'product' }]);
     };
 
     const removeLineItem = (index) => {
@@ -97,10 +97,10 @@ export function ProposalForm() {
     };
 
     const calculateTotals = () => {
-        const subtotal = lineItems.reduce((sum, item) => sum + (item.quantity * item.unit_price), 0);
-        const discountAmount = subtotal * (formData.discount_percent / 100);
+        const subtotal = lineItems.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
+        const discountAmount = subtotal * (formData.discountPercent / 100);
         const taxable = subtotal - discountAmount;
-        const taxAmount = taxable * (formData.tax_percent / 100);
+        const taxAmount = taxable * (formData.taxPercent / 100);
         const total = taxable + taxAmount;
         return { subtotal, discountAmount, taxAmount, total };
     };
@@ -126,12 +126,12 @@ export function ProposalForm() {
             } else {
                 await proposalsAPI.create({
                     title: formData.title,
-                    company_id: formData.company_id,
-                    line_items: validItems,
-                    discount_percent: formData.discount_percent,
-                    tax_percent: formData.tax_percent,
+                    companyId: formData.companyId,
+                    lineItems: validItems,
+                    discountPercent: formData.discountPercent,
+                    taxPercent: formData.taxPercent,
                     notes: formData.notes,
-                    valid_until: formData.valid_until || null
+                    validUntil: formData.validUntil || null
                 });
                 toast.success('Teklif oluşturuldu');
             }
@@ -156,7 +156,7 @@ export function ProposalForm() {
 
     const handleDelete = async () => {
         if (!window.confirm('Bu teklifi silmek istediğinizden emin misiniz?')) return;
-        
+
         setDeleting(true);
         try {
             await proposalsAPI.delete(id);
@@ -219,15 +219,15 @@ export function ProposalForm() {
                             <div className="flex flex-wrap gap-4 text-sm">
                                 <div className="flex items-center gap-2 text-slate-600">
                                     <Building2 className="w-4 h-4" />
-                                    {proposal.company_name}
+                                    {proposal.company?.name}
                                 </div>
                                 <div className="flex items-center gap-2 text-slate-600">
                                     <Calendar className="w-4 h-4" />
-                                    {formatDate(proposal.created_at)}
+                                    {formatDate(proposal.createdAt)}
                                 </div>
                                 <div className="flex items-center gap-2 text-slate-600">
                                     <User className="w-4 h-4" />
-                                    {proposal.created_by_name}
+                                    {proposal.createdBy?.name}
                                 </div>
                             </div>
                         </div>
@@ -258,7 +258,7 @@ export function ProposalForm() {
 
                                     <div className="space-y-2">
                                         <Label htmlFor="company">Şirket *</Label>
-                                        <Select value={formData.company_id} onValueChange={(v) => setFormData({ ...formData, company_id: v })}>
+                                        <Select value={formData.companyId} onValueChange={(v) => setFormData({ ...formData, companyId: v })}>
                                             <SelectTrigger data-testid="company-select">
                                                 <SelectValue placeholder="Şirket seçin" />
                                             </SelectTrigger>
@@ -306,9 +306,9 @@ export function ProposalForm() {
                                                             />
                                                         </TableCell>
                                                         <TableCell>
-                                                            <Select 
-                                                                value={item.item_type} 
-                                                                onValueChange={(v) => updateLineItem(index, 'item_type', v)}
+                                                            <Select
+                                                                value={item.itemType}
+                                                                onValueChange={(v) => updateLineItem(index, 'itemType', v)}
                                                             >
                                                                 <SelectTrigger data-testid={`item-type-${index}`}>
                                                                     <SelectValue />
@@ -335,8 +335,8 @@ export function ProposalForm() {
                                                                 type="number"
                                                                 min={0}
                                                                 step={0.01}
-                                                                value={item.unit_price}
-                                                                onChange={(e) => updateLineItem(index, 'unit_price', parseFloat(e.target.value) || 0)}
+                                                                value={item.unitPrice}
+                                                                onChange={(e) => updateLineItem(index, 'unitPrice', parseFloat(e.target.value) || 0)}
                                                                 className="text-right"
                                                                 data-testid={`item-price-${index}`}
                                                             />
@@ -369,8 +369,8 @@ export function ProposalForm() {
                                             min={0}
                                             max={100}
                                             step={0.1}
-                                            value={formData.discount_percent}
-                                            onChange={(e) => setFormData({ ...formData, discount_percent: parseFloat(e.target.value) || 0 })}
+                                            value={formData.discountPercent}
+                                            onChange={(e) => setFormData({ ...formData, discountPercent: parseFloat(e.target.value) || 0 })}
                                             data-testid="discount-input"
                                         />
                                     </div>
@@ -382,8 +382,8 @@ export function ProposalForm() {
                                             min={0}
                                             max={100}
                                             step={0.1}
-                                            value={formData.tax_percent}
-                                            onChange={(e) => setFormData({ ...formData, tax_percent: parseFloat(e.target.value) || 0 })}
+                                            value={formData.taxPercent}
+                                            onChange={(e) => setFormData({ ...formData, taxPercent: parseFloat(e.target.value) || 0 })}
                                             data-testid="tax-input"
                                         />
                                     </div>
@@ -392,14 +392,14 @@ export function ProposalForm() {
                         )}
 
                         {/* Totals */}
-                        {(isEdit ? proposal?.line_items : lineItems.some(i => i.description)) && (
+                        {(isEdit ? proposal?.lineItems : lineItems.some(i => i.description)) && (
                             <div className="bg-slate-50 rounded-lg p-4 space-y-2">
-                                {isEdit && proposal?.line_items && (
+                                {isEdit && proposal?.lineItems && (
                                     <div className="mb-4 space-y-2">
-                                        {proposal.line_items.map((item, i) => (
+                                        {proposal.lineItems.map((item, i) => (
                                             <div key={i} className="flex justify-between text-sm">
                                                 <span className="text-slate-600">{item.description} x {item.quantity}</span>
-                                                <span>{formatCurrency(item.quantity * item.unit_price)}</span>
+                                                <span>{formatCurrency(item.quantity * item.unitPrice)}</span>
                                             </div>
                                         ))}
                                         <hr className="my-2" />
@@ -410,12 +410,12 @@ export function ProposalForm() {
                                     <span>{formatCurrency(isEdit ? proposal?.subtotal : totals.subtotal)}</span>
                                 </div>
                                 <div className="flex justify-between text-sm">
-                                    <span className="text-slate-600">İndirim ({isEdit ? proposal?.discount_percent : formData.discount_percent}%)</span>
-                                    <span className="text-red-600">-{formatCurrency(isEdit ? proposal?.discount_amount : totals.discountAmount)}</span>
+                                    <span className="text-slate-600">İndirim ({isEdit ? proposal?.discountPercent : formData.discountPercent}%)</span>
+                                    <span className="text-red-600">-{formatCurrency(isEdit ? proposal?.discountAmount : totals.discountAmount)}</span>
                                 </div>
                                 <div className="flex justify-between text-sm">
-                                    <span className="text-slate-600">KDV ({isEdit ? proposal?.tax_percent : formData.tax_percent}%)</span>
-                                    <span>{formatCurrency(isEdit ? proposal?.tax_amount : totals.taxAmount)}</span>
+                                    <span className="text-slate-600">KDV ({isEdit ? proposal?.taxPercent : formData.taxPercent}%)</span>
+                                    <span>{formatCurrency(isEdit ? proposal?.taxAmount : totals.taxAmount)}</span>
                                 </div>
                                 <hr />
                                 <div className="flex justify-between font-semibold text-lg">

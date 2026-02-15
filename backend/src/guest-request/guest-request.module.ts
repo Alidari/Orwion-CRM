@@ -6,6 +6,7 @@ import { NotificationModule } from '../notification/notification.module';
 @Module({
   imports: [NotificationModule],
   providers: [GuestRequestService],
-  controllers: [GuestRequestController]
+  controllers: [GuestRequestController],
+  exports: [GuestRequestService]
 })
 export class GuestRequestModule { }

@@ -29,7 +29,7 @@ export function Proposals() {
         try {
             const params = {};
             if (statusFilter && statusFilter !== 'all') params.status = statusFilter;
-            if (companyFilter && companyFilter !== 'all') params.company_id = companyFilter;
+            if (companyFilter && companyFilter !== 'all') params.companyId = companyFilter;
 
             const [proposalsRes, companiesRes] = await Promise.all([
                 proposalsAPI.getAll(params),
@@ -47,7 +47,7 @@ export function Proposals() {
 
     const filteredProposals = proposals.filter(proposal =>
         proposal.title.toLowerCase().includes(search.toLowerCase()) ||
-        proposal.company_name?.toLowerCase().includes(search.toLowerCase())
+        proposal.company?.name?.toLowerCase().includes(search.toLowerCase())
     );
 
     if (loading) {
@@ -138,14 +138,14 @@ export function Proposals() {
                                             <div className="flex flex-wrap items-center gap-3 text-sm text-slate-500">
                                                 <span className="flex items-center gap-1">
                                                     <Building2 className="w-3 h-3" />
-                                                    {proposal.company_name}
+                                                    {proposal.company?.name}
                                                 </span>
                                                 <span className="flex items-center gap-1">
                                                     <Calendar className="w-3 h-3" />
-                                                    {formatDate(proposal.created_at)}
+                                                    {formatDate(proposal.createdAt)}
                                                 </span>
                                                 <span className="flex items-center gap-1 text-slate-400">
-                                                    {proposal.line_items?.length || 0} kalem
+                                                    {proposal.lineItems?.length || 0} kalem
                                                 </span>
                                             </div>
                                         </div>

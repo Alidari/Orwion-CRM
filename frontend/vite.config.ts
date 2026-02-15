@@ -25,20 +25,36 @@ export default defineConfig({
                 orientation: 'portrait-primary',
                 icons: [
                     {
-                        src: 'orwion_icon.png',
-                        sizes: '192x192',
+                        src: 'pwa-192.png',
+                        sizes: '192x192 512x512 640x640',
                         type: 'image/png'
                     },
                     {
-                        src: 'orwion_icon.png',
-                        sizes: '512x512',
+                        src: 'pwa-512.png',
+                        sizes: '512x512 640x640',
                         type: 'image/png'
                     },
                     {
-                        src: 'orwion_icon.png',
-                        sizes: '512x512',
+                        src: 'pwa-512.png',
+                        sizes: '512x512 640x640',
                         type: 'image/png',
-                        purpose: 'any maskable'
+                        purpose: 'maskable'
+                    }
+                ],
+                screenshots: [
+                    {
+                        src: 'screenshot-desktop.png',
+                        sizes: '1280x720',
+                        type: 'image/png',
+                        form_factor: 'wide',
+                        label: 'Orwion CRM Dashboard'
+                    },
+                    {
+                        src: 'screenshot-mobile.png',
+                        sizes: '640x640',
+                        type: 'image/png',
+                        form_factor: 'narrow',
+                        label: 'Orwion CRM Mobile'
                     }
                 ]
             }

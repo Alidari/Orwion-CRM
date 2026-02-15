@@ -571,19 +571,92 @@ yarn build                      # build/ klasörüne çıktı
 ┌──────────────────────────────────────────────────────────────────┐
 │                      DATABASE (MongoDB Atlas)                     │
 │                                                                   │
-│  users · companies · assets · tickets · service_forms            │
-│  proposals · notifications · inventory · guest_requests          │
-│  guests · bar_stock · reservations · reviews · menu_items        │
-└──────────────────────────────────────────────────────────────────┘
+# 🏨 Orwion CRM — Otel & IT Danışmanlık Yönetim Platformu
+
+Orwion Teknoloji tarafından geliştirilen, otel operasyonları ve IT danışmanlık hizmetlerini tek çatı altında yöneten modern, full-stack bir CRM uygulamasıdır. Bu proje Python/MongoDB stack'inden modern NestJS/PostgreSQL/Vite yığınına başarıyla taşınmıştır.
+
+---
+
+## 📁 Proje Yapısı
+
+```
+CRM/
+├── backend/                    # NestJS (Node.js) Backend
+│   ├── src/
+│   │   ├── auth/               # JWT Auth & Yetkilendirme
+│   │   ├── crm/                # Otel Misafir Talepleri & Stats
+│   │   ├── tickets/            # IT Destek Talepleri
+│   │   ├── companies/          # Şirket & KVKK Envanter
+│   │   ├── prisma/             # Veritabanı Şeması & Client
+│   │   └── common/             # Filtreler, Interceptorlar, Utils
+│   ├── test/                   # E2E Testler (Jest)
+│   ├── prisma/schema.prisma     # Prisma ORM Şeması
+│   └── .env                    # Ortam değişkenleri
+├── frontend/                   # Vite + React (TypeScript Yolunda)
+│   ├── src/
+│   │   ├── components/ui/      # Shadcn/UI (Tailwind tabanlı)
+│   │   ├── pages/              # CRM, IT ve Operasyon Sayfaları
+│   │   ├── lib/api.js          # Axios API Client (camelCase)
+│   │   └── context/            # AuthContext
+│   └── vite.config.js          # Vite Konfigürasyonu
+├── docker-compose.yml          # Container orkestrasyonu
+├── design_guidelines.json      # Tasarım kuralları
+└── projectrules.md             # Agent/Geliştirici kuralları
 ```
 
 ---
 
-## 📝 Notlar
+## ⚙️ Backend Teknolojileri
 
-- Backend monolitik tek dosya (`server.py`) olarak yapılandırılmıştır (2100+ satır)
-- Tüm ID'ler UUID v4 formatındadır
-- Tarihler ISO 8601 formatında UTC olarak saklanır
-- Dosya yükleme lokal dosya sistemine yapılır (`/uploads`)
-- WhatsApp entegrasyonu Meta Cloud API (prodüksiyon) ve Twilio (sandbox) olarak ikiye ayrılmıştır
-- CORS middleware tüm origin'lere izin verecek şekilde yapılandırılabilir
+| Teknoloji | Açıklama |
+|-----------|----------|
+| **NestJS** | Mimari odaklı, modüler Node.js framework |
+| **PostgreSQL** | İlişkisel veritabanı (Reliability & Performance) |
+| **Prisma ORM** | Type-safe veritabanı erişimi & Migrations |
+| **Passport/JWT** | Güvenli kimlik doğrulama |
+| **Gemini AI** | Otomatik dil algılama & Çeviri (Guest Requests) |
+| **Swagger** | API Dökümantasyonu (/docs) |
+
+---
+
+## 🚀 Başlatma
+
+### Docker ile (Önerilen)
+
+```bash
+docker-compose up -d
+```
+
+### Manuel Kurulum
+
+**Backend:**
+```bash
+cd backend
+npm install
+npx prisma generate
+npx prisma migrate dev
+npm run start:dev
+```
+
+**Frontend:**
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+---
+
+## 📋 API Dökümantasyonu
+
+Uygulama çalışırken `http://localhost:3001/docs` adresinden tüm endpoint listesine, DTO tanımlarına ve test arayüzüne (Swagger) ulaşabilirsiniz. Tüm veriler frontend ile **camelCase** formatında senkronize çalışır.
+
+---
+
+## 🛠️ Testler
+
+E2E (End-to-End) testleri çalıştırmak için:
+```bash
+cd backend
+npm run test:e2e
+```

@@ -3,7 +3,7 @@ import { ServiceFormService } from './service-form.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 
-@Controller('api/service-forms')
+@Controller('service-forms')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class ServiceFormController {
     constructor(private readonly serviceFormService: ServiceFormService) { }

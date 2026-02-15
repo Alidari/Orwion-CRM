@@ -32,11 +32,11 @@ export function TicketForm() {
     const [formData, setFormData] = useState({
         title: '',
         description: '',
-        company_id: user?.company_id || '',
-        asset_id: '',
+        companyId: user?.companyId || user?.company_id || '',
+        assetId: '',
         priority: 'medium',
         status: 'pending',
-        assigned_to: ''
+        assignedToId: ''
     });
 
     useEffect(() => {
@@ -60,14 +60,14 @@ export function TicketForm() {
                 setFormData({
                     title: ticketData.title,
                     description: ticketData.description,
-                    company_id: ticketData.company_id,
-                    asset_id: ticketData.asset_id || '',
+                    companyId: ticketData.companyId,
+                    assetId: ticketData.assetId || '',
                     priority: ticketData.priority,
                     status: ticketData.status,
-                    assigned_to: ticketData.assigned_to || ''
+                    assignedToId: ticketData.assignedToId || ''
                 });
 
-                const assetsRes = await assetsAPI.getAll({ company_id: ticketData.company_id });
+                const assetsRes = await assetsAPI.getAll({ companyId: ticketData.companyId });
                 setAssets(assetsRes.data);
             } else if (user?.company_id) {
                 const assetsRes = await assetsAPI.getAll({ company_id: user.company_id });
@@ -82,9 +82,9 @@ export function TicketForm() {
     };
 
     const handleCompanyChange = async (companyId) => {
-        setFormData({ ...formData, company_id: companyId, asset_id: '' });
+        setFormData({ ...formData, companyId, assetId: '' });
         try {
-            const res = await assetsAPI.getAll({ company_id: companyId });
+            const res = await assetsAPI.getAll({ companyId });
             setAssets(res.data);
         } catch (err) {
             console.error(err);
@@ -100,7 +100,7 @@ export function TicketForm() {
             if (isEdit) {
                 await ticketsAPI.update(id, {
                     status: formData.status,
-                    assigned_to: formData.assigned_to || null,
+                    assignedToId: formData.assignedToId || null,
                     priority: formData.priority
                 });
                 toast.success('Talep güncellendi');
@@ -108,8 +108,8 @@ export function TicketForm() {
                 await ticketsAPI.create({
                     title: formData.title,
                     description: formData.description,
-                    company_id: formData.company_id,
-                    asset_id: formData.asset_id || null,
+                    companyId: formData.companyId,
+                    assetId: formData.assetId || null,
                     priority: formData.priority
                 });
                 toast.success('Talep oluşturuldu');
@@ -158,15 +158,15 @@ export function TicketForm() {
                             <div className="flex flex-wrap gap-4 text-sm">
                                 <div className="flex items-center gap-2 text-slate-600">
                                     <Building2 className="w-4 h-4" />
-                                    {ticket.company_name}
+                                    {ticket.company?.name}
                                 </div>
                                 <div className="flex items-center gap-2 text-slate-600">
                                     <Calendar className="w-4 h-4" />
-                                    {formatDateTime(ticket.created_at)}
+                                    {formatDateTime(ticket.createdAt)}
                                 </div>
                                 <div className="flex items-center gap-2 text-slate-600">
                                     <User className="w-4 h-4" />
-                                    {ticket.created_by_name}
+                                    {ticket.createdBy?.name}
                                 </div>
                             </div>
                             <div className="flex gap-2">
@@ -214,7 +214,7 @@ export function TicketForm() {
                                 {isAdmin && (
                                     <div className="space-y-2">
                                         <Label htmlFor="company">Şirket *</Label>
-                                        <Select value={formData.company_id} onValueChange={handleCompanyChange}>
+                                        <Select value={formData.companyId} onValueChange={handleCompanyChange}>
                                             <SelectTrigger data-testid="company-select">
                                                 <SelectValue placeholder="Şirket seçin" />
                                             </SelectTrigger>
@@ -232,14 +232,14 @@ export function TicketForm() {
                                 {assets.length > 0 && (
                                     <div className="space-y-2">
                                         <Label htmlFor="asset">İlgili Varlık (Opsiyonel)</Label>
-                                        <Select value={formData.asset_id} onValueChange={(v) => setFormData({ ...formData, asset_id: v })}>
+                                        <Select value={formData.assetId} onValueChange={(v) => setFormData({ ...formData, assetId: v })}>
                                             <SelectTrigger data-testid="asset-select">
                                                 <SelectValue placeholder="Varlık seçin" />
                                             </SelectTrigger>
                                             <SelectContent>
                                                 {assets.map(asset => (
                                                     <SelectItem key={asset.id} value={asset.id}>
-                                                        {asset.name} - {asset.serial_number}
+                                                        {asset.name} - {asset.serialNumber}
                                                     </SelectItem>
                                                 ))}
                                             </SelectContent>
@@ -283,8 +283,8 @@ export function TicketForm() {
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="assigned_to">Teknisyen Ata</Label>
-                                    <Select value={formData.assigned_to} onValueChange={(v) => setFormData({ ...formData, assigned_to: v })}>
+                                    <Label htmlFor="assignedToId">Teknisyen Ata</Label>
+                                    <Select value={formData.assignedToId} onValueChange={(v) => setFormData({ ...formData, assignedToId: v })}>
                                         <SelectTrigger data-testid="technician-select">
                                             <SelectValue placeholder="Teknisyen seçin" />
                                         </SelectTrigger>

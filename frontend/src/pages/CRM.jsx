@@ -83,10 +83,10 @@ export function CRM() {
     const [translating, setTranslating] = useState(false);
 
     const [formData, setFormData] = useState({
-        guest_name: '',
-        room_number: '',
-        guest_phone: '',
-        original_message: '',
+        guestName: '',
+        roomNumber: '',
+        guestPhone: '',
+        originalMessage: '',
         department: 'front_desk',
         priority: 'medium',
         source: 'manual',
@@ -164,7 +164,7 @@ export function CRM() {
 
     const handleAssign = async (requestId, userId) => {
         try {
-            await crmAPI.update(requestId, { assigned_to: userId, status: 'in_progress' });
+            await crmAPI.update(requestId, { assignedToId: userId, status: 'in_progress' });
             toast.success('Talep atandı');
             fetchData();
         } catch (error) {
@@ -187,10 +187,10 @@ export function CRM() {
     const handleEdit = (request) => {
         setEditingRequest(request);
         setFormData({
-            guest_name: request.guest_name,
-            room_number: request.room_number,
-            guest_phone: request.guest_phone || '',
-            original_message: request.original_message,
+            guestName: request.guestName,
+            roomNumber: request.roomNumber,
+            guestPhone: request.guestPhone || '',
+            originalMessage: request.originalMessage,
             department: request.department,
             priority: request.priority,
             source: request.source,
@@ -202,10 +202,10 @@ export function CRM() {
     const resetForm = () => {
         setEditingRequest(null);
         setFormData({
-            guest_name: '',
-            room_number: '',
-            guest_phone: '',
-            original_message: '',
+            guestName: '',
+            roomNumber: '',
+            guestPhone: '',
+            originalMessage: '',
             department: 'front_desk',
             priority: 'medium',
             source: 'manual',
@@ -245,7 +245,7 @@ export function CRM() {
                             <div className="flex items-center justify-between">
                                 <div>
                                     <p className="text-sm text-slate-500">Beklemede</p>
-                                    <p className="text-2xl font-bold text-yellow-600">{stats.pending_requests}</p>
+                                    <p className="text-2xl font-bold text-yellow-600">{stats.pendingRequests}</p>
                                 </div>
                                 <Clock className="w-8 h-8 text-yellow-500 opacity-50" />
                             </div>
@@ -256,7 +256,7 @@ export function CRM() {
                             <div className="flex items-center justify-between">
                                 <div>
                                     <p className="text-sm text-slate-500">İşlemde</p>
-                                    <p className="text-2xl font-bold text-blue-600">{stats.in_progress_requests}</p>
+                                    <p className="text-2xl font-bold text-blue-600">{stats.inProgressRequests}</p>
                                 </div>
                                 <RefreshCw className="w-8 h-8 text-blue-500 opacity-50" />
                             </div>
@@ -267,7 +267,7 @@ export function CRM() {
                             <div className="flex items-center justify-between">
                                 <div>
                                     <p className="text-sm text-slate-500">Çözüldü</p>
-                                    <p className="text-2xl font-bold text-green-600">{stats.resolved_requests}</p>
+                                    <p className="text-2xl font-bold text-green-600">{stats.resolvedRequests}</p>
                                 </div>
                                 <CheckCircle className="w-8 h-8 text-green-500 opacity-50" />
                             </div>
@@ -278,7 +278,7 @@ export function CRM() {
                             <div className="flex items-center justify-between">
                                 <div>
                                     <p className="text-sm text-slate-500">Ort. Çözüm Süresi</p>
-                                    <p className="text-2xl font-bold text-slate-600">{stats.avg_resolution_time_hours}s</p>
+                                    <p className="text-2xl font-bold text-slate-600">{stats.avgResolutionTimeHours}s</p>
                                 </div>
                                 <BarChart3 className="w-8 h-8 text-slate-500 opacity-50" />
                             </div>
@@ -387,17 +387,17 @@ export function CRM() {
                                                         </div>
                                                         <div className="flex-1">
                                                             <div className="flex items-center gap-2 flex-wrap">
-                                                                <h3 className="font-semibold text-slate-800">{request.guest_name}</h3>
+                                                                <h3 className="font-semibold text-slate-800">{request.guestName}</h3>
                                                                 <Badge variant="outline" className="text-xs">
-                                                                    Oda {request.room_number}
+                                                                    Oda {request.roomNumber}
                                                                 </Badge>
-                                                                {request.guest_phone && (
+                                                                {request.guestPhone && (
                                                                     <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200">
                                                                         <Phone className="w-3 h-3 mr-1" />
-                                                                        {request.guest_phone}
+                                                                        {request.guestPhone}
                                                                     </Badge>
                                                                 )}
-                                                                {request.whatsapp_sent && (
+                                                                {request.whatsappSent && (
                                                                     <Badge className="bg-green-500 text-white text-xs">
                                                                         <MessageSquare className="w-3 h-3 mr-1" />
                                                                         WhatsApp Gönderildi
@@ -410,14 +410,14 @@ export function CRM() {
                                                                     {status.label}
                                                                 </Badge>
                                                             </div>
-                                                            <p className="text-slate-600 mt-2">{request.original_message}</p>
-                                                            {request.translated_message && request.detected_language && request.detected_language !== 'Turkish' && request.detected_language !== 'Türkçe' && request.translated_message !== request.original_message && (
+                                                            <p className="text-slate-600 mt-2">{request.originalMessage}</p>
+                                                            {request.translatedMessage && request.detectedLanguage && request.detectedLanguage !== 'Turkish' && request.detectedLanguage !== 'Türkçe' && request.translatedMessage !== request.originalMessage && (
                                                                 <div className="mt-2 p-2 bg-blue-50 rounded-lg border border-blue-100">
                                                                     <div className="flex items-center gap-1 text-xs text-blue-600 mb-1">
                                                                         <Languages className="w-3 h-3" />
-                                                                        <span>Çeviri ({request.detected_language})</span>
+                                                                        <span>Çeviri ({request.detectedLanguage})</span>
                                                                     </div>
-                                                                    <p className="text-sm text-blue-800">{request.translated_message}</p>
+                                                                    <p className="text-sm text-blue-800">{request.translatedMessage}</p>
                                                                 </div>
                                                             )}
                                                         </div>
@@ -429,12 +429,12 @@ export function CRM() {
                                                         </span>
                                                         <span className="flex items-center gap-1">
                                                             <Clock className="w-3 h-3" />
-                                                            {new Date(request.created_at).toLocaleString('tr-TR')}
+                                                            {new Date(request.createdAt).toLocaleString('tr-TR')}
                                                         </span>
-                                                        {request.assigned_to_name && (
+                                                        {request.assignedTo?.name && (
                                                             <span className="flex items-center gap-1">
                                                                 <UserCheck className="w-3 h-3" />
-                                                                {request.assigned_to_name}
+                                                                {request.assignedTo.name}
                                                             </span>
                                                         )}
                                                     </div>
@@ -454,7 +454,7 @@ export function CRM() {
                                                         </SelectContent>
                                                     </Select>
                                                     <Select
-                                                        value={request.assigned_to || ''}
+                                                        value={request.assignedToId || ''}
                                                         onValueChange={(v) => handleAssign(request.id, v)}
                                                     >
                                                         <SelectTrigger className="w-[150px]" data-testid={`assign-select-${request.id}`}>
@@ -511,8 +511,8 @@ export function CRM() {
                                         <h4 className="font-semibold text-slate-700 mb-4">Departman Dağılımı</h4>
                                         <div className="space-y-3">
                                             {DEPARTMENTS.map(dept => {
-                                                const count = stats.by_department[dept.value] || 0;
-                                                const total = stats.total_requests || 1;
+                                                const count = stats.byDepartment[dept.value] || 0;
+                                                const total = stats.totalRequests || 1;
                                                 const percentage = Math.round((count / total) * 100);
                                                 const DeptIcon = dept.icon;
 
@@ -537,8 +537,8 @@ export function CRM() {
                                         <h4 className="font-semibold text-slate-700 mb-4">Öncelik Dağılımı</h4>
                                         <div className="space-y-3">
                                             {PRIORITIES.map(prio => {
-                                                const count = stats.by_priority[prio.value] || 0;
-                                                const total = stats.total_requests || 1;
+                                                const count = stats.byPriority[prio.value] || 0;
+                                                const total = stats.totalRequests || 1;
                                                 const percentage = Math.round((count / total) * 100);
 
                                                 return (
@@ -577,8 +577,8 @@ export function CRM() {
                                 <Label htmlFor="guest_name">Misafir Adı *</Label>
                                 <Input
                                     id="guest_name"
-                                    value={formData.guest_name}
-                                    onChange={(e) => setFormData(f => ({ ...f, guest_name: e.target.value }))}
+                                    value={formData.guestName}
+                                    onChange={(e) => setFormData(f => ({ ...f, guestName: e.target.value }))}
                                     placeholder="John Smith"
                                     required
                                     data-testid="input-guest-name"
@@ -588,8 +588,8 @@ export function CRM() {
                                 <Label htmlFor="room_number">Oda No *</Label>
                                 <Input
                                     id="room_number"
-                                    value={formData.room_number}
-                                    onChange={(e) => setFormData(f => ({ ...f, room_number: e.target.value }))}
+                                    value={formData.roomNumber}
+                                    onChange={(e) => setFormData(f => ({ ...f, roomNumber: e.target.value }))}
                                     placeholder="101"
                                     required
                                     data-testid="input-room-number"
@@ -601,8 +601,8 @@ export function CRM() {
                             <Label htmlFor="guest_phone">Telefon (WhatsApp Bildirimi İçin)</Label>
                             <Input
                                 id="guest_phone"
-                                value={formData.guest_phone}
-                                onChange={(e) => setFormData(f => ({ ...f, guest_phone: e.target.value }))}
+                                value={formData.guestPhone}
+                                onChange={(e) => setFormData(f => ({ ...f, guestPhone: e.target.value }))}
                                 placeholder="05444828905 veya +905444828905"
                                 data-testid="input-guest-phone"
                             />
@@ -613,8 +613,8 @@ export function CRM() {
                             <Label htmlFor="original_message">Mesaj / Talep *</Label>
                             <Textarea
                                 id="original_message"
-                                value={formData.original_message}
-                                onChange={(e) => setFormData(f => ({ ...f, original_message: e.target.value }))}
+                                value={formData.originalMessage}
+                                onChange={(e) => setFormData(f => ({ ...f, originalMessage: e.target.value }))}
                                 placeholder="Misafirin mesajını veya talebini girin... (Yabancı dilde olabilir, otomatik çevrilecek)"
                                 rows={3}
                                 required

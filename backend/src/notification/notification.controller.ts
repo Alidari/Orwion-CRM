@@ -2,7 +2,7 @@ import { Controller, Get, Patch, Param, UseGuards, Request } from '@nestjs/commo
 import { NotificationService } from './notification.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
-@Controller('api/notifications')
+@Controller('notifications')
 @UseGuards(JwtAuthGuard)
 export class NotificationController {
     constructor(private readonly notificationService: NotificationService) { }

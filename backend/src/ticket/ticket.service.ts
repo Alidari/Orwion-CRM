@@ -37,26 +37,25 @@ export class TicketService {
     }
 
     async findAll(query: any, user: any): Promise<any[]> {
-        const { companyId, company_id, status, assignedToId, assetId } = query;
+        const { status, assignedToId, assetId } = query;
         const where: Prisma.TicketWhereInput = {};
 
-        // Role-based visibility enforcement
-        if (user.role === 'customer') {
+        // Multi-tenancy isolation
+        if (user.role !== 'admin') {
             where.companyId = user.companyId;
-        } else if (user.role === 'technician') {
-            // Technicians only see tickets assigned to them
-            where.assignedToId = user.id;
-        } else if (user.role === 'admin') {
-            // Admin can filter by any company or technician
-            if (companyId && companyId !== 'undefined') {
-                where.companyId = companyId;
-            } else if (company_id && company_id !== 'undefined') {
-                where.companyId = company_id;
-            }
 
-            if (assignedToId && assignedToId !== 'undefined') {
-                where.assignedToId = assignedToId;
+            if (user.role === 'technician') {
+                where.assignedToId = user.id;
             }
+        } else {
+            // Admin can filter by company
+            if (query.companyId || query.company_id) {
+                where.companyId = query.companyId || query.company_id;
+            }
+        }
+
+        if (assignedToId && assignedToId !== 'undefined' && user.role === 'admin') {
+            where.assignedToId = assignedToId;
         }
 
         // Common filters
@@ -91,9 +90,15 @@ export class TicketService {
         }));
     }
 
-    async findOne(id: string): Promise<any | null> {
-        const ticket = await this.prisma.ticket.findUnique({
-            where: { id },
+    async findOne(id: string, user: any): Promise<any | null> {
+        const where: Prisma.TicketWhereInput = { id };
+
+        if (user.role !== 'admin') {
+            where.companyId = user.companyId;
+        }
+
+        const ticket = await this.prisma.ticket.findFirst({
+            where,
             include: {
                 company: true,
                 asset: true,
@@ -117,16 +122,26 @@ export class TicketService {
         };
     }
 
-    async update(id: string, data: any): Promise<Ticket> {
+    async update(id: string, data: any, user: any): Promise<Ticket> {
         const cleanData = DataMapper.mapAndClean(data, this.mapper);
+        const where: any = { id };
 
-        // Get current state to check for changes
-        const oldTicket = await this.prisma.ticket.findUnique({ where: { id } });
+        if (user.role !== 'admin') {
+            where.companyId = user.companyId;
+        }
+
+        const oldTicket = await this.prisma.ticket.findFirst({ where });
+        if (!oldTicket) throw new Error('Ticket not found');
 
         const ticket = await this.prisma.ticket.update({
-            where: { id },
+            where: { id: oldTicket.id },
             data: cleanData,
         });
+
+        // Ensure companyId doesn't get changed by update if not admin
+        if (user.role !== 'admin' && cleanData.companyId) {
+            delete cleanData.companyId;
+        }
 
         // 1. Notify technician if NEWLY assigned
         if (cleanData.assignedToId && cleanData.assignedToId !== oldTicket?.assignedToId) {
@@ -162,7 +177,14 @@ export class TicketService {
         return ticket;
     }
 
-    async remove(id: string): Promise<Ticket> {
-        return this.prisma.ticket.delete({ where: { id } });
+    async remove(id: string, user: any): Promise<Ticket> {
+        const where: any = { id };
+        if (user.role !== 'admin') {
+            where.companyId = user.companyId;
+        }
+        const check = await this.prisma.ticket.findFirst({ where });
+        if (!check) throw new Error('Ticket not found');
+
+        return this.prisma.ticket.delete({ where: { id: check.id } });
     }
 }

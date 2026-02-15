@@ -5,6 +5,8 @@ import { notificationsAPI } from '../lib/api';
 import { Button } from './ui/button';
 import { ScrollArea } from './ui/scroll-area';
 import { Badge } from './ui/badge';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { formatDateTime } from '../lib/utils';
 import {
     LayoutDashboard,
     Server,
@@ -157,7 +159,7 @@ export function Layout({ children }) {
         }
     };
 
-    const unreadCount = notifications.filter(n => !n.is_read).length;
+    const unreadCount = notifications.filter(n => !n.isRead).length;
 
     const toggleMenu = (menuId) => {
         setExpandedMenus(prev =>
@@ -200,8 +202,8 @@ export function Layout({ children }) {
                             onClick={() => setSidebarOpen(false)}
                             data-testid={`nav-${item.id}`}
                             className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${isPathActive(item.href)
-                                    ? 'bg-white/15 text-white'
-                                    : 'text-white/70 hover:bg-white/10 hover:text-white'
+                                ? 'bg-white/15 text-white'
+                                : 'text-white/70 hover:bg-white/10 hover:text-white'
                                 }`}
                         >
                             <item.icon className="w-5 h-5 flex-shrink-0" />
@@ -214,8 +216,8 @@ export function Layout({ children }) {
                                 onClick={() => toggleMenu(item.id)}
                                 data-testid={`nav-${item.id}`}
                                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${isMenuActive(item)
-                                        ? 'bg-white/15 text-white'
-                                        : 'text-white/70 hover:bg-white/10 hover:text-white'
+                                    ? 'bg-white/15 text-white'
+                                    : 'text-white/70 hover:bg-white/10 hover:text-white'
                                     }`}
                             >
                                 <item.icon className="w-5 h-5 flex-shrink-0" />
@@ -238,8 +240,8 @@ export function Layout({ children }) {
                                                     onClick={() => setSidebarOpen(false)}
                                                     data-testid={`nav-${child.href.replace(/\//g, '-')}`}
                                                     className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-all ${isPathActive(child.href)
-                                                            ? 'bg-white/10 text-white'
-                                                            : 'text-white/60 hover:bg-white/5 hover:text-white'
+                                                        ? 'bg-white/10 text-white'
+                                                        : 'text-white/60 hover:bg-white/5 hover:text-white'
                                                         }`}
                                                 >
                                                     <child.icon className="w-4 h-4" />
@@ -260,8 +262,8 @@ export function Layout({ children }) {
                                                                 onClick={() => setSidebarOpen(false)}
                                                                 data-testid={`nav-${sub.href.replace(/\//g, '-')}`}
                                                                 className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs transition-all ${isPathActive(sub.href)
-                                                                        ? 'bg-white/10 text-white'
-                                                                        : 'text-white/50 hover:bg-white/5 hover:text-white'
+                                                                    ? 'bg-white/10 text-white'
+                                                                    : 'text-white/50 hover:bg-white/5 hover:text-white'
                                                                     }`}
                                                             >
                                                                 <sub.icon className="w-3 h-3" />
@@ -292,8 +294,8 @@ export function Layout({ children }) {
                     onClick={() => setSidebarOpen(false)}
                     data-testid={`nav-${item.href.replace('/', '')}`}
                     className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${isPathActive(item.href)
-                            ? 'bg-white/15 text-white'
-                            : 'text-white/70 hover:bg-white/10 hover:text-white'
+                        ? 'bg-white/15 text-white'
+                        : 'text-white/70 hover:bg-white/10 hover:text-white'
                         }`}
                 >
                     <item.icon className="w-5 h-5 flex-shrink-0" />
@@ -411,16 +413,65 @@ export function Layout({ children }) {
                             {isAdmin ? <ShieldCheck className="w-3 h-3" /> : <Briefcase className="w-3 h-3" />}
                             {isAdmin ? 'Admin' : isTechnician ? 'Teknisyen' : 'Müşteri'}
                         </Badge>
-                        <Link to="/notifications" data-testid="notifications-btn">
-                            <Button variant="ghost" size="icon" className="relative">
-                                <Bell className="w-5 h-5" />
-                                {unreadCount > 0 && (
-                                    <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white animate-pulse">
-                                        {unreadCount > 9 ? '9+' : unreadCount}
-                                    </span>
-                                )}
-                            </Button>
-                        </Link>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button variant="ghost" size="icon" className="relative" data-testid="notifications-btn">
+                                    <Bell className="w-5 h-5 text-slate-600" />
+                                    {unreadCount > 0 && (
+                                        <span className="absolute -top-1 -right-1 w-5 h-5 bg-orwion-green text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white">
+                                            {unreadCount > 9 ? '9+' : unreadCount}
+                                        </span>
+                                    )}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-80 p-0" align="end">
+                                <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+                                    <h3 className="font-semibold text-slate-800">Bildirimler</h3>
+                                    {unreadCount > 0 && (
+                                        <Badge variant="secondary" className="bg-orwion-green/10 text-orwion-green border-none">
+                                            {unreadCount} Yeni
+                                        </Badge>
+                                    )}
+                                </div>
+                                <ScrollArea className="max-h-80">
+                                    <div className="flex flex-col">
+                                        {notifications.length > 0 ? (
+                                            notifications.slice(0, 5).map((notification) => (
+                                                <Link
+                                                    key={notification.id}
+                                                    to={notification.link || '/notifications'}
+                                                    className={`p-4 border-b border-slate-50 hover:bg-slate-50 transition-colors flex gap-3 ${!notification.isRead ? 'bg-orwion-green/5' : ''}`}
+                                                >
+                                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${!notification.isRead ? 'bg-orwion-green text-white' : 'bg-slate-100 text-slate-500'}`}>
+                                                        {notification.notificationType === 'ticket' ? <Ticket className="w-4 h-4" /> :
+                                                            notification.notificationType === 'proposal' ? <FileText className="w-4 h-4" /> :
+                                                                notification.notificationType === 'asset' ? <Server className="w-4 h-4" /> :
+                                                                    <Bell className="w-4 h-4" />}
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className={`text-sm leading-tight mb-1 ${!notification.isRead ? 'font-semibold text-slate-800' : 'text-slate-600'}`}>
+                                                            {notification.title}
+                                                        </p>
+                                                        <p className="text-xs text-slate-500 line-clamp-2">{notification.message}</p>
+                                                        <p className="text-[10px] text-slate-400 mt-1">{formatDateTime(notification.createdAt)}</p>
+                                                    </div>
+                                                </Link>
+                                            ))
+                                        ) : (
+                                            <div className="p-8 text-center text-slate-500 text-sm">
+                                                Bildirim bulunmuyor
+                                            </div>
+                                        )}
+                                    </div>
+                                </ScrollArea>
+                                <Link
+                                    to="/notifications"
+                                    className="block p-3 text-center text-sm font-medium text-orwion-green hover:bg-slate-50 transition-colors border-t border-slate-100"
+                                >
+                                    Tümünü Gör
+                                </Link>
+                            </PopoverContent>
+                        </Popover>
                     </div>
                 </header>
 

@@ -6,7 +6,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { CreateCompanyDto } from './dto/create-company.dto';
 import { UpdateCompanyDto } from './dto/update-company.dto';
 
-@Controller('api/companies')
+@Controller('companies')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class CompanyController {
     constructor(private readonly companyService: CompanyService) { }

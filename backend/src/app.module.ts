@@ -16,6 +16,14 @@ import { NotificationModule } from './notification/notification.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { LlmModule } from './integrations/llm/llm.module';
 import { WhatsappModule } from './integrations/whatsapp/whatsapp.module';
+import { BarStockModule } from './bar-stock/bar-stock.module';
+import { ReservationsModule } from './reservations/reservations.module';
+import { ReviewsModule } from './reviews/reviews.module';
+import { MenuModule } from './menu/menu.module';
+import { UploadModule } from './upload/upload.module';
+import { CrmModule } from './crm/crm.module';
+import { ServeStaticModule } from '@nestjs/serve-static';
+import * as path from 'path';
 
 @Module({
   imports: [
@@ -36,6 +44,16 @@ import { WhatsappModule } from './integrations/whatsapp/whatsapp.module';
     DashboardModule,
     LlmModule,
     WhatsappModule,
+    BarStockModule,
+    ReservationsModule,
+    ReviewsModule,
+    MenuModule,
+    UploadModule,
+    CrmModule,
+    ServeStaticModule.forRoot({
+      rootPath: path.join(process.cwd(), 'uploads'),
+      serveRoot: '/api/files',
+    }),
   ],
   controllers: [AppController],
   providers: [AppService],

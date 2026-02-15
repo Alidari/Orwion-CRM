@@ -30,11 +30,11 @@ export function ServiceForms() {
     const [isDrawing, setIsDrawing] = useState(false);
 
     const [formData, setFormData] = useState({
-        ticket_id: '',
-        work_description: '',
-        parts_used: [],
-        labor_hours: 0,
-        technician_notes: ''
+        ticketId: '',
+        workDescription: '',
+        partsUsed: [],
+        laborHours: 0,
+        technicianNotes: ''
     });
 
     useEffect(() => {
@@ -64,7 +64,7 @@ export function ServiceForms() {
             await serviceFormsAPI.create(formData);
             toast.success('Servis formu oluşturuldu');
             setDialogOpen(false);
-            setFormData({ ticket_id: '', work_description: '', parts_used: [], labor_hours: 0, technician_notes: '' });
+            setFormData({ ticketId: '', workDescription: '', partsUsed: [], laborHours: 0, technicianNotes: '' });
             loadData();
         } catch (err) {
             toast.error(err.response?.data?.detail || 'Oluşturma başarısız oldu');
@@ -125,7 +125,7 @@ export function ServiceForms() {
     const handleSign = async () => {
         const canvas = canvasRef.current;
         const signature = canvas.toDataURL('image/png');
-        
+
         setSaving(true);
         try {
             await serviceFormsAPI.sign(selectedForm.id, signature);
@@ -140,8 +140,8 @@ export function ServiceForms() {
     };
 
     const filteredForms = forms.filter(form =>
-        form.ticket_title?.toLowerCase().includes(search.toLowerCase()) ||
-        form.company_name?.toLowerCase().includes(search.toLowerCase())
+        form.ticket?.title?.toLowerCase().includes(search.toLowerCase()) ||
+        form.company?.name?.toLowerCase().includes(search.toLowerCase())
     );
 
     if (loading) {
@@ -162,8 +162,8 @@ export function ServiceForms() {
                     <p className="text-slate-500 text-sm mt-1">Dijital servis formlarını yönetin</p>
                 </div>
                 {(isAdmin || isTechnician) && tickets.length > 0 && (
-                    <Button 
-                        className="bg-orwion-green hover:bg-orwion-green-hover" 
+                    <Button
+                        className="bg-orwion-green hover:bg-orwion-green-hover"
                         onClick={() => setDialogOpen(true)}
                         data-testid="create-form-btn"
                     >
@@ -197,20 +197,20 @@ export function ServiceForms() {
                             <CardContent className="p-4 md:p-6">
                                 <div className="flex flex-col md:flex-row md:items-center gap-4">
                                     <div className="flex-1 min-w-0">
-                                        <h3 className="font-semibold text-slate-800 truncate mb-1">{form.ticket_title}</h3>
-                                        <p className="text-sm text-slate-500 line-clamp-2 mb-2">{form.work_description}</p>
+                                        <h3 className="font-semibold text-slate-800 truncate mb-1">{form.ticket?.title}</h3>
+                                        <p className="text-sm text-slate-500 line-clamp-2 mb-2">{form.workDescription}</p>
                                         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
                                             <span className="flex items-center gap-1">
                                                 <Building2 className="w-3 h-3" />
-                                                {form.company_name}
+                                                {form.company?.name}
                                             </span>
                                             <span className="flex items-center gap-1">
                                                 <User className="w-3 h-3" />
-                                                {form.technician_name}
+                                                {form.technician?.name}
                                             </span>
                                             <span className="flex items-center gap-1">
                                                 <Calendar className="w-3 h-3" />
-                                                {formatDateTime(form.created_at)}
+                                                {formatDateTime(form.createdAt)}
                                             </span>
                                         </div>
                                     </div>
@@ -259,7 +259,7 @@ export function ServiceForms() {
                     <form onSubmit={handleCreateForm} className="space-y-4">
                         <div className="space-y-2">
                             <Label htmlFor="ticket">İlgili Talep *</Label>
-                            <Select value={formData.ticket_id} onValueChange={(v) => setFormData({ ...formData, ticket_id: v })}>
+                            <Select value={formData.ticketId} onValueChange={(v) => setFormData({ ...formData, ticketId: v })}>
                                 <SelectTrigger data-testid="ticket-select">
                                     <SelectValue placeholder="Talep seçin" />
                                 </SelectTrigger>
@@ -273,11 +273,11 @@ export function ServiceForms() {
                             </Select>
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="work_description">Yapılan İşler *</Label>
+                            <Label htmlFor="workDescription">Yapılan İşler *</Label>
                             <Textarea
-                                id="work_description"
-                                value={formData.work_description}
-                                onChange={(e) => setFormData({ ...formData, work_description: e.target.value })}
+                                id="workDescription"
+                                value={formData.workDescription}
+                                onChange={(e) => setFormData({ ...formData, workDescription: e.target.value })}
                                 placeholder="Yapılan işleri detaylı olarak açıklayın"
                                 rows={4}
                                 required
@@ -285,23 +285,23 @@ export function ServiceForms() {
                             />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="labor_hours">Çalışma Süresi (Saat)</Label>
+                            <Label htmlFor="laborHours">Çalışma Süresi (Saat)</Label>
                             <Input
-                                id="labor_hours"
+                                id="laborHours"
                                 type="number"
                                 min={0}
                                 step={0.5}
-                                value={formData.labor_hours}
-                                onChange={(e) => setFormData({ ...formData, labor_hours: parseFloat(e.target.value) || 0 })}
+                                value={formData.laborHours}
+                                onChange={(e) => setFormData({ ...formData, laborHours: parseFloat(e.target.value) || 0 })}
                                 data-testid="labor-hours-input"
                             />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="technician_notes">Teknisyen Notları</Label>
+                            <Label htmlFor="technicianNotes">Teknisyen Notları</Label>
                             <Textarea
-                                id="technician_notes"
-                                value={formData.technician_notes}
-                                onChange={(e) => setFormData({ ...formData, technician_notes: e.target.value })}
+                                id="technicianNotes"
+                                value={formData.technicianNotes}
+                                onChange={(e) => setFormData({ ...formData, technicianNotes: e.target.value })}
                                 placeholder="Ek notlar"
                                 rows={2}
                                 data-testid="technician-notes-input"
@@ -314,7 +314,7 @@ export function ServiceForms() {
                             <Button
                                 type="submit"
                                 className="bg-orwion-green hover:bg-orwion-green-hover"
-                                disabled={saving || !formData.ticket_id}
+                                disabled={saving || !formData.ticketId}
                                 data-testid="form-submit-btn"
                             >
                                 {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}

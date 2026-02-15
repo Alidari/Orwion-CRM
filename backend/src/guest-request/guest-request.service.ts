@@ -9,15 +9,6 @@ import { TranslationService } from '../integrations/llm/translation.service';
 
 @Injectable()
 export class GuestRequestService {
-    private readonly mapper = {
-        guest_name: 'guestName',
-        room_number: 'roomNumber',
-        guest_phone: 'guestPhone',
-        original_message: 'originalMessage',
-        translated_message: 'translatedMessage',
-        detected_language: 'detectedLanguage',
-        assigned_to: 'assignedToId',
-    };
     constructor(
         private prisma: PrismaService,
         private notificationService: NotificationService,
@@ -25,71 +16,67 @@ export class GuestRequestService {
         private translationService: TranslationService,
     ) { }
 
-    private mapToFrontend(request: any) {
-        if (!request) return null;
-        return {
-            ...request,
-            guest_name: request.guestName,
-            room_number: request.roomNumber,
-            guest_phone: request.guestPhone,
-            original_message: request.originalMessage,
-            translated_message: request.translatedMessage,
-            detected_language: request.detectedLanguage,
-            assigned_to: request.assignedToId,
-            assigned_to_name: request.assignedTo ? request.assignedTo.name : undefined,
-            created_at: request.createdAt,
-            updated_at: request.updatedAt,
-            whatsapp_sent: request.whatsappSent,
-        };
-    }
-
-    async create(data: any): Promise<GuestRequest> {
-        const cleanData = DataMapper.mapAndClean(data, this.mapper);
+    async create(data: any, user: any): Promise<GuestRequest> {
         // 1. Auto-translate
-        if (cleanData.originalMessage) {
+        if (data.originalMessage) {
             try {
-                cleanData.translatedMessage = await this.translationService.translateToTurkish(cleanData.originalMessage);
-                cleanData.detectedLanguage = 'auto';
+                data.translatedMessage = await this.translationService.translateToTurkish(data.originalMessage);
+                data.detectedLanguage = 'auto';
             } catch (error) {
                 console.error('Translation failed:', error);
             }
         }
 
         const request = await this.prisma.guestRequest.create({
-            data: cleanData,
+            data: {
+                guestName: data.guestName,
+                roomNumber: data.roomNumber,
+                guestPhone: data.guestPhone,
+                originalMessage: data.originalMessage,
+                translatedMessage: data.translatedMessage,
+                detectedLanguage: data.detectedLanguage,
+                department: data.department,
+                priority: data.priority,
+                source: data.source,
+                notes: data.notes,
+                assignedToId: data.assignedToId,
+                companyId: user.companyId
+            }
         });
 
         // 2. WhatsApp Notification (Received)
-        if (cleanData.guestPhone) {
+        if (request.guestPhone) {
             await this.whatsappService.sendMessage(
-                cleanData.guestPhone,
-                `Sayın ${cleanData.guestName}, talebiniz alınmıştır: "${cleanData.originalMessage}". Ekibimiz ilgileniyor.`
+                request.guestPhone,
+                `Sayın ${request.guestName}, talebiniz alınmıştır: "${request.originalMessage}". Ekibimiz ilgileniyor.`
             );
         }
 
-        if (cleanData.assignedToId) {
+        if (request.assignedToId) {
             await this.notificationService.create({
-                userId: cleanData.assignedToId,
+                userId: request.assignedToId,
                 title: 'Yeni Misafir Talebi',
                 message: `${request.roomNumber} no'lu odadan yeni bir talep atandı.`,
                 type: 'guest_request',
             });
         }
 
-        return this.mapToFrontend(request);
+        return DataMapper.mapToFrontend(request);
     }
 
     async findAll(query: any, user: any): Promise<any[]> {
         const { status, department, priority } = query;
         const where: Prisma.GuestRequestWhereInput = {};
 
+        // Multi-tenancy isolation
+        if (user.role !== 'admin') {
+            where.companyId = user.companyId;
+        }
+
         // Role-based visibility enforcement
         if (user.role === 'technician') {
             where.assignedToId = user.id;
         } else if (user.role === 'customer') {
-            // Customers usually shouldn't see guest requests unless they are from their room?
-            // For now, let's assume they shouldn't see any unless intended.
-            // If they have a roomNumber, we could filter by that.
             if (user.roomNumber) where.roomNumber = user.roomNumber;
             else return [];
         }
@@ -104,35 +91,63 @@ export class GuestRequestService {
             where.priority = priority;
         }
 
-        const requests = await this.prisma.guestRequest.findMany({
+        const results = await this.prisma.guestRequest.findMany({
             where,
             include: { assignedTo: true },
             orderBy: { createdAt: 'desc' },
         });
 
-        return requests.map(req => this.mapToFrontend(req));
+        return DataMapper.mapToFrontend(results);
     }
 
-    async findOne(id: string): Promise<any | null> {
-        const request = await this.prisma.guestRequest.findUnique({
-            where: { id },
+    async findOne(id: string, user: any): Promise<any | null> {
+        const where: Prisma.GuestRequestWhereInput = { id };
+
+        if (user.role !== 'admin') {
+            where.companyId = user.companyId;
+        }
+
+        const result = await this.prisma.guestRequest.findFirst({
+            where,
             include: { assignedTo: true },
         });
-        return this.mapToFrontend(request);
+
+        return DataMapper.mapToFrontend(result);
     }
 
-    async update(id: string, data: any): Promise<GuestRequest> {
-        const cleanData = DataMapper.mapAndClean(data, this.mapper);
+    async update(id: string, data: any, user: any): Promise<any> {
+        const where: Prisma.GuestRequestWhereUniqueInput = { id };
+
+        // Ensure isolation even in update
+        if (user.role !== 'admin') {
+            const check = await this.prisma.guestRequest.findFirst({
+                where: { id, companyId: user.companyId }
+            });
+            if (!check) throw new Error('Unauthorized or request not found');
+        }
+
         const oldRequest = await this.prisma.guestRequest.findUnique({ where: { id } });
 
         const request = await this.prisma.guestRequest.update({
             where: { id },
-            data: cleanData,
+            data: {
+                guestName: data.guestName,
+                roomNumber: data.roomNumber,
+                guestPhone: data.guestPhone,
+                originalMessage: data.originalMessage,
+                department: data.department,
+                priority: data.priority,
+                source: data.source,
+                status: data.status,
+                notes: data.notes,
+                assignedToId: data.assignedToId,
+                whatsappSent: data.whatsappSent
+            },
         });
 
-        if (cleanData.assignedToId && cleanData.assignedToId !== oldRequest?.assignedToId) {
+        if (data.assignedToId && data.assignedToId !== oldRequest?.assignedToId) {
             await this.notificationService.create({
-                userId: cleanData.assignedToId,
+                userId: data.assignedToId,
                 title: 'Yeni Misafir Talebi',
                 message: `${request.roomNumber} no'lu odadan yeni bir talep size atandı.`,
                 type: 'guest_request',
@@ -140,17 +155,99 @@ export class GuestRequestService {
         }
 
         // 3. WhatsApp Notification (Resolved)
-        if (cleanData.status === 'resolved' && oldRequest?.status !== 'resolved' && request.guestPhone) {
+        if (data.status === 'resolved' && oldRequest?.status !== 'resolved' && request.guestPhone) {
             await this.whatsappService.sendMessage(
                 request.guestPhone,
                 `Sayın ${request.guestName}, talebiniz çözümlenmiştir. İyi tatiller dileriz.`
             );
         }
 
-        return this.mapToFrontend(request);
+        return request;
     }
 
-    async remove(id: string): Promise<GuestRequest> {
-        return this.prisma.guestRequest.delete({ where: { id } });
+    async remove(id: string, user: any): Promise<GuestRequest> {
+        const where: Prisma.GuestRequestWhereUniqueInput = { id };
+        if (user.role !== 'admin') {
+            const check = await this.prisma.guestRequest.findFirst({
+                where: { id, companyId: user.companyId }
+            });
+            if (!check) throw new Error('Unauthorized or request not found');
+        }
+        return this.prisma.guestRequest.delete({ where });
+    }
+
+    async getStats(period: string = 'daily', user: any): Promise<any> {
+        const now = new Date();
+        let startDate = new Date();
+
+        switch (period) {
+            case 'daily':
+                startDate.setHours(0, 0, 0, 0);
+                break;
+            case 'weekly':
+                startDate.setDate(now.getDate() - 7);
+                break;
+            case 'monthly':
+                startDate.setMonth(now.getMonth() - 1);
+                break;
+            default:
+                startDate.setHours(0, 0, 0, 0);
+        }
+
+        const where: Prisma.GuestRequestWhereInput = {
+            createdAt: { gte: startDate }
+        };
+
+        if (user.role !== 'admin') {
+            where.companyId = user.companyId;
+        }
+
+        const [total, pending, inProgress, resolved, byDept, byPriority] = await Promise.all([
+            this.prisma.guestRequest.count({ where }),
+            this.prisma.guestRequest.count({ where: { ...where, status: 'pending' } }),
+            this.prisma.guestRequest.count({ where: { ...where, status: 'in_progress' } }),
+            this.prisma.guestRequest.count({ where: { ...where, status: 'resolved' } }),
+            this.prisma.guestRequest.groupBy({
+                by: ['department'],
+                where,
+                _count: { _all: true }
+            }),
+            this.prisma.guestRequest.groupBy({
+                by: ['priority'],
+                where,
+                _count: { _all: true }
+            })
+        ]);
+
+        // Calculate average resolution time
+        const resolvedRequests = await this.prisma.guestRequest.findMany({
+            where: {
+                ...where,
+                status: 'resolved',
+                resolvedAt: { not: null }
+            },
+            select: { createdAt: true, resolvedAt: true }
+        });
+
+        let totalTime = 0;
+        resolvedRequests.forEach(req => {
+            if (req.resolvedAt) {
+                totalTime += req.resolvedAt.getTime() - req.createdAt.getTime();
+            }
+        });
+
+        const avgResolutionTime = resolvedRequests.length > 0
+            ? Math.round(totalTime / resolvedRequests.length / (1000 * 60 * 60)) // in hours
+            : 0;
+
+        return {
+            totalRequests: total,
+            pendingRequests: pending,
+            inProgressRequests: inProgress,
+            resolvedRequests: resolved,
+            avgResolutionTimeHours: avgResolutionTime,
+            byDepartment: byDept.reduce((acc, curr) => ({ ...acc, [curr.department]: curr._count._all }), {}),
+            byPriority: byPriority.reduce((acc, curr) => ({ ...acc, [curr.priority]: curr._count._all }), {})
+        };
     }
 }

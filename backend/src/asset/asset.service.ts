@@ -13,18 +13,22 @@ export class AssetService {
     };
     constructor(private prisma: PrismaService) { }
 
-    async create(data: any): Promise<Asset> {
+    async create(data: any, user: any): Promise<Asset> {
         const cleanData = DataMapper.mapAndClean(data, this.mapper);
+        cleanData.companyId = user.companyId;
         return this.prisma.asset.create({ data: cleanData });
     }
 
-    async findAll(query: any): Promise<Asset[]> {
-        const { companyId, company_id, category, status } = query;
+    async findAll(query: any, user: any): Promise<Asset[]> {
+        const { category, status } = query;
         const where: Prisma.AssetWhereInput = {};
 
-        if (companyId || company_id) {
-            where.companyId = companyId || company_id;
+        if (user.role !== 'admin') {
+            where.companyId = user.companyId;
+        } else if (query.companyId || query.company_id) {
+            where.companyId = query.companyId || query.company_id;
         }
+
         if (category) {
             where.category = category;
         }
@@ -45,15 +49,31 @@ export class AssetService {
         });
     }
 
-    async update(id: string, data: any): Promise<Asset> {
+    async update(id: string, data: any, user: any): Promise<Asset> {
         const cleanData = DataMapper.mapAndClean(data, this.mapper);
+        const where: any = { id };
+        if (user.role !== 'admin') {
+            where.companyId = user.companyId;
+            delete cleanData.companyId;
+        }
+
+        const check = await this.prisma.asset.findFirst({ where });
+        if (!check) throw new Error('Asset not found');
+
         return this.prisma.asset.update({
-            where: { id },
+            where: { id: check.id },
             data: cleanData,
         });
     }
 
-    async remove(id: string): Promise<Asset> {
-        return this.prisma.asset.delete({ where: { id } });
+    async remove(id: string, user: any): Promise<Asset> {
+        const where: any = { id };
+        if (user.role !== 'admin') {
+            where.companyId = user.companyId;
+        }
+        const check = await this.prisma.asset.findFirst({ where });
+        if (!check) throw new Error('Asset not found');
+
+        return this.prisma.asset.delete({ where: { id: check.id } });
     }
 }

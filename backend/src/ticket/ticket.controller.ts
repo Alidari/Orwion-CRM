@@ -4,7 +4,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 
-@Controller('api/tickets')
+@Controller('tickets')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class TicketController {
     constructor(private readonly ticketService: TicketService) { }

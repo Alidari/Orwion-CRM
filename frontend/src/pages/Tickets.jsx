@@ -29,7 +29,7 @@ export function Tickets() {
         try {
             const params = {};
             if (statusFilter && statusFilter !== 'all') params.status = statusFilter;
-            if (companyFilter && companyFilter !== 'all') params.company_id = companyFilter;
+            if (companyFilter && companyFilter !== 'all') params.companyId = companyFilter;
 
             const [ticketsRes, companiesRes] = await Promise.all([
                 ticketsAPI.getAll(params),
@@ -47,7 +47,7 @@ export function Tickets() {
 
     const filteredTickets = tickets.filter(ticket =>
         ticket.title.toLowerCase().includes(search.toLowerCase()) ||
-        ticket.company_name?.toLowerCase().includes(search.toLowerCase())
+        ticket.company?.name?.toLowerCase().includes(search.toLowerCase())
     );
 
     if (loading) {
@@ -137,14 +137,14 @@ export function Tickets() {
                                             <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-slate-400">
                                                 <span className="flex items-center gap-1">
                                                     <Building2 className="w-3 h-3" />
-                                                    {ticket.company_name}
+                                                    {ticket.company?.name}
                                                 </span>
                                                 <span>•</span>
-                                                <span>{formatDateTime(ticket.created_at)}</span>
-                                                {ticket.assigned_to_name && (
+                                                <span>{formatDateTime(ticket.createdAt)}</span>
+                                                {ticket.assignedTo?.name && (
                                                     <>
                                                         <span>•</span>
-                                                        <span>Teknisyen: {ticket.assigned_to_name}</span>
+                                                        <span>Teknisyen: {ticket.assignedTo.name}</span>
                                                     </>
                                                 )}
                                             </div>

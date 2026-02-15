@@ -16,6 +16,7 @@ describe('NotificationModule (e2e)', () => {
         }).compile();
 
         app = moduleFixture.createNestApplication();
+        app.setGlobalPrefix('api');
         app.useGlobalPipes(new ValidationPipe());
         await app.init();
 

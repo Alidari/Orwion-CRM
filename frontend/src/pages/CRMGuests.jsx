@@ -31,11 +31,11 @@ export function CRMGuests() {
     const [searchTerm, setSearchTerm] = useState('');
     const [formData, setFormData] = useState({
         name: '',
-        room_number: '',
+        roomNumber: '',
         phone: '',
         email: '',
-        check_in_date: new Date().toISOString().split('T')[0],
-        check_out_date: '',
+        checkInDate: new Date().toISOString().split('T')[0],
+        checkOutDate: '',
         notes: '',
     });
 
@@ -82,18 +82,18 @@ export function CRMGuests() {
     const resetForm = () => {
         setFormData({
             name: '',
-            room_number: '',
+            roomNumber: '',
             phone: '',
             email: '',
-            check_in_date: new Date().toISOString().split('T')[0],
-            check_out_date: '',
+            checkInDate: new Date().toISOString().split('T')[0],
+            checkOutDate: '',
             notes: '',
         });
     };
 
-    const filteredGuests = guests.filter(g => 
+    const filteredGuests = guests.filter(g =>
         g.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        g.room_number?.includes(searchTerm) ||
+        g.roomNumber?.includes(searchTerm) ||
         g.phone?.includes(searchTerm)
     );
 
@@ -119,7 +119,7 @@ export function CRMGuests() {
                         <div>
                             <h3 className="font-semibold text-green-800">Otomatik WhatsApp Bildirimi</h3>
                             <p className="text-sm text-green-700 mt-1">
-                                Yeni misafir eklendiğinde otomatik olarak "Hoşgeldiniz" WhatsApp mesajı gönderilir. 
+                                Yeni misafir eklendiğinde otomatik olarak "Hoşgeldiniz" WhatsApp mesajı gönderilir.
                                 Misafirler bu mesaja yanıt vererek istek ve şikayetlerini iletebilir.
                             </p>
                         </div>
@@ -185,7 +185,7 @@ export function CRMGuests() {
                                         <TableCell>
                                             <Badge variant="outline" className="font-mono">
                                                 <Home className="w-3 h-3 mr-1" />
-                                                {guest.room_number}
+                                                {guest.roomNumber}
                                             </Badge>
                                         </TableCell>
                                         <TableCell>
@@ -198,18 +198,18 @@ export function CRMGuests() {
                                             <div className="text-sm">
                                                 <div className="flex items-center gap-1 text-green-600">
                                                     <Calendar className="w-3 h-3" />
-                                                    {guest.check_in_date}
+                                                    {guest.checkInDate && new Date(guest.checkInDate).toLocaleDateString('tr-TR')}
                                                 </div>
-                                                {guest.check_out_date && (
+                                                {guest.checkOutDate && (
                                                     <div className="flex items-center gap-1 text-red-600 mt-1">
                                                         <Calendar className="w-3 h-3" />
-                                                        {guest.check_out_date}
+                                                        {new Date(guest.checkOutDate).toLocaleDateString('tr-TR')}
                                                     </div>
                                                 )}
                                             </div>
                                         </TableCell>
                                         <TableCell>
-                                            {guest.welcome_sent ? (
+                                            {guest.welcomeSent ? (
                                                 <Badge className="bg-green-500">
                                                     <CheckCircle className="w-3 h-3 mr-1" />
                                                     Gönderildi
@@ -222,7 +222,7 @@ export function CRMGuests() {
                                             )}
                                         </TableCell>
                                         <TableCell>
-                                            {!guest.welcome_sent && guest.phone && (
+                                            {!guest.welcomeSent && guest.phone && (
                                                 <Button
                                                     variant="outline"
                                                     size="sm"
@@ -265,8 +265,8 @@ export function CRMGuests() {
                                 <Label htmlFor="room_number">Oda No *</Label>
                                 <Input
                                     id="room_number"
-                                    value={formData.room_number}
-                                    onChange={(e) => setFormData(f => ({ ...f, room_number: e.target.value }))}
+                                    value={formData.roomNumber}
+                                    onChange={(e) => setFormData(f => ({ ...f, roomNumber: e.target.value }))}
                                     placeholder="101"
                                     required
                                     data-testid="input-room"
@@ -300,8 +300,8 @@ export function CRMGuests() {
                                 <Input
                                     id="check_in_date"
                                     type="date"
-                                    value={formData.check_in_date}
-                                    onChange={(e) => setFormData(f => ({ ...f, check_in_date: e.target.value }))}
+                                    value={formData.checkInDate}
+                                    onChange={(e) => setFormData(f => ({ ...f, checkInDate: e.target.value }))}
                                     data-testid="input-checkin"
                                 />
                             </div>
@@ -310,8 +310,8 @@ export function CRMGuests() {
                                 <Input
                                     id="check_out_date"
                                     type="date"
-                                    value={formData.check_out_date}
-                                    onChange={(e) => setFormData(f => ({ ...f, check_out_date: e.target.value }))}
+                                    value={formData.checkOutDate}
+                                    onChange={(e) => setFormData(f => ({ ...f, checkOutDate: e.target.value }))}
                                     data-testid="input-checkout"
                                 />
                             </div>
