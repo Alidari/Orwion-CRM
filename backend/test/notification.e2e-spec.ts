@@ -9,6 +9,7 @@ describe('NotificationModule (e2e)', () => {
     let prisma: PrismaService;
     let accessToken: string;
     let userId: string;
+    let companyId: string;
 
     beforeAll(async () => {
         const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -21,6 +22,8 @@ describe('NotificationModule (e2e)', () => {
         await app.init();
 
         prisma = app.get<PrismaService>(PrismaService);
+        const comp = await prisma.company.create({ data: { name: 'Notif Test Corp' } });
+        companyId = comp.id;
 
         // Register and login
         const email = `test-${Date.now()}@example.com`;
@@ -31,6 +34,7 @@ describe('NotificationModule (e2e)', () => {
                 password: 'password123',
                 name: 'Test User',
                 role: 'admin',
+                companyId: companyId
             });
 
         if (!regRes.body.access_token) {
@@ -47,13 +51,6 @@ describe('NotificationModule (e2e)', () => {
     });
 
     it('should create a notification when a ticket is created and assigned', async () => {
-        // 1. Create a company
-        const compRes = await request(app.getHttpServer())
-            .post('/api/companies')
-            .set('Authorization', `Bearer ${accessToken}`)
-            .send({ name: 'Test Corp' });
-        const companyId = compRes.body.id;
-
         // 2. Create a ticket assigned to current user
         await request(app.getHttpServer())
             .post('/api/tickets')

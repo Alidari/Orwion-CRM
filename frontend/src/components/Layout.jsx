@@ -60,11 +60,13 @@ const adminMenuStructure = [
         label: 'Dashboard',
         icon: LayoutDashboard,
         href: '/dashboard',
+        moduleId: 'dashboard',
     },
     {
         id: 'it-consulting',
         label: 'IT Danışmanlık',
         icon: Monitor,
+        moduleId: 'it-consulting', // Ana modül tickets olarak referanslasın (veya ayrı modüller de yapılabilirdi)
         children: [
             { href: '/tickets', label: 'Servis Talepleri', icon: Ticket },
             { href: '/assets', label: 'Varlık Yönetimi', icon: Server },
@@ -78,6 +80,7 @@ const adminMenuStructure = [
         id: 'crm',
         label: 'CRM',
         icon: Hotel,
+        moduleId: 'crm',
         children: [
             { href: '/crm/guests', label: 'Misafirler', icon: UserCheck },
             { href: '/crm/requests', label: 'Talepler', icon: MessageSquare },
@@ -98,6 +101,7 @@ const adminMenuStructure = [
         id: 'bar-stock',
         label: 'Bar Stok',
         icon: Wine,
+        moduleId: 'bar-stock',
         children: [
             { href: '/bar/lobby', label: 'Lobby Bar', icon: Coffee },
             { href: '/bar/servis', label: 'Servis Bar', icon: Utensils },
@@ -112,6 +116,7 @@ const adminMenuStructure = [
         id: 'guestrelation',
         label: 'Guestrelation',
         icon: Star,
+        moduleId: 'guestrelation',
         children: [
             { href: '/guest/reservations', label: 'A la Carte Rezervasyon', icon: Utensils },
             { href: '/crm/surveys', label: 'Anketler', icon: ClipboardList },
@@ -119,38 +124,90 @@ const adminMenuStructure = [
         ]
     },
     {
-        id: 'management',
-        label: 'Yönetim',
-        icon: Settings,
-        children: [
-            { href: '/management/settings', label: 'Ayarlar', icon: Settings },
-            { href: '/management/reports', label: 'Raporlar', icon: FileText },
-        ]
+        id: 'surveys',
+        label: 'Anketler',
+        icon: ClipboardList,
+        href: '/surveys',
+        moduleId: 'surveys',
     },
+    {
+        id: 'inventory',
+        label: 'Envanter',
+        icon: Package,
+        href: '/inventory',
+        moduleId: 'inventory',
+    },
+    {
+        id: 'settings',
+        label: 'Ayarlar',
+        icon: Settings,
+        href: '/settings',
+        moduleId: 'settings', // Everyone should see settings to edit logo at least
+    }
 ];
 
 const customerNavItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/tickets', label: 'Servis Talepleri', icon: Ticket },
-    { href: '/assets', label: 'Varlıklarım', icon: Server },
-    { href: '/proposals', label: 'Teklifler', icon: FileText },
-    { href: '/service-forms', label: 'Servis Formları', icon: FileSignature },
+    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, moduleId: 'dashboard' },
+    { href: '/tickets', label: 'Servis Talepleri', icon: Ticket, moduleId: 'it-consulting' },
+    { href: '/assets', label: 'Varlıklarım', icon: Server, moduleId: 'it-consulting' },
+    { href: '/proposals', label: 'Teklifler', icon: FileText, moduleId: 'it-consulting' },
+    { href: '/service-forms', label: 'Servis Formları', icon: FileSignature, moduleId: 'it-consulting' },
+    { href: '/settings', label: 'Ayarlar', icon: Settings, moduleId: 'settings' },
 ];
 
-const technicianNavItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/tickets', label: 'İş Emirleri', icon: Ticket },
-    { href: '/service-forms', label: 'Servis Formları', icon: FileSignature },
+const technicianMenuStructure = [
+    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, moduleId: 'dashboard' },
+    { href: '/tickets', label: 'İş Emirleri', icon: Ticket, moduleId: 'it-consulting' },
+    { href: '/service-forms', label: 'Servis Formları', icon: FileSignature, moduleId: 'it-consulting' },
+    { href: '/settings', label: 'Ayarlar', icon: Settings, moduleId: 'settings' },
 ];
+
+// Helper to filter items based on user role AND activeModules
+const getFilteredMenu = (user, activeModules, isSuperAdmin) => {
+    let menuBasis = [];
+    if (user?.role === 'admin') {
+        menuBasis = adminMenuStructure;
+    } else if (user?.role === 'technician') {
+        menuBasis = technicianMenuStructure;
+    } else if (user?.role === 'customer') {
+        menuBasis = customerNavItems;
+    }
+
+    if (isSuperAdmin) {
+        return menuBasis; // Super admin her şeyi görsün
+    }
+
+    return menuBasis.filter(item => {
+        if (!item.moduleId) return true; // Eğer modüle bağlı değilse hep göster (örn. Dashboard, Ayarlar)
+        if (item.moduleId === 'settings') return true; // Ayarlar modülü her zaman gösterilsin
+
+        return activeModules.includes(item.moduleId);
+    }).map(item => {
+        // Alt menü elemanlarında modül spesifik filtreler varsa (Opsiyonel ilerletilebilir)
+        if (item.children) {
+            const filteredChildren = item.children.filter(child => {
+                // Eğer alt öğenin kendi moduleId'i varsa onu kontrol et, yoksa ana öğenin moduleId'ini kullan
+                const childModuleId = child.moduleId || item.moduleId;
+                if (!childModuleId) return true;
+                return activeModules.includes(childModuleId);
+            });
+            return { ...item, children: filteredChildren };
+        }
+        return item;
+    });
+};
 
 export function Layout({ children }) {
-    const { user, logout, isAdmin, isSuperAdmin, isTechnician, activeCompanyId, setCompanyContext } = useAuth();
+    const { user, logout, isAdmin, isSuperAdmin, isTechnician, activeCompanyId, setCompanyContext, activeModules } = useAuth();
     const location = useLocation();
     const navigate = useNavigate();
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [expandedMenus, setExpandedMenus] = useState(['crm', 'bar-stock']);
     const [notifications, setNotifications] = useState([]);
     const [companies, setCompanies] = useState([]);
+
+    // Active menu items derived from role and company permissions
+    const activeMenuItems = getFilteredMenu(user, activeModules, isSuperAdmin);
 
     React.useEffect(() => {
         if (user) {

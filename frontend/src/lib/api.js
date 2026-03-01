@@ -49,6 +49,11 @@ export const authAPI = {
     getMe: () => api.get('/auth/me'),
 };
 
+export const setupAPI = {
+    getStatus: () => api.get('/setup/status'),
+    init: (data) => api.post('/setup/init', data),
+};
+
 export const companiesAPI = {
     getAll: () => api.get('/companies'),
     getOne: (id) => api.get(`/companies/${id}`),

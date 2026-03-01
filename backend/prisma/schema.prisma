@@ -45,6 +45,9 @@ model Notification {
 model Company {
   id             String          @id @default(uuid())
   name           String
+  type           String          @default("hotel")
+  logoUrl        String?
+  activeModules  String          @default("[\"assets\", \"tickets\", \"proposals\", \"crm\", \"inventory\", \"surveys\", \"service-forms\", \"menu\", \"bar-stock\"]")
   address        String?
   phone          String?
   email          String?

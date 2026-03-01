@@ -19,7 +19,7 @@ import { toast } from 'sonner';
 import {
     ArrowLeft, Save, Loader2, AlertTriangle, Trash2, Building2, Phone, Mail, User,
     Server, FileSignature, Network, Plus, X, Move, Circle, Square, Router, Monitor,
-    Wifi, Database, Shield, Cloud, Printer, MousePointer, Laptop, HardDrive, Eye, EyeOff, Copy
+    Wifi, Database, Shield, Cloud, Printer, MousePointer, Laptop, HardDrive, Eye, EyeOff, Copy, Settings
 } from 'lucide-react';
 
 // Network Topology Node Types
@@ -38,7 +38,7 @@ const NODE_TYPES = [
 export function CompanyForm() {
     const navigate = useNavigate();
     const { id } = useParams();
-    const { isAdmin } = useAuth();
+    const { isAdmin, isSuperAdmin } = useAuth();
     const isEdit = !!id;
 
     const [loading, setLoading] = useState(isEdit);
@@ -91,7 +91,9 @@ export function CompanyForm() {
         phone: '',
         email: '',
         taxNumber: '',
-        contactPerson: ''
+        contactPerson: '',
+        logoUrl: '',
+        activeModules: ['tickets', 'assets', 'proposals', 'crm', 'inventory', 'surveys', 'service-forms', 'menu', 'bar-stock', 'it-consulting', 'management', 'guestrelation']
     });
 
     useEffect(() => {
@@ -113,13 +115,25 @@ export function CompanyForm() {
             setServiceForms(formsRes.data);
             setInventory(inventoryRes.data);
 
+            // Parse activeModules safely
+            let parsedModules = ['tickets', 'assets', 'proposals', 'crm', 'inventory', 'surveys', 'service-forms', 'menu', 'bar-stock', 'it-consulting', 'management', 'guestrelation'];
+            if (data.activeModules) {
+                try {
+                    parsedModules = typeof data.activeModules === 'string' ? JSON.parse(data.activeModules) : data.activeModules;
+                } catch (e) {
+                    console.error("Failed to parse activeModules", e);
+                }
+            }
+
             setFormData({
                 name: data.name,
                 address: data.address || '',
                 phone: data.phone || '',
                 email: data.email || '',
                 taxNumber: data.taxNumber || '',
-                contactPerson: data.contactPerson || ''
+                contactPerson: data.contactPerson || '',
+                logoUrl: data.logoUrl || '',
+                activeModules: parsedModules
             });
 
             // Load topology from localStorage
@@ -143,11 +157,16 @@ export function CompanyForm() {
         setSaving(true);
 
         try {
+            const submitData = {
+                ...formData,
+                activeModules: JSON.stringify(formData.activeModules)
+            };
+
             if (isEdit) {
-                await companiesAPI.update(id, formData);
+                await companiesAPI.update(id, submitData);
                 toast.success('Şirket güncellendi');
             } else {
-                await companiesAPI.create(formData);
+                await companiesAPI.create(submitData);
                 toast.success('Şirket oluşturuldu');
             }
             navigate('/companies');
@@ -400,7 +419,7 @@ export function CompanyForm() {
 
             {isEdit ? (
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                    <TabsList className="grid w-full grid-cols-5 mb-6">
+                    <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-6 mb-6 h-auto">
                         <TabsTrigger value="info" className="flex items-center gap-2">
                             <Building2 className="w-4 h-4" />
                             <span className="hidden sm:inline">Bilgiler</span>
@@ -420,6 +439,10 @@ export function CompanyForm() {
                         <TabsTrigger value="forms" className="flex items-center gap-2">
                             <FileSignature className="w-4 h-4" />
                             <span className="hidden sm:inline">Formlar</span> ({serviceForms.length})
+                        </TabsTrigger>
+                        <TabsTrigger value="settings" className="flex items-center gap-2">
+                            <Settings className="w-4 h-4" />
+                            <span className="hidden sm:inline">Ayarlar</span>
                         </TabsTrigger>
                     </TabsList>
 
@@ -504,13 +527,7 @@ export function CompanyForm() {
                                         />
                                     </div>
 
-                                    {company && (
-                                        <div className="text-sm text-slate-500">
-                                            Oluşturma: {formatDate(company.createdAt)}
-                                        </div>
-                                    )}
-
-                                    <div className="flex gap-3 pt-4">
+                                    <div className="flex gap-3 pt-4 border-t mt-6">
                                         <Button
                                             type="submit"
                                             className="bg-orwion-green hover:bg-orwion-green-hover"
@@ -533,6 +550,86 @@ export function CompanyForm() {
                                         </Button>
                                     </div>
                                 </form>
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+
+                    {/* Ayarlar (Settings) Tab */}
+                    <TabsContent value="settings">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="font-heading text-xl">Şirket Ayarları</CardTitle>
+                                <CardDescription>Görünüm ve Modül Yönetimi</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="space-y-6">
+                                    <div className="space-y-4">
+                                        <h3 className="text-lg font-heading font-medium text-slate-800">Görünüm Onayları</h3>
+                                        <div className="space-y-2 max-w-md">
+                                            <Label htmlFor="logoUrl">Şirket Logosu (URL)</Label>
+                                            <Input
+                                                id="logoUrl"
+                                                value={formData.logoUrl}
+                                                onChange={(e) => {
+                                                    setFormData({ ...formData, logoUrl: e.target.value });
+                                                    companiesAPI.update(id, { logoUrl: e.target.value });
+                                                }}
+                                                placeholder="https://...logo.png"
+                                                className="bg-slate-50"
+                                            />
+                                            {formData.logoUrl && (
+                                                <div className="mt-4 p-4 border border-dashed rounded bg-slate-50 flex items-center justify-center">
+                                                    <img src={formData.logoUrl} alt="Logo Preview" className="max-h-24 object-contain" />
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {isSuperAdmin && (
+                                        <div className="pt-6 border-t border-slate-100">
+                                            <h3 className="text-lg font-heading font-medium text-slate-800 mb-4">Modül İzinleri (Super Admin Yetkili)</h3>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                                                {[
+                                                    { id: 'tickets', label: 'Servis Talepleri' },
+                                                    { id: 'assets', label: 'Varlık Yönetimi' },
+                                                    { id: 'proposals', label: 'Teklifler' },
+                                                    { id: 'crm', label: 'CRM' },
+                                                    { id: 'inventory', label: 'Envanter' },
+                                                    { id: 'surveys', label: 'Anketler' },
+                                                    { id: 'service-forms', label: 'Servis Formları' },
+                                                    { id: 'menu', label: 'Menü' },
+                                                    { id: 'bar-stock', label: 'Bar Stok' },
+                                                    { id: 'guestrelation', label: 'Guestrelation' },
+                                                    { id: 'management', label: 'Yönetim' },
+                                                    { id: 'it-consulting', label: 'IT Danışmanlık' }
+                                                ].map(module => (
+                                                    <label key={module.id} className="flex items-center gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100 transition-colors">
+                                                        <input
+                                                            type="checkbox"
+                                                            className="w-4 h-4 text-orwion-green rounded border-slate-300 focus:ring-orwion-green"
+                                                            checked={formData.activeModules.includes(module.id)}
+                                                            onChange={async (e) => {
+                                                                const isChecked = e.target.checked;
+                                                                const newModules = isChecked
+                                                                    ? [...formData.activeModules, module.id]
+                                                                    : formData.activeModules.filter(id => id !== module.id);
+
+                                                                setFormData(prev => ({ ...prev, activeModules: newModules }));
+                                                                try {
+                                                                    await companiesAPI.update(id, { activeModules: JSON.stringify(newModules) });
+                                                                    toast.success('Modül yetkileri anında güncellendi.');
+                                                                } catch (err) {
+                                                                    toast.error('Güncelleme sırasında bir hata meydana geldi.');
+                                                                }
+                                                            }}
+                                                        />
+                                                        <span className="text-sm font-medium text-slate-700">{module.label}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
                             </CardContent>
                         </Card>
                     </TabsContent>
@@ -1080,7 +1177,8 @@ export function CompanyForm() {
                         </form>
                     </CardContent>
                 </Card>
-            )}
+            )
+            }
 
             {/* Add Node Dialog */}
             <Dialog open={nodeDialogOpen} onOpenChange={setNodeDialogOpen}>
@@ -1286,7 +1384,7 @@ export function CompanyForm() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </div>
+        </div >
     );
 }
 

@@ -84,9 +84,9 @@ describe('Guest Portal (e2e)', () => {
         expect(response.status).toBe(201);
 
         expect(response.body).toHaveProperty('id');
-        expect(response.body.original_message).toBe('Need extra towels');
+        expect(response.body.originalMessage).toBe('Need extra towels');
         expect(response.body.source).toBe('guest_portal');
-        expect(response.body.room_number).toBe('999');
+        expect(response.body.roomNumber).toBe('999');
     });
 
     it('/crm/requests (GET) - Guest should see only their own requests', async () => {
@@ -102,7 +102,7 @@ describe('Guest Portal (e2e)', () => {
         expect(Array.isArray(response.body)).toBe(true);
         expect(response.body.length).toBeGreaterThan(0);
         response.body.forEach(req => {
-            expect(req.room_number).toBe('999');
+            expect(req.roomNumber).toBe('999');
         });
     });
     it('/crm/requests (GET) - Technician should be able to access requests', async () => {

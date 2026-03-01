@@ -11,19 +11,23 @@ export class UserService {
     async findOne(email: string): Promise<User | null> {
         return this.prisma.user.findUnique({
             where: { email },
+            include: { company: true },
         });
     }
 
     async findById(id: string): Promise<User | null> {
         return this.prisma.user.findUnique({
             where: { id },
+            include: { company: true },
         });
     }
 
     async create(data: any, user?: any): Promise<User> {
         const hashedPassword = await bcrypt.hash(data.password, 10);
         const { company_id, ...userData } = data;
-        const targetCompanyId = (user && user.role !== 'admin') ? user.companyId : (company_id || userData.companyId);
+        const targetCompanyId = (user && user.role === 'super_admin')
+            ? (company_id || userData.companyId || user.companyId)
+            : (user ? user.companyId : (company_id || userData.companyId));
 
         return this.prisma.user.create({
             data: {

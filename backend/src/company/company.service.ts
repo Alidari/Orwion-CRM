@@ -11,7 +11,11 @@ export class CompanyService {
     }
 
     async findAll(): Promise<Company[]> {
-        return this.prisma.company.findMany();
+        return this.prisma.company.findMany({
+            where: {
+                type: { not: 'system' }
+            }
+        });
     }
 
     async findOne(id: string): Promise<Company | null> {

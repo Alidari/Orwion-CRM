@@ -24,6 +24,7 @@ import { UploadModule } from './upload/upload.module';
 import { CrmModule } from './crm/crm.module';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { SurveysModule } from './surveys/surveys.module';
+import { SetupModule } from './setup/setup.module';
 import * as path from 'path';
 
 import { APP_INTERCEPTOR } from '@nestjs/core';
@@ -54,11 +55,12 @@ import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
     MenuModule,
     UploadModule,
     CrmModule,
+    SurveysModule,
+    SetupModule,
     ServeStaticModule.forRoot({
       rootPath: path.join(process.cwd(), 'uploads'),
       serveRoot: '/api/files',
     }),
-    SurveysModule,
   ],
   controllers: [AppController],
   providers: [

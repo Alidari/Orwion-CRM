@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { authAPI } from '../lib/api';
+import { authAPI, setupAPI } from '../lib/api';
 
 const AuthContext = createContext(null);
 
@@ -7,10 +7,17 @@ export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
     const [activeCompanyId, setActiveCompanyId] = useState(localStorage.getItem('activeCompanyId') || null);
     const [loading, setLoading] = useState(true);
+    const [isInitialized, setIsInitialized] = useState(true);
 
     useEffect(() => {
         const token = localStorage.getItem('token');
         const storedUser = localStorage.getItem('user');
+
+        setupAPI.getStatus().then((res) => {
+            setIsInitialized(res.data.isInitialized);
+        }).catch(err => {
+            console.error('Setup status error', err);
+        });
 
         if (token && storedUser) {
             const parsedUser = JSON.parse(storedUser);
@@ -117,6 +124,9 @@ export function AuthProvider({ children }) {
             isCustomer,
             isGuest,
             isAuthenticated: !!user,
+            isInitialized,
+            setIsInitialized,
+            activeModules: user?.activeModules || [],
         }}>
             {children}
         </AuthContext.Provider>

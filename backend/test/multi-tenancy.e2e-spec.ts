@@ -92,7 +92,7 @@ describe('Multi-Tenancy Isolation (e2e)', () => {
                 console.error('POST /api/crm/requests failed:', JSON.stringify(res.body, null, 2));
             }
             expect(res.status).toBe(201);
-            expect(res.body.company_id).toBe(companyA.id); // DataMapper converts to company_id
+            expect(res.body.companyId).toBe(companyA.id);
 
             const listRes = await request(app.getHttpServer())
                 .get('/api/crm/requests')
@@ -108,7 +108,7 @@ describe('Multi-Tenancy Isolation (e2e)', () => {
 
             expect(listRes.status).toBe(200);
             // Should not find any requests from companyA
-            const foundA = listRes.body.find(req => req.company_id === companyA.id);
+            const foundA = listRes.body.find(req => req.companyId === companyA.id);
             expect(foundA).toBeUndefined();
         });
 

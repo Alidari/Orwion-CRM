@@ -37,6 +37,7 @@ describe('TicketModule (e2e)', () => {
                 password: 'password123',
                 name: 'Ticket Admin',
                 role: 'admin',
+                companyId: companyId,
             });
         adminToken = adminReg.body.access_token;
 

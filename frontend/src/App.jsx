@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { Toaster } from './components/ui/sonner';
 import Layout from './components/Layout';
 import Login from './pages/Login';
-import Register from './pages/Register';
+import SetupWizard from './pages/SetupWizard';
 import Dashboard from './pages/Dashboard';
 import Tickets from './pages/Tickets';
 import TicketForm from './pages/TicketForm';
@@ -25,6 +25,7 @@ import GuestReservations from './pages/GuestReservations';
 import CRMSurveys from './pages/CRMSurveys';
 import GuestReviews from './pages/GuestReviews';
 import GuestPortalSurvey from './pages/GuestPortalSurvey';
+import Settings from './pages/Settings';
 import './App.css';
 import PwaInstallPrompt from './components/PwaInstallPrompt';
 
@@ -92,11 +93,23 @@ function PublicRoute({ children }) {
 }
 
 function AppRoutes() {
+    const { isInitialized } = useAuth();
+
+    if (isInitialized === false) {
+        return (
+            <Routes>
+                <Route path="/setup" element={<SetupWizard />} />
+                <Route path="*" element={<Navigate to="/setup" replace />} />
+            </Routes>
+        );
+    }
+
     return (
         <Routes>
+            <Route path="/setup" element={<Navigate to="/login" replace />} />
+
             {/* Public Routes */}
             <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
-            <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
             <Route path="/guest/login" element={<PublicRoute><GuestLogin /></PublicRoute>} />
 
             {/* Guest Portal Routes */}
@@ -145,9 +158,8 @@ function AppRoutes() {
             <Route path="/crm/surveys" element={<ProtectedRoute><CRMSurveys /></ProtectedRoute>} />
             <Route path="/guest/reviews" element={<ProtectedRoute><GuestReviews /></ProtectedRoute>} />
 
-            {/* Yönetim Routes */}
-            <Route path="/management/settings" element={<ProtectedRoute><div className="p-8 text-center text-slate-500">Ayarlar yakında...</div></ProtectedRoute>} />
-            <Route path="/management/reports" element={<ProtectedRoute><div className="p-8 text-center text-slate-500">Raporlar yakında...</div></ProtectedRoute>} />
+            {/* Ayarlar */}
+            <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
 
             {/* Redirects */}
             <Route path="/" element={<Navigate to="/dashboard" replace />} />

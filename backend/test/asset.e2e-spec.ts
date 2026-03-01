@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as _request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/prisma/prisma.service';
 
 const request = (_request as any).default || _request;
 
@@ -31,6 +32,19 @@ describe('AssetController (e2e)', () => {
         app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
         await app.init();
 
+        const prisma = app.get(PrismaService);
+        const comp = await prisma.company.create({
+            data: {
+                name: 'Asset Test Company',
+                address: 'Test Address',
+                phone: '1234567890',
+                email: 'asset@test.com',
+                taxNumber: '1111111111',
+                contactPerson: 'Asset Contact'
+            }
+        });
+        companyId = comp.id;
+
         // 1. Login to get token
         const loginRes = await request(app.getHttpServer())
             .post('/api/auth/register')
@@ -39,25 +53,11 @@ describe('AssetController (e2e)', () => {
                 password: 'password123',
                 name: 'Admin User',
                 role: 'admin',
+                companyId: companyId,
             });
 
         // Register endpoint returns { access_token, user }
         authToken = loginRes.body.access_token;
-
-        // 2. Create a company locally for testing assets
-        const companyRes = await request(app.getHttpServer())
-            .post('/api/companies')
-            .set('Authorization', `Bearer ${authToken}`)
-            .send({
-                name: 'Asset Test Company',
-                address: 'Test Address',
-                phone: '1234567890',
-                email: 'asset@test.com',
-                taxNumber: '1111111111',
-                contactPerson: 'Asset Contact'
-            });
-
-        companyId = companyRes.body.id;
     });
 
     afterAll(async () => {

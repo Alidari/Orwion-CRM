@@ -15,7 +15,7 @@ import { toast } from 'sonner';
 import { Plus, Search, Users as UsersIcon, Trash2, Loader2, ShieldCheck, Wrench, User } from 'lucide-react';
 
 export function Users() {
-    const { isAdmin, user: currentUser } = useAuth();
+    const { isAdmin, isSuperAdmin, user: currentUser } = useAuth();
     const [users, setUsers] = useState([]);
     const [companies, setCompanies] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -311,7 +311,7 @@ export function Users() {
                                 </SelectContent>
                             </Select>
                         </div>
-                        {formData.role === 'customer' && (
+                        {(formData.role === 'customer' || isSuperAdmin) && (
                             <div className="space-y-2">
                                 <Label htmlFor="company">Şirket</Label>
                                 <Select value={formData.companyId} onValueChange={(v) => setFormData({ ...formData, companyId: v })}>
@@ -319,7 +319,7 @@ export function Users() {
                                         <SelectValue placeholder="Şirket seçin" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {companies.map(company => (
+                                        {companies.filter(c => c.type !== 'system').map(company => (
                                             <SelectItem key={company.id} value={company.id}>
                                                 {company.name}
                                             </SelectItem>

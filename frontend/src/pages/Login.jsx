@@ -131,14 +131,7 @@ export function Login() {
                                 Giriş Yap
                             </Button>
 
-                            <p className="text-center text-sm text-slate-500 pt-2 pb-4 border-b border-slate-100">
-                                Hesabınız yok mu?{' '}
-                                <Link to="/register" className="text-orwion-green hover:underline font-medium">
-                                    Kayıt Olun
-                                </Link>
-                            </p>
-
-                            <div className="text-center pt-2 space-y-2">
+                            <div className="text-center pt-2 border-t border-slate-100 mt-6 space-y-2">
                                 <p className="text-sm text-slate-500">Otel misafiri misiniz?</p>
                                 <Button
                                     type="button"

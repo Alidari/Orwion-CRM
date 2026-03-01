@@ -8,13 +8,15 @@
 
 ---
 
-### Son Durum Özeti (2026-02-11: Faz 8, 9, 13 ve 14 başarıyla tamamlandı. Sistemin temel taşınma süreci bitti, veri uyumluluğu sağlandı, Multi-Tenancy (Otel izolasyonu) tüm sisteme yayıldı ve Misafir Portalı (Guest Portal) canlıya alındı.
+### Son Durum Özeti (Faz 16 dahil başarıyla tamamlandı. Sistemin temel taşınma süreci bitti, güvenlik kısıtlamaları ve ilk kurulum sihirbazı eklendi, Multi-Tenancy (Otel izolasyonu) tüm sisteme yayıldı, Misafir Portalı ve Anketler canlıya alındı.
 
 1.  **Backend (Tamamlananlar):**
+    *   **Anketler (Faz 15):** `Survey`, `SurveyResponse` modelleri, admin API ve misafir yanıtlama entegrasyonu tamamlandı. E2E testleri eklendi.
     *   **Misafir Portalı (Faz 14):** Oda No + Soyisim ile giriş, JWT (guest rolü), veri izolasyonu (sadece kendi taleplerini görme) ve E2E testleri tamamlandı.
     *   **Veri Seeding (Faz 8):** MongoDB erişim kısıtları nedeniyle demo veri stratejisine geçildi. Tüm CRM modülleri için gerçekçi Türkçe veriler (`seed-demo-data.ts`) PostgreSQL'e aktarıldı.
     *   **Data Mapper:** CamelCase → SnakeCase uyumluluğu için merkezi bir eşleme katmanı (`DataMapper.mapToFrontend`) eklendi.
 2.  **Frontend (Üst Üste Binenler):**
+    *   **Anketler (Faz 15):** Admin panel (`CRMSurveys`) ve Misafir sayfası (`GuestPortalSurvey`) geliştirildi.
     *   **Misafir Arayüzü (Faz 14):** Login, Dashboard, Yeni Talep ve Talep Listesi sayfaları eklendi ve `GuestRoute` ile korumaya alındı.
     *   **CamelCase Refactor (Faz 9):** `CRMDepartment`, `ServiceForms`, `Notifications`, `ProposalForm`, `Users` sayfaları backend'in yeni standartlarına (camelCase) refactor edildi.
     *   **Notifications Popover:** Bildirim sistemi daha interaktif hale getirildi (Header Popover eklendi).
@@ -692,32 +694,57 @@ src/{module}/
 > **Tahmini Süre:** ~2 gün
 
 ### 15A — Veritabanı Şeması
-- [ ] **15A.1** — `Survey`, `SurveyQuestion`, `SurveyOption`, `SurveyResponse` modellerinin eklenmesi.
-- [ ] **15A.2** — `companyId` ile izolasyon sağlanması.
+- [x] **15A.1** — `Survey`, `SurveyQuestion`, `SurveyOption`, `SurveyResponse` modellerinin eklenmesi.
+- [x] **15A.2** — `companyId` ile izolasyon sağlanması.
 
 ### 15B — Backend Geliştirme
-- [ ] **15B.1** — Anket oluşturma ve yönetme (Admin).
-- [ ] **15B.2** — Misafirlerin anket doldurabilmesi için public/guest API.
-- [ ] **15B.3** — Sonuçların analitik olarak raporlanması.
+- [x] **15B.1** — Anket oluşturma ve yönetme (Admin).
+- [x] **15B.2** — Misafirlerin anket doldurabilmesi için public/guest API.
+- [x] **15B.3** — Sonuçların analitik olarak raporlanması.
+- [x] **15B.4** — E2E Testlerin yazılması (`surveys.e2e-spec.ts`).
 
 ---
 
-## Faz 16 — Ayarlar Modülü
+## Faz 16 — Güvenlik (Auth) & İlk Kurulum (Setup Wizard)
+
+> **Amaç:** Sistem güvenliği gereği açık olan dışarıdan kullanıcı kayıt (`register`) işleminin kapatılması ve, sistemin 0'dan kurulduğu senaryolarda devreye girecek olan İlk Kurulum Sihirbazı'nın (Setup Wizard) geliştirilmesi. Adminlerin sadece kendi şirketlerine kullanıcı ekleyebilmesinin zorunlu kılınması.
+> **Tahmini Süre:** ~1 gün
+
+### 16A — Backend (Auth & Setup API)
+- [x] **16A.1** — `POST /api/auth/register` rotasının kapatılması veya sadece kurulum esnası/Super Admin tarafından kullanılabilir hale getirilmesi.
+- [x] **16A.2** — `GET /api/setup/status` endpointi: Veritabanında (Super Admin/Admin) rolünde hiç kullanıcı var mı kontrolü.
+- [x] **16A.3** — `POST /api/setup/init` endpointi: İlk şirket, yönetici kullanıcı ve temel departman/bar ayarlarının sisteme seedlenmesi.
+- [x] **16A.4** — `POST /api/users/create` kısıtlamaları: Admin sadece kendi `companyId`sine kullanıcı ekleyebilir, Super Admin ise şirket seçebilir.
+
+### 16B — Frontend (Setup Wizard & Yönlendirmeler)
+- [x] **16B.1** — Auth kontrollerine `SetupGuard` eklenmesi: Eğer uygulama `/api/setup/status` sonucunda "kullanıcı yok" yanıtı alırsa diğer tüm bileşenleri engelleyip zorunlu olarak `/setup` sayfasına (`SetupWizard.jsx`) yönlendirmesi.
+- [x] **16B.2** — `SetupWizard.jsx` Sayfasının Geliştirilmesi:
+    - Adım 1: "Orwion CRM'e Hoş Geldiniz!" Karşılama ekranı.
+    - Adım 2: İlk Şirket (Otel/Tesis) bilgilerinin alınması (İsim, Telefon vb.).
+    - Adım 3: Süper Yönetici (Sistem Yöneticisi) Hesap bilgilerinin (Email, Şifre) belirlenmesi.
+    - Adım 4: Kurulum tamamlama animasyonu ve `/login`'e yönlendirme.
+- [x] **16B.3** — `Register.jsx` Sayfasının kaldırılması veya devre dışı bırakılması.
+- [x] **16B.4** — Kullanıcı oluşturma formu (`Users.jsx`) güncellenecek. Adminler için şirket seçimi devre dışı/otomatik atanacak, Super Adminler için şirket listesi açılacak.
+
+---
+
+## Faz 17 — Ayarlar Modülü
 
 > **Amaç:** Sistem ve şirket bazlı konfigürasyonların yönetilmesi.
 > **Tahmini Süre:** ~1 gün
 
-### 16A — Şirket Ayarları
-- [ ] **16A.1** — Logo, renk paleti ve otel iletişim bilgileri yönetimi.
-- [ ] **16A.2** — Çalışma saatleri ve departman tanımlamaları.
+### 17A — Şirket Ayarları
+- [ ] **17A.1** — Logo, renk paleti ve otel iletişim bilgileri yönetimi.
+- [ ] **17A.2** — Çalışma saatleri ve departman tanımlamaları.
+- [ ] **17A.3** — Şirket/Otel bazında Modül (Örn: Biletler, Envanter, CRM vs.) Aktif/Pasif etme yeteneği (Sadece Super Admin kontrolünde).
 
-### 16B — Entegrasyon Ayarları
-- [ ] **16B.1** — WhatsApp şablonları ve API anahtarları yönetimi (Admin).
-- [ ] **16B.2** — Bildirim tercihleri.
+### 17B — Entegrasyon Ayarları
+- [ ] **17B.1** — WhatsApp şablonları ve API anahtarları yönetimi (Admin).
+- [ ] **17B.2** — Bildirim tercihleri.
 
 ---
 
-## Faz 17 — Raporlar Modülü
+## Faz 18 — Raporlar Modülü
 
 > **Amaç:** Verilerin anlamlı çıktılara dönüştürülmesi ve dışa aktarılması.
 > **Tahmini Süre:** ~2 gün
@@ -1038,9 +1065,10 @@ VITE_API_URL=http://localhost:3001/api
 | 13B | Restoran/Menü Veri Fix | 🔧 Devam Ediyor | 2026-02-17 |
 | 14 | Misafir Portalı | ⬜ Bekliyor | — |
 | 15 | Anketler Modülü | ✅ Tamamlandı | 2026-02-17 |
-| 16 | Ayarlar Modülü | ⬜ Bekliyor | — |
-| 17 | Raporlar Modülü | ⬜ Bekliyor | — |
+| 16 | Kurulum Sihirbazı | ✅ Tamamlandı | 2026-03-02 |
+| 17 | Ayarlar Modülü | ✅ Kısmen Tamamlandı (Devam Edecek) | 2026-03-02 |
 | 18 | Görsel & Tema | ⬜ Bekliyor | — |
+| 19 | Audit Log | ⬜ Bekliyor | — |
 
 ---
 

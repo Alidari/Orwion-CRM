@@ -22,7 +22,11 @@ describe('CrmModule (e2e)', () => {
 
         prisma = app.get<PrismaService>(PrismaService);
 
-        // 1. Setup Admin
+        // 1. Create Company
+        const comp = await prisma.company.create({ data: { name: 'CRM Test Hotel' } });
+        companyId = comp.id;
+
+        // 2. Setup Admin
         const reg = await request(app.getHttpServer())
             .post('/api/auth/register')
             .send({
@@ -30,11 +34,9 @@ describe('CrmModule (e2e)', () => {
                 password: 'password123',
                 name: 'CRM Admin',
                 role: 'admin',
+                companyId: companyId
             });
         accessToken = reg.body.access_token;
-
-        const comp = await prisma.company.create({ data: { name: 'CRM Test Hotel' } });
-        companyId = comp.id;
     });
 
     afterAll(async () => {
@@ -55,7 +57,7 @@ describe('CrmModule (e2e)', () => {
             })
             .expect(201)
             .then((res) => {
-                expect(res.body.message).toBe('I need extra towels');
+                expect(res.body.originalMessage).toBe('I need extra towels');
                 // Check if translation exists (Gemini API might be active or mocked in service)
                 if (res.body.translatedMessage) {
                     expect(typeof res.body.translatedMessage).toBe('string');

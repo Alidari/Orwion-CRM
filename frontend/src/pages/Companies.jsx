@@ -31,8 +31,9 @@ export function Companies() {
     };
 
     const filteredCompanies = companies.filter(company =>
-        company.name.toLowerCase().includes(search.toLowerCase()) ||
-        company.email?.toLowerCase().includes(search.toLowerCase())
+        company.type !== 'system' &&
+        (company.name.toLowerCase().includes(search.toLowerCase()) ||
+            company.email?.toLowerCase().includes(search.toLowerCase()))
     );
 
     if (loading) {
