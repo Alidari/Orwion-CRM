@@ -42,11 +42,18 @@ export class MenuService {
     }
 
     async createItem(dto: CreateMenuItemDto, user: any) {
+        const companyId = user.effectiveCompanyId || user.companyId;
+
         return this.prisma.menuItem.create({
             data: {
-                ...dto,
-                companyId: user.effectiveCompanyId || user.companyId
-            },
+                name: dto.name,
+                restaurantId: dto.restaurantId || 'pruva',
+                description: dto.description,
+                price: dto.price,
+                category: dto.category,
+                imageUrl: dto.imageUrl,
+                company: { connect: { id: companyId } }
+            } as any, // Cast to any because of complex XOR type issues in this specific version of Prisma/TS
         });
     }
 

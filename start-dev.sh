@@ -60,7 +60,6 @@ fi
 if [ "$GUI_SUCCESS" = true ]; then
     launch_terminal "Backend API" "cd backend && yarn start:dev" "34" || GUI_SUCCESS=false
     launch_terminal "Frontend (Vite)" "cd frontend && yarn start --host" "32" || GUI_SUCCESS=false
-    launch_terminal "Frontend (Legacy)" "cd frontend && npm start -- --host" "33" || GUI_SUCCESS=false
 fi
 
 if [ "$GUI_SUCCESS" = false ]; then
@@ -69,7 +68,6 @@ if [ "$GUI_SUCCESS" = false ]; then
 
     run_managed "BACKEND" "cd backend && yarn start:dev" "34"
     run_managed "FRONTEND_VITE" "cd frontend && yarn start --host" "32"
-    run_managed "FRONTEND_LEGACY" "cd frontend && npm start -- --host" "33"
     
     echo -e "\033[1;35mAll services are running. Press CTRL+C to stop them all.\033[0m"
     wait
