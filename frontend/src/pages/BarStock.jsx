@@ -28,6 +28,7 @@ import {
     Banknote
 } from 'lucide-react';
 import api from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 
 const BAR_CONFIG = {
     'lobby': { name: 'Lobby Bar', icon: Coffee, color: 'bg-amber-500' },
@@ -64,6 +65,7 @@ const DEFAULT_PRODUCTS = [
 ];
 
 export function BarStock() {
+    const { activeCompanyId } = useAuth();
     const { barId } = useParams();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -76,7 +78,7 @@ export function BarStock() {
 
     useEffect(() => {
         fetchStockData();
-    }, [barId, selectedDate]);
+    }, [barId, selectedDate, activeCompanyId]);
 
     const fetchStockData = async () => {
         try {

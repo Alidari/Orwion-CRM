@@ -131,16 +131,24 @@ export function Login() {
                                 Giriş Yap
                             </Button>
 
-                            <p className="text-center text-sm text-slate-500 pt-2">
+                            <p className="text-center text-sm text-slate-500 pt-2 pb-4 border-b border-slate-100">
                                 Hesabınız yok mu?{' '}
-                                <Link
-                                    to="/register"
-                                    className="text-orwion-green hover:underline font-medium"
-                                    data-testid="register-link"
-                                >
+                                <Link to="/register" className="text-orwion-green hover:underline font-medium">
                                     Kayıt Olun
                                 </Link>
                             </p>
+
+                            <div className="text-center pt-2 space-y-2">
+                                <p className="text-sm text-slate-500">Otel misafiri misiniz?</p>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="w-full border-orwion-green text-orwion-green hover:bg-orwion-green hover:text-white"
+                                    onClick={() => navigate('/guest/login')}
+                                >
+                                    Misafir Girişi
+                                </Button>
+                            </div>
                         </form>
                     </CardContent>
                 </Card>

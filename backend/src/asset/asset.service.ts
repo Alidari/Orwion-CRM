@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Asset, Prisma } from '@prisma/client';
 import { DataMapper } from '../common/utils/data-mapper';
+import { TenantHelper } from '../common/utils/tenant-helper';
 
 @Injectable()
 export class AssetService {
@@ -23,9 +24,9 @@ export class AssetService {
         const { category, status } = query;
         const where: Prisma.AssetWhereInput = {};
 
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        } else if (query.companyId || query.company_id) {
+        TenantHelper.applyCompanyFilter(where, user);
+
+        if (user.role === 'admin' && (query.companyId || query.company_id)) {
             where.companyId = query.companyId || query.company_id;
         }
 
@@ -42,9 +43,12 @@ export class AssetService {
         });
     }
 
-    async findOne(id: string): Promise<Asset | null> {
-        return this.prisma.asset.findUnique({
-            where: { id },
+    async findOne(id: string, user: any): Promise<Asset | null> {
+        const where: Prisma.AssetWhereInput = { id };
+        TenantHelper.applyCompanyFilter(where, user);
+
+        return this.prisma.asset.findFirst({
+            where,
             include: { company: true },
         });
     }
@@ -52,8 +56,8 @@ export class AssetService {
     async update(id: string, data: any, user: any): Promise<Asset> {
         const cleanData = DataMapper.mapAndClean(data, this.mapper);
         const where: any = { id };
+        TenantHelper.applyCompanyFilter(where, user);
         if (user.role !== 'admin') {
-            where.companyId = user.companyId;
             delete cleanData.companyId;
         }
 
@@ -68,9 +72,7 @@ export class AssetService {
 
     async remove(id: string, user: any): Promise<Asset> {
         const where: any = { id };
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
         const check = await this.prisma.asset.findFirst({ where });
         if (!check) throw new Error('Asset not found');
 

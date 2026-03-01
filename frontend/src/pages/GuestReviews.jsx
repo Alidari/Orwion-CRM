@@ -24,6 +24,7 @@ import {
     Loader2
 } from 'lucide-react';
 import api from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 
 const PLATFORMS = [
     { id: 'google', name: 'Google', color: 'bg-blue-500', icon: '🔍' },
@@ -33,6 +34,7 @@ const PLATFORMS = [
 ];
 
 export function GuestReviews() {
+    const { activeCompanyId } = useAuth();
     const [reviews, setReviews] = useState([]);
     const [loading, setLoading] = useState(true);
     const [fetchingGoogle, setFetchingGoogle] = useState(false);
@@ -57,7 +59,7 @@ export function GuestReviews() {
 
     useEffect(() => {
         fetchReviews();
-    }, [selectedPlatform]);
+    }, [selectedPlatform, activeCompanyId]);
 
     const fetchGoogleReviews = async () => {
         try {
@@ -132,9 +134,9 @@ export function GuestReviews() {
                     <p className="text-slate-500 mt-1">Platform yorumları takibi ve yönetimi</p>
                 </div>
                 <div className="flex gap-2">
-                    <Button 
-                        variant="outline" 
-                        onClick={fetchGoogleReviews} 
+                    <Button
+                        variant="outline"
+                        onClick={fetchGoogleReviews}
                         disabled={fetchingGoogle}
                         data-testid="fetch-google-btn"
                     >

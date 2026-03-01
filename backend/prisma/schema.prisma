@@ -53,17 +53,18 @@ model Company {
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   assets         Asset[]
-  inventoryItems InventoryItem[]
-  proposals      Proposal[]
-  serviceForms   ServiceForm[]
-  tickets        Ticket[]
-  users          User[]
-  guestRequests  GuestRequest[]
+  bars           Bar[]
   guests         Guest[]
+  guestRequests  GuestRequest[]
+  inventoryItems InventoryItem[]
+  menuItems      MenuItem[]
+  proposals      Proposal[]
   reservations   Reservation[]
   reviews        Review[]
-  bars           Bar[]
-  menuItems      MenuItem[]
+  serviceForms   ServiceForm[]
+  surveys        Survey[]
+  tickets        Ticket[]
+  users          User[]
 }
 
 model Asset {
@@ -156,13 +157,13 @@ model GuestRequest {
   status            String    @default("pending")
   source            String    @default("manual")
   assignedToId      String?
-  companyId         String
   resolutionNotes   String?
   notes             String?
   whatsappSent      Boolean   @default(false)
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
   resolvedAt        DateTime?
+  companyId         String
   assignedTo        User?     @relation(fields: [assignedToId], references: [id])
   company           Company   @relation(fields: [companyId], references: [id])
 
@@ -200,11 +201,11 @@ model Bar {
   id        String     @id @default(uuid())
   name      String
   location  String?
-  companyId String
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
-  stocks    BarStock[]
+  companyId String
   company   Company    @relation(fields: [companyId], references: [id])
+  stocks    BarStock[]
 
   @@index([companyId])
 }
@@ -236,9 +237,9 @@ model Reservation {
   notes        String?
   status       String   @default("pending")
   whatsappSent Boolean  @default(false)
-  companyId    String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  companyId    String
   company      Company  @relation(fields: [companyId], references: [id])
 
   @@index([date])
@@ -258,9 +259,9 @@ model Review {
   profilePhoto String?
   response     String?
   url          String?
-  companyId    String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  companyId    String
   company      Company  @relation(fields: [companyId], references: [id])
 
   @@index([platform])
@@ -275,9 +276,9 @@ model MenuItem {
   price        Float    @default(0)
   category     String   @default("main")
   imageUrl     String?
-  companyId    String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  companyId    String
   company      Company  @relation(fields: [companyId], references: [id])
 
   @@index([restaurantId])
@@ -285,19 +286,72 @@ model MenuItem {
 }
 
 model Guest {
-  id           String   @id @default(uuid())
-  name         String
-  roomNumber   String
-  phone        String?
-  email        String?
-  checkInDate  DateTime
-  checkOutDate DateTime?
-  notes        String?
-  welcomeSent  Boolean  @default(false)
-  companyId    String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  company      Company  @relation(fields: [companyId], references: [id])
+  id              String           @id @default(uuid())
+  name            String
+  roomNumber      String
+  phone           String?
+  email           String?
+  checkInDate     DateTime
+  checkOutDate    DateTime?
+  notes           String?
+  welcomeSent     Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  companyId       String
+  company         Company          @relation(fields: [companyId], references: [id])
+  surveyResponses SurveyResponse[]
 
   @@index([companyId])
+}
+
+model Survey {
+  id          String           @id @default(uuid())
+  title       String
+  description String?
+  isActive    Boolean          @default(true)
+  companyId   String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  company     Company          @relation(fields: [companyId], references: [id])
+  questions   SurveyQuestion[]
+  responses   SurveyResponse[]
+
+  @@index([companyId])
+}
+
+model SurveyQuestion {
+  id        String           @id @default(uuid())
+  surveyId  String
+  text      String
+  type      String           @default("rating")
+  order     Int              @default(0)
+  options   SurveyOption[]
+  survey    Survey           @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  responses SurveyResponse[]
+
+  @@index([surveyId])
+}
+
+model SurveyOption {
+  id         String         @id @default(uuid())
+  questionId String
+  text       String
+  question   SurveyQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+model SurveyResponse {
+  id         String         @id @default(uuid())
+  surveyId   String
+  questionId String
+  guestId    String?
+  roomNumber String?
+  rating     Int?
+  textAnswer String?
+  createdAt  DateTime       @default(now())
+  guest      Guest?         @relation(fields: [guestId], references: [id])
+  question   SurveyQuestion @relation(fields: [questionId], references: [id])
+  survey     Survey         @relation(fields: [surveyId], references: [id])
+
+  @@index([surveyId])
+  @@index([guestId])
 }

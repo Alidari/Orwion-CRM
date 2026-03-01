@@ -25,6 +25,7 @@ import {
     Send
 } from 'lucide-react';
 import api, { crmAPI } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 
 const DEPT_CONFIG = {
     'front-desk': { name: 'Ön Büro', key: 'front_desk', icon: Hotel, color: 'bg-green-500' },
@@ -49,6 +50,7 @@ const STATUSES = {
 };
 
 export function CRMDepartment() {
+    const { activeCompanyId } = useAuth();
     const { deptId } = useParams();
     const [requests, setRequests] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -61,7 +63,7 @@ export function CRMDepartment() {
 
     useEffect(() => {
         fetchRequests();
-    }, [deptId]);
+    }, [deptId, activeCompanyId]);
 
     const fetchRequests = async () => {
         try {

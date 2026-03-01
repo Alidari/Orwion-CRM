@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Delete, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, UseGuards, Request } from '@nestjs/common';
 import { UserService } from './user.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -10,25 +10,25 @@ export class UserController {
     constructor(private readonly userService: UserService) { }
 
     @Get()
-    @Roles('admin')
-    findAll() {
-        return this.userService.findAll();
+    @Roles('admin', 'manager') // Manager might be used for hotel admins
+    findAll(@Request() req) {
+        return this.userService.findAll(req.user);
     }
 
     @Get('technicians')
-    findTechnicians() {
-        return this.userService.findTechnicians();
+    findTechnicians(@Request() req) {
+        return this.userService.findTechnicians(req.user);
     }
 
     @Post('create')
-    @Roles('admin')
-    create(@Body() body: any) {
-        return this.userService.create(body);
+    @Roles('admin', 'manager')
+    create(@Body() body: any, @Request() req) {
+        return this.userService.create(body, req.user);
     }
 
     @Delete(':id')
-    @Roles('admin')
-    remove(@Param('id') id: string) {
-        return this.userService.remove(id);
+    @Roles('admin', 'manager')
+    remove(@Param('id') id: string, @Request() req) {
+        return this.userService.remove(id, req.user);
     }
 }

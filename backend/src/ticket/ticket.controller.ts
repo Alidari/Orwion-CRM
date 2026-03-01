@@ -11,10 +11,7 @@ export class TicketController {
 
     @Post()
     create(@Body() body: any, @Request() req) {
-        return this.ticketService.create({
-            ...body,
-            createdById: req.user.id,
-        });
+        return this.ticketService.create(body, req.user);
     }
 
     @Get()
@@ -23,18 +20,18 @@ export class TicketController {
     }
 
     @Get(':id')
-    findOne(@Param('id') id: string) {
-        return this.ticketService.findOne(id);
+    findOne(@Param('id') id: string, @Request() req) {
+        return this.ticketService.findOne(id, req.user);
     }
 
     @Patch(':id')
-    update(@Param('id') id: string, @Body() body: any) {
-        return this.ticketService.update(id, body);
+    update(@Param('id') id: string, @Body() body: any, @Request() req) {
+        return this.ticketService.update(id, body, req.user);
     }
 
     @Delete(':id')
     @Roles('admin')
-    remove(@Param('id') id: string) {
-        return this.ticketService.remove(id);
+    remove(@Param('id') id: string, @Request() req) {
+        return this.ticketService.remove(id, req.user);
     }
 }

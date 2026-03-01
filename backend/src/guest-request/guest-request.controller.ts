@@ -1,10 +1,10 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, Request } from '@nestjs/common';
 import { GuestRequestService } from './guest-request.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { AuthGuard } from '@nestjs/passport';
 
 @Controller('crm/requests')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(AuthGuard(['guest-jwt', 'jwt']), RolesGuard)
 export class GuestRequestController {
     constructor(private readonly guestRequestService: GuestRequestService) { }
 

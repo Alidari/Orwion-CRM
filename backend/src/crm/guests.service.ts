@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Guest } from '@prisma/client';
 import { WhatsappService } from '../integrations/whatsapp/whatsapp.service';
+import { TenantHelper } from '../common/utils/tenant-helper';
 
 @Injectable()
 export class GuestsService {
@@ -10,12 +11,10 @@ export class GuestsService {
         private whatsappService: WhatsappService,
     ) { }
 
-    async findAll(user: any, search?: string): Promise<Guest[]> {
+    async findAll(user: any, search?: string): Promise<any[]> {
         const where: any = {};
 
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
 
         if (search) {
             where.OR = [
@@ -25,9 +24,34 @@ export class GuestsService {
             ];
         }
 
-        return this.prisma.guest.findMany({
+        const guests = await this.prisma.guest.findMany({
             where,
             orderBy: { createdAt: 'desc' }
+        });
+
+        // Fetch request counts for these guests
+        const roomNumbers = guests.map(g => g.roomNumber);
+        const requestWhere = TenantHelper.applyCompanyFilter({
+            roomNumber: { in: roomNumbers }
+        }, user);
+
+        const requests = await this.prisma.guestRequest.findMany({
+            where: requestWhere,
+            select: {
+                roomNumber: true,
+                status: true
+            }
+        });
+
+        return guests.map(guest => {
+            const guestRequests = requests.filter(r => r.roomNumber === guest.roomNumber);
+            return {
+                ...guest,
+                stats: {
+                    pending: guestRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length,
+                    completed: guestRequests.filter(r => r.status === 'resolved' || r.status === 'completed').length
+                }
+            };
         });
     }
 
@@ -41,7 +65,7 @@ export class GuestsService {
                 checkInDate: new Date(data.checkInDate),
                 checkOutDate: data.checkOutDate ? new Date(data.checkOutDate) : null,
                 notes: data.notes,
-                companyId: user.companyId
+                companyId: user.effectiveCompanyId || user.companyId
             }
         });
 
@@ -60,11 +84,57 @@ export class GuestsService {
         return guest;
     }
 
+    async findOne(id: string, user: any): Promise<any> {
+        const where: any = { id };
+        TenantHelper.applyCompanyFilter(where, user);
+
+        const guest = await this.prisma.guest.findFirst({ where });
+        if (!guest) return null;
+
+        // Fetch all requests for this room
+        const requestWhere = TenantHelper.applyCompanyFilter({
+            roomNumber: guest.roomNumber
+        }, user);
+
+        const requests = await this.prisma.guestRequest.findMany({
+            where: requestWhere,
+            orderBy: { createdAt: 'desc' }
+        });
+
+        return {
+            ...guest,
+            requests
+        };
+    }
+
+    async update(id: string, data: any, user: any): Promise<Guest> {
+        const where: any = { id };
+        TenantHelper.applyCompanyFilter(where, user);
+
+        return this.prisma.guest.update({
+            where: { id },
+            data: {
+                name: data.name,
+                roomNumber: data.roomNumber,
+                phone: data.phone,
+                email: data.email,
+                checkInDate: data.checkInDate ? new Date(data.checkInDate) : undefined,
+                checkOutDate: data.checkOutDate ? new Date(data.checkOutDate) : null,
+                notes: data.notes,
+            }
+        });
+    }
+
+    async remove(id: string, user: any): Promise<void> {
+        const where: any = { id };
+        TenantHelper.applyCompanyFilter(where, user);
+
+        await this.prisma.guest.delete({ where: { id } });
+    }
+
     async sendWelcomeMessage(id: string, user: any): Promise<void> {
         const where: any = { id };
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
 
         const guest = await this.prisma.guest.findFirst({ where });
         if (!guest || !guest.phone) return;

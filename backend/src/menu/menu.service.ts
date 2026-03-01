@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMenuItemDto, UpdateMenuItemDto } from './dto/menu.dto';
+import { TenantHelper } from '../common/utils/tenant-helper';
 
 @Injectable()
 export class MenuService {
@@ -13,21 +14,18 @@ export class MenuService {
     constructor(private prisma: PrismaService) { }
 
     async getRestaurants(user: any) {
-        const where: any = {};
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
-
         const restaurantsWithItems = await Promise.all(
             this.RESTAURANTS.map(async (restaurant) => {
+                const where: any = { restaurantId: restaurant.id };
+                TenantHelper.applyCompanyFilter(where, user);
                 const items = await this.prisma.menuItem.findMany({
-                    where: { ...where, restaurantId: restaurant.id },
+                    where,
                     orderBy: { category: 'asc' },
                 });
                 return {
                     ...restaurant,
-                    menu_items: items,
-                    item_count: items.length,
+                    menuItems: items,
+                    itemCount: items.length,
                 };
             }),
         );
@@ -36,9 +34,7 @@ export class MenuService {
 
     async getMenu(restaurantId: string, user: any) {
         const where: any = { restaurantId };
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
         return this.prisma.menuItem.findMany({
             where,
             orderBy: { category: 'asc' },
@@ -49,16 +45,14 @@ export class MenuService {
         return this.prisma.menuItem.create({
             data: {
                 ...dto,
-                companyId: user.companyId
+                companyId: user.effectiveCompanyId || user.companyId
             },
         });
     }
 
     async updateItem(id: string, dto: UpdateMenuItemDto, user: any) {
         const where: any = { id };
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
 
         const check = await this.prisma.menuItem.findFirst({ where });
         if (!check) throw new NotFoundException('Menu item not found');
@@ -71,9 +65,7 @@ export class MenuService {
 
     async deleteItem(id: string, user: any) {
         const where: any = { id };
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
 
         const check = await this.prisma.menuItem.findFirst({ where });
         if (!check) throw new NotFoundException('Menu item not found');
@@ -86,9 +78,7 @@ export class MenuService {
 
     async uploadImage(id: string, imageUrl: string, user: any) {
         const where: any = { id };
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
 
         const check = await this.prisma.menuItem.findFirst({ where });
         if (!check) throw new NotFoundException('Menu item not found');

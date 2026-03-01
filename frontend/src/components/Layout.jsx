@@ -1,12 +1,20 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { notificationsAPI } from '../lib/api';
+import { notificationsAPI, companiesAPI } from '../lib/api';
 import { Button } from './ui/button';
 import { ScrollArea } from './ui/scroll-area';
 import { Badge } from './ui/badge';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { formatDateTime } from '../lib/utils';
+import { toast } from 'sonner';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue
+} from './ui/select';
 import {
     LayoutDashboard,
     Server,
@@ -39,7 +47,8 @@ import {
     Waves,
     Umbrella,
     Music,
-    Building
+    Building,
+    Loader2
 } from 'lucide-react';
 
 const LOGO_URL = "https://customer-assets.emergentagent.com/job_orwion-manage/artifacts/mvxog26z_750x300beyaz.png";
@@ -105,7 +114,7 @@ const adminMenuStructure = [
         icon: Star,
         children: [
             { href: '/guest/reservations', label: 'A la Carte Rezervasyon', icon: Utensils },
-            { href: '/guest/surveys', label: 'Anketler', icon: ClipboardList },
+            { href: '/crm/surveys', label: 'Anketler', icon: ClipboardList },
             { href: '/guest/reviews', label: 'Yorumlar', icon: Star },
         ]
     },
@@ -135,20 +144,31 @@ const technicianNavItems = [
 ];
 
 export function Layout({ children }) {
-    const { user, logout, isAdmin, isTechnician } = useAuth();
+    const { user, logout, isAdmin, isSuperAdmin, isTechnician, activeCompanyId, setCompanyContext } = useAuth();
     const location = useLocation();
     const navigate = useNavigate();
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [expandedMenus, setExpandedMenus] = useState(['crm', 'bar-stock']);
     const [notifications, setNotifications] = useState([]);
+    const [companies, setCompanies] = useState([]);
 
     React.useEffect(() => {
         if (user) {
             loadNotifications();
+            if (isSuperAdmin) loadCompanies();
             const interval = setInterval(loadNotifications, 30000);
             return () => clearInterval(interval);
         }
     }, [user]);
+
+    const loadCompanies = async () => {
+        try {
+            const res = await companiesAPI.getAll();
+            setCompanies(res.data || []);
+        } catch (error) {
+            console.error('Companies load error', error);
+        }
+    };
 
     const loadNotifications = async () => {
         try {
@@ -391,7 +411,7 @@ export function Layout({ children }) {
             <div className="flex-1 flex flex-col min-w-0">
                 {/* Header */}
                 <header className="h-16 bg-white border-b border-slate-200 flex items-center px-4 md:px-6 justify-between sticky top-0 z-30 shadow-sm">
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-4 flex-1">
                         <Button
                             variant="ghost"
                             size="icon"
@@ -406,6 +426,36 @@ export function Layout({ children }) {
                                 {getPageTitle()}
                             </h1>
                         </div>
+
+                        {/* Company Selector for Admin */}
+                        {isSuperAdmin && (
+                            <div className="ml-4 md:ml-8 flex items-center gap-2">
+                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] hidden lg:block">Otel Filtresi:</span>
+                                <Select
+                                    value={activeCompanyId || "all"}
+                                    onValueChange={(val) => {
+                                        const newId = val === "all" ? null : val;
+                                        setCompanyContext(newId);
+                                        toast.success(val === "all" ? 'Tüm otellerin verileri yükleniyor' : 'Otel verileri güncelleniyor...', {
+                                            icon: <Loader2 className="w-4 h-4 animate-spin" />,
+                                            duration: 2000
+                                        });
+                                    }}
+                                >
+                                    <SelectTrigger className="w-[180px] bg-slate-50 border-slate-200 text-xs font-semibold h-9 rounded-xl focus:ring-orwion-green/20">
+                                        <SelectValue placeholder="Otel Seçin" />
+                                    </SelectTrigger>
+                                    <SelectContent className="rounded-xl border-slate-100 shadow-xl">
+                                        <SelectItem value="all" className="text-xs font-medium">Tüm Oteller</SelectItem>
+                                        {companies.map(c => (
+                                            <SelectItem key={c.id} value={c.id} className="text-xs font-medium">
+                                                {c.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
                     </div>
 
                     <div className="flex items-center gap-3">

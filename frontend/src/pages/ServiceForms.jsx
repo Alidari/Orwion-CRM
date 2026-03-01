@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 import { Plus, Search, FileSignature, ChevronRight, Building2, Calendar, User, Loader2, PenTool } from 'lucide-react';
 
 export function ServiceForms() {
-    const { isAdmin, isTechnician, isCustomer } = useAuth();
+    const { isAdmin, isTechnician, isCustomer, activeCompanyId } = useAuth();
     const navigate = useNavigate();
     const [forms, setForms] = useState([]);
     const [tickets, setTickets] = useState([]);
@@ -39,7 +39,7 @@ export function ServiceForms() {
 
     useEffect(() => {
         loadData();
-    }, []);
+    }, [activeCompanyId]);
 
     const loadData = async () => {
         try {

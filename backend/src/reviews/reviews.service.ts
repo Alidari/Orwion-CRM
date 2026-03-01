@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 import { CreateReviewDto } from './dto/review.dto';
+import { TenantHelper } from '../common/utils/tenant-helper';
 
 @Injectable()
 export class ReviewsService {
@@ -20,10 +21,7 @@ export class ReviewsService {
 
     async findAll(user: any, platform?: string) {
         const where: any = {};
-
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
 
         if (platform) {
             where.platform = platform;
@@ -57,16 +55,14 @@ export class ReviewsService {
         return this.prisma.review.create({
             data: {
                 ...dto,
-                companyId: user.companyId
+                companyId: user.effectiveCompanyId || user.companyId
             },
         });
     }
 
     async updateResponse(id: string, response: string, user: any) {
         const where: any = { id };
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
 
         const check = await this.prisma.review.findFirst({ where });
         if (!check) throw new Error('Review not found');
@@ -126,7 +122,8 @@ export class ReviewsService {
 
             let savedCount = 0;
             for (const review of googleReviews) {
-                const externalId = `google_${review.time}_${user.companyId}`;
+                const effectiveCompanyId = user.effectiveCompanyId || user.companyId;
+                const externalId = `google_${review.time}_${effectiveCompanyId}`;
 
                 // Check if exists
                 const existing = await this.prisma.review.findUnique({
@@ -145,7 +142,7 @@ export class ReviewsService {
                             relativeTime: review.relative_time_description,
                             profilePhoto: review.profile_photo_url,
                             url: review.author_url,
-                            companyId: user.companyId,
+                            companyId: effectiveCompanyId,
                         },
                     });
                     savedCount++;

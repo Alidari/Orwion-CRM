@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { crmAPI, usersAPI } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -68,6 +69,7 @@ const SOURCES = [
 ];
 
 export function CRM() {
+    const { activeCompanyId } = useAuth();
     const [requests, setRequests] = useState([]);
     const [stats, setStats] = useState(null);
     const [users, setUsers] = useState([]);
@@ -95,11 +97,11 @@ export function CRM() {
 
     useEffect(() => {
         fetchData();
-    }, [filters]);
+    }, [filters, activeCompanyId]);
 
     useEffect(() => {
         fetchStats();
-    }, [statsPeriod]);
+    }, [statsPeriod, activeCompanyId]);
 
     const fetchData = async () => {
         try {

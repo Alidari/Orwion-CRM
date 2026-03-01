@@ -9,8 +9,8 @@ export class ServiceFormController {
     constructor(private readonly serviceFormService: ServiceFormService) { }
 
     @Post()
-    create(@Body() body: any) {
-        return this.serviceFormService.create(body);
+    create(@Body() body: any, @Request() req) {
+        return this.serviceFormService.create(body, req.user);
     }
 
     @Get()
@@ -19,7 +19,7 @@ export class ServiceFormController {
     }
 
     @Get(':id')
-    findOne(@Param('id') id: string) {
-        return this.serviceFormService.findOne(id);
+    findOne(@Param('id') id: string, @Request() req) {
+        return this.serviceFormService.findOne(id, req.user);
     }
 }

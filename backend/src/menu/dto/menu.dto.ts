@@ -2,7 +2,8 @@ import { IsString, IsOptional, IsNumber, IsUrl } from 'class-validator';
 
 export class CreateMenuItemDto {
     @IsString()
-    restaurantId: string;
+    @IsOptional()
+    restaurantId?: string;
 
     @IsString()
     name: string;

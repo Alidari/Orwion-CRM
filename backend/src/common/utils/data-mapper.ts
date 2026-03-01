@@ -31,14 +31,19 @@ export class DataMapper {
     }
 
     /**
-     * Converts camelCase keys to snake_case for frontend compatibility
+     * Converts snake_case keys to camelCase (preserves Prisma _ prefix)
      */
-    static toSnakeCase(str: string): string {
-        return str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+    static toCamelCase(str: string): string {
+        if (str.startsWith('_')) return str;
+        return str.replace(/([-_][a-z])/ig, ($1) => {
+            return $1.toUpperCase()
+                .replace('-', '')
+                .replace('_', '');
+        });
     }
 
     /**
-     * Maps an object or array of objects to snake_case
+     * Maps an object or array of objects to camelCase
      */
     static mapToFrontend(data: any): any {
         if (!data) return data;
@@ -53,8 +58,8 @@ export class DataMapper {
 
         const result: any = {};
         for (const [key, value] of Object.entries(data)) {
-            const snakeKey = this.toSnakeCase(key);
-            result[snakeKey] = this.mapToFrontend(value);
+            const camelKey = this.toCamelCase(key);
+            result[camelKey] = this.mapToFrontend(value);
         }
         return result;
     }

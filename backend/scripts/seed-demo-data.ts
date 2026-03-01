@@ -10,11 +10,31 @@ async function main() {
     const passwordHash = await bcrypt.hash('password123', 10);
 
     try {
+        console.log('🧹 Cleaning Database...');
+        await prisma.$transaction([
+            prisma.surveyResponse.deleteMany(),
+            prisma.survey.deleteMany(),
+            prisma.notification.deleteMany(),
+            prisma.guest.deleteMany(),
+            prisma.review.deleteMany(),
+            prisma.reservation.deleteMany(),
+            prisma.guestRequest.deleteMany(),
+            prisma.serviceForm.deleteMany(),
+            (prisma as any).menuItem.deleteMany(),
+            prisma.barStock.deleteMany(),
+            prisma.bar.deleteMany(),
+            prisma.ticket.deleteMany(),
+            prisma.inventoryItem.deleteMany(),
+            prisma.asset.deleteMany(),
+            prisma.user.deleteMany(),
+            prisma.company.deleteMany(),
+        ]);
+
         // 1. Companies
         console.log('🏢 Seeding Companies...');
         const orwion = await prisma.company.create({
             data: {
-                id: uuidv4(),
+                id: 'orwion-id',
                 name: 'Orwion Otel & Resort',
                 address: 'Alanya, Antalya, Türkiye',
                 phone: '+90 242 123 45 67',
@@ -26,7 +46,7 @@ async function main() {
 
         const techPartner = await prisma.company.create({
             data: {
-                id: uuidv4(),
+                id: 'tech-solutions-id',
                 name: 'Tech Solutions A.Ş.',
                 address: 'İstanbul, Türkiye',
                 phone: '+90 212 987 65 43',
@@ -38,12 +58,24 @@ async function main() {
 
         // 2. Users
         console.log('👥 Seeding Users...');
+        const superAdmin = await prisma.user.create({
+            data: {
+                id: 'super-admin-id',
+                email: 'superadmin@orwion.com',
+                password: passwordHash,
+                name: 'Sistem Yöneticisi',
+                role: 'super_admin',
+                phone: '+90 555 000 00 00',
+                companyId: orwion.id,
+            }
+        });
+
         const admin = await prisma.user.create({
             data: {
-                id: uuidv4(),
+                id: 'admin-id',
                 email: 'admin@orwion.com',
                 password: passwordHash,
-                name: 'Admin User',
+                name: 'Otel Admin',
                 role: 'admin',
                 phone: '+90 555 111 22 33',
                 companyId: orwion.id,
@@ -244,7 +276,7 @@ async function main() {
         console.log('🍺 Seeding Bar Data...');
         const lobbyBar = await prisma.bar.create({
             data: {
-                id: uuidv4(),
+                id: 'lobby',
                 name: 'Lobby Bar',
                 location: 'Zemin Kat',
                 companyId: orwion.id,
@@ -253,7 +285,7 @@ async function main() {
 
         const poolBar = await prisma.bar.create({
             data: {
-                id: uuidv4(),
+                id: 'havuz',
                 name: 'Pool Bar',
                 location: 'Havuz Kenarı',
                 companyId: orwion.id,
@@ -267,8 +299,8 @@ async function main() {
                 date: new Date().toISOString().split('T')[0],
                 euroRate: 36.2,
                 items: JSON.stringify([
-                    { product_name: 'Efes Pilsen 50cl', received: 24, today_count: 10, consumption: 14, unit_price_tl: 120 },
-                    { product_name: 'Chivas Regal 12Y', received: 2, today_count: 1.5, consumption: 0.5, unit_price_tl: 2500 }
+                    { productName: 'Efes Pilsen 50cl', unit: 'Şişe', yesterdayRemaining: 0, received: 24, todayCount: 10, consumption: 14, unitPriceTl: 120, totalCostTl: 1680, totalCostEur: 46.41 },
+                    { productName: 'Chivas Regal 12Y', unit: 'Şişe', yesterdayRemaining: 0, received: 2, todayCount: 1.5, consumption: 0.5, unitPriceTl: 2500, totalCostTl: 1250, totalCostEur: 34.53 }
                 ]),
                 updatedById: admin.id,
             }
@@ -370,7 +402,20 @@ async function main() {
             ]
         });
 
-        // 13. Notifications
+        // 13. Guests
+        console.log('👤 Seeding Guests...');
+        const guest = await prisma.guest.create({
+            data: {
+                id: uuidv4(),
+                name: 'Mehmet Yilmaz',
+                roomNumber: '101',
+                companyId: orwion.id,
+                checkInDate: new Date(),
+                welcomeSent: true,
+            }
+        });
+
+        // 14. Notifications
         console.log('🔔 Seeding Notifications...');
         await prisma.notification.create({
             data: {

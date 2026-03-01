@@ -4,6 +4,7 @@ import { GuestRequest, Prisma } from '@prisma/client';
 import { DataMapper } from '../common/utils/data-mapper';
 
 import { NotificationService } from '../notification/notification.service';
+import { TenantHelper } from '../common/utils/tenant-helper';
 import { WhatsappService } from '../integrations/whatsapp/whatsapp.service';
 import { TranslationService } from '../integrations/llm/translation.service';
 
@@ -29,18 +30,18 @@ export class GuestRequestService {
 
         const request = await this.prisma.guestRequest.create({
             data: {
-                guestName: data.guestName,
-                roomNumber: data.roomNumber,
+                guestName: user.role === 'guest' ? user.name : data.guestName,
+                roomNumber: user.role === 'guest' ? user.roomNumber : data.roomNumber,
                 guestPhone: data.guestPhone,
                 originalMessage: data.originalMessage,
                 translatedMessage: data.translatedMessage,
                 detectedLanguage: data.detectedLanguage,
                 department: data.department,
-                priority: data.priority,
-                source: data.source,
+                priority: data.priority || 'medium',
+                source: user.role === 'guest' ? 'guest_portal' : (data.source || 'manual'),
                 notes: data.notes,
                 assignedToId: data.assignedToId,
-                companyId: user.companyId
+                companyId: user.effectiveCompanyId || user.companyId
             }
         });
 
@@ -69,16 +70,19 @@ export class GuestRequestService {
         const where: Prisma.GuestRequestWhereInput = {};
 
         // Multi-tenancy isolation
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
 
         // Role-based visibility enforcement
         if (user.role === 'technician') {
             where.assignedToId = user.id;
         } else if (user.role === 'customer') {
             if (user.roomNumber) where.roomNumber = user.roomNumber;
-            else return [];
+        } else if (user.role === 'guest') {
+            if (user.roomNumber) {
+                where.roomNumber = user.roomNumber;
+            } else {
+                return []; // Guests MUST have room number
+            }
         }
 
         if (status) {
@@ -103,9 +107,7 @@ export class GuestRequestService {
     async findOne(id: string, user: any): Promise<any | null> {
         const where: Prisma.GuestRequestWhereInput = { id };
 
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
 
         const result = await this.prisma.guestRequest.findFirst({
             where,
@@ -119,28 +121,28 @@ export class GuestRequestService {
         const where: Prisma.GuestRequestWhereUniqueInput = { id };
 
         // Ensure isolation even in update
-        if (user.role !== 'admin') {
-            const check = await this.prisma.guestRequest.findFirst({
-                where: { id, companyId: user.companyId }
-            });
-            if (!check) throw new Error('Unauthorized or request not found');
-        }
+        const checkWhere: Prisma.GuestRequestWhereInput = { id };
+        TenantHelper.applyCompanyFilter(checkWhere, user);
+        if (user.role === 'guest') checkWhere.roomNumber = user.roomNumber;
+
+        const check = await this.prisma.guestRequest.findFirst({ where: checkWhere });
+        if (!check) throw new Error('Unauthorized or request not found');
 
         const oldRequest = await this.prisma.guestRequest.findUnique({ where: { id } });
 
         const request = await this.prisma.guestRequest.update({
             where: { id },
             data: {
-                guestName: data.guestName,
-                roomNumber: data.roomNumber,
+                guestName: user.role === 'guest' ? undefined : data.guestName, // Guests can't change name
+                roomNumber: user.role === 'guest' ? undefined : data.roomNumber, // Guests can't change room
                 guestPhone: data.guestPhone,
                 originalMessage: data.originalMessage,
                 department: data.department,
-                priority: data.priority,
-                source: data.source,
-                status: data.status,
+                priority: user.role === 'guest' ? undefined : data.priority, // Guests can't change priority
+                source: user.role === 'guest' ? undefined : data.source,
                 notes: data.notes,
-                assignedToId: data.assignedToId,
+                assignedToId: user.role === 'guest' ? undefined : data.assignedToId,
+                status: data.status,
                 whatsappSent: data.whatsappSent
             },
         });
@@ -166,14 +168,14 @@ export class GuestRequestService {
     }
 
     async remove(id: string, user: any): Promise<GuestRequest> {
-        const where: Prisma.GuestRequestWhereUniqueInput = { id };
-        if (user.role !== 'admin') {
-            const check = await this.prisma.guestRequest.findFirst({
-                where: { id, companyId: user.companyId }
-            });
-            if (!check) throw new Error('Unauthorized or request not found');
-        }
-        return this.prisma.guestRequest.delete({ where });
+        const where: Prisma.GuestRequestWhereInput = { id };
+        TenantHelper.applyCompanyFilter(where, user);
+        if (user.role === 'guest') where.roomNumber = user.roomNumber;
+
+        const check = await this.prisma.guestRequest.findFirst({ where });
+        if (!check) throw new Error('Unauthorized or request not found');
+
+        return this.prisma.guestRequest.delete({ where: { id } });
     }
 
     async getStats(period: string = 'daily', user: any): Promise<any> {
@@ -198,9 +200,7 @@ export class GuestRequestService {
             createdAt: { gte: startDate }
         };
 
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
 
         const [total, pending, inProgress, resolved, byDept, byPriority] = await Promise.all([
             this.prisma.guestRequest.count({ where }),

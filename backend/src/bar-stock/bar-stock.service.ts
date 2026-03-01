@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBarDto } from './dto/create-bar.dto';
 import { CreateBarStockDto } from './dto/create-bar-stock.dto';
+import { TenantHelper } from '../common/utils/tenant-helper';
 
 @Injectable()
 export class BarStockService {
@@ -19,9 +20,7 @@ export class BarStockService {
 
     async findAllBars(user: any) {
         const where: any = {};
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
         return this.prisma.bar.findMany({
             where,
             orderBy: { name: 'asc' },
@@ -47,9 +46,13 @@ export class BarStockService {
         const targetDate = date || new Date().toISOString().split('T')[0];
 
         // Ensure bar belongs to company
-        if (user.role !== 'admin') {
-            const bar = await this.prisma.bar.findUnique({ where: { id: barId } });
-            if (!bar || bar.companyId !== user.companyId) throw new Error('Unauthorized');
+        const barWhere: any = { id: barId };
+        TenantHelper.applyCompanyFilter(barWhere, user);
+        console.log(`[STOCK] Checking bar access: barId=${barId}, user.role=${user.role}, user.companyId=${user.companyId}, user.effectiveCompanyId=${user.effectiveCompanyId}, filter=`, barWhere);
+        const bar = await this.prisma.bar.findFirst({ where: barWhere });
+        if (!bar) {
+            console.error(`[STOCK] Bar not found or unauthorized for user ${user.id}. Filter:`, barWhere);
+            throw new Error('Unauthorized or Bar not found');
         }
 
         const stock = await this.prisma.barStock.findUnique({
@@ -63,9 +66,22 @@ export class BarStockService {
 
         if (stock) {
             console.log(`[STOCK] Found existing stock for ${barId} on ${targetDate}. Stored rate: ${stock.euroRate}`);
+            const rawItems = JSON.parse(stock.items);
+            // Normalize snake_case keys to camelCase for backwards compatibility
+            const items = rawItems.map((item: any) => ({
+                productName: item.productName || item.product_name || '',
+                unit: item.unit || 'Adet',
+                yesterdayRemaining: item.yesterdayRemaining || item.yesterday_remaining || 0,
+                received: item.received || 0,
+                todayCount: item.todayCount || item.today_count || 0,
+                consumption: item.consumption || 0,
+                unitPriceTl: item.unitPriceTl || item.unit_price_tl || 0,
+                totalCostTl: item.totalCostTl || item.total_cost_tl || 0,
+                totalCostEur: item.totalCostEur || item.total_cost_eur || 0,
+            }));
             return {
                 ...stock,
-                items: JSON.parse(stock.items),
+                items,
             };
         }
 
@@ -85,10 +101,11 @@ export class BarStockService {
         const { date, euroRate, items } = dto;
 
         // Ensure bar belongs to company
-        if (user.role !== 'admin') {
-            const bar = await this.prisma.bar.findUnique({ where: { id: barId } });
-            if (!bar || bar.companyId !== user.companyId) throw new Error('Unauthorized');
-        }
+        const barWhere: any = { id: barId };
+        TenantHelper.applyCompanyFilter(barWhere, user);
+        console.log(`[STOCK] Saving stock, checking bar access: barId=${barId}, user.role=${user.role}, filter=`, barWhere);
+        const bar = await this.prisma.bar.findFirst({ where: barWhere });
+        if (!bar) throw new Error('Unauthorized or Bar not found');
 
         return this.prisma.barStock.upsert({
             where: {
@@ -115,11 +132,10 @@ export class BarStockService {
     async exportStock(barId: string, date: string, format: string, user: any) {
         console.log(`Exporting stock for bar: ${barId}, date: ${date}, format: ${format}`);
         try {
-            const bar = await this.prisma.bar.findUnique({ where: { id: barId } });
-
-            if (user.role !== 'admin') {
-                if (!bar || bar.companyId !== user.companyId) throw new Error('Unauthorized');
-            }
+            const barWhere: any = { id: barId };
+            TenantHelper.applyCompanyFilter(barWhere, user);
+            const bar = await this.prisma.bar.findFirst({ where: barWhere });
+            if (!bar) throw new Error('Unauthorized or Bar not found');
 
             const stock = await this.prisma.barStock.findUnique({
                 where: {

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { TenantHelper } from '../common/utils/tenant-helper';
 
 @Injectable()
 export class DashboardService {
@@ -8,10 +9,7 @@ export class DashboardService {
     async getStats(user: any) {
         const isAdmin = user.role === 'admin';
         const where: any = {};
-
-        if (!isAdmin) {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
 
         const [
             pendingTickets,

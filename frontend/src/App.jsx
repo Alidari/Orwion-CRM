@@ -22,12 +22,19 @@ import CRMGuests from './pages/CRMGuests';
 import CRMDepartment from './pages/CRMDepartment';
 import BarStock from './pages/BarStock';
 import GuestReservations from './pages/GuestReservations';
+import CRMSurveys from './pages/CRMSurveys';
 import GuestReviews from './pages/GuestReviews';
+import GuestPortalSurvey from './pages/GuestPortalSurvey';
 import './App.css';
 import PwaInstallPrompt from './components/PwaInstallPrompt';
 
+import GuestLogin from './pages/GuestLogin';
+import GuestDashboard from './pages/GuestDashboard';
+import GuestRequests from './pages/GuestRequests';
+import GuestNewRequest from './pages/GuestNewRequest';
+
 function ProtectedRoute({ children }) {
-    const { isAuthenticated, loading } = useAuth();
+    const { isAuthenticated, loading, isGuest } = useAuth();
 
     if (loading) {
         return (
@@ -41,11 +48,33 @@ function ProtectedRoute({ children }) {
         return <Navigate to="/login" replace />;
     }
 
+    if (isGuest) {
+        return <Navigate to="/guest/dashboard" replace />;
+    }
+
     return <Layout>{children}</Layout>;
 }
 
+function GuestRoute({ children }) {
+    const { isAuthenticated, loading, isGuest } = useAuth();
+
+    if (loading) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-slate-50">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-orwion-green"></div>
+            </div>
+        );
+    }
+
+    if (!isAuthenticated || !isGuest) {
+        return <Navigate to="/guest/login" replace />;
+    }
+
+    return children;
+}
+
 function PublicRoute({ children }) {
-    const { isAuthenticated, loading } = useAuth();
+    const { isAuthenticated, loading, isGuest } = useAuth();
 
     if (loading) {
         return (
@@ -56,7 +85,7 @@ function PublicRoute({ children }) {
     }
 
     if (isAuthenticated) {
-        return <Navigate to="/dashboard" replace />;
+        return isGuest ? <Navigate to="/guest/dashboard" replace /> : <Navigate to="/dashboard" replace />;
     }
 
     return children;
@@ -68,8 +97,15 @@ function AppRoutes() {
             {/* Public Routes */}
             <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
             <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+            <Route path="/guest/login" element={<PublicRoute><GuestLogin /></PublicRoute>} />
 
-            {/* Protected Routes */}
+            {/* Guest Portal Routes */}
+            <Route path="/guest/dashboard" element={<GuestRoute><GuestDashboard /></GuestRoute>} />
+            <Route path="/guest/requests" element={<GuestRoute><GuestRequests /></GuestRoute>} />
+            <Route path="/guest/new-request" element={<GuestRoute><GuestNewRequest /></GuestRoute>} />
+            <Route path="/guest/survey/:id" element={<GuestRoute><GuestPortalSurvey /></GuestRoute>} />
+
+            {/* Protected Routes (Staff) */}
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
 
             {/* IT Danışmanlık */}
@@ -106,7 +142,7 @@ function AppRoutes() {
 
             {/* Guestrelation Routes */}
             <Route path="/guest/reservations" element={<ProtectedRoute><GuestReservations /></ProtectedRoute>} />
-            <Route path="/guest/surveys" element={<ProtectedRoute><div className="p-8 text-center text-slate-500">Anketler modülü yakında...</div></ProtectedRoute>} />
+            <Route path="/crm/surveys" element={<ProtectedRoute><CRMSurveys /></ProtectedRoute>} />
             <Route path="/guest/reviews" element={<ProtectedRoute><GuestReviews /></ProtectedRoute>} />
 
             {/* Yönetim Routes */}

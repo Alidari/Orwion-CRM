@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma, User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { TenantHelper } from '../common/utils/tenant-helper';
 
 @Injectable()
 export class UserService {
@@ -19,20 +20,27 @@ export class UserService {
         });
     }
 
-    async create(data: any): Promise<User> {
+    async create(data: any, user?: any): Promise<User> {
         const hashedPassword = await bcrypt.hash(data.password, 10);
         const { company_id, ...userData } = data;
+        const targetCompanyId = (user && user.role !== 'admin') ? user.companyId : (company_id || userData.companyId);
 
         return this.prisma.user.create({
             data: {
                 ...userData,
-                companyId: company_id || userData.companyId,
+                companyId: targetCompanyId,
                 password: hashedPassword,
             },
         });
     }
 
-    async update(id: string, data: any): Promise<User> {
+    async update(id: string, data: any, user: any): Promise<User> {
+        const checkWhere: any = { id };
+        TenantHelper.applyCompanyFilter(checkWhere, user);
+
+        const check = await this.prisma.user.findFirst({ where: checkWhere });
+        if (!check) throw new Error('User not found or unauthorized');
+
         if (data.password && typeof data.password === 'string') {
             data.password = await bcrypt.hash(data.password, 10);
         }
@@ -47,8 +55,12 @@ export class UserService {
         });
     }
 
-    async findAll(): Promise<any[]> {
+    async findAll(user: any): Promise<any[]> {
+        const where: Prisma.UserWhereInput = {};
+        TenantHelper.applyCompanyFilter(where, user);
+
         const users = await this.prisma.user.findMany({
+            where,
             include: { company: true },
         });
         return users.map(user => {
@@ -60,9 +72,12 @@ export class UserService {
         });
     }
 
-    async findTechnicians(): Promise<any[]> {
+    async findTechnicians(user: any): Promise<any[]> {
+        const where: Prisma.UserWhereInput = { role: 'technician' };
+        TenantHelper.applyCompanyFilter(where, user);
+
         const users = await this.prisma.user.findMany({
-            where: { role: 'technician' },
+            where,
             include: { company: true },
         });
         return users.map(user => {
@@ -74,7 +89,12 @@ export class UserService {
         });
     }
 
-    async remove(id: string): Promise<User> {
+    async remove(id: string, user: any): Promise<User> {
+        const where: any = { id };
+        TenantHelper.applyCompanyFilter(where, user);
+
+        const check = await this.prisma.user.findFirst({ where });
+        if (!check) throw new Error('User not found or unauthorized');
         return this.prisma.user.delete({ where: { id } });
     }
 }

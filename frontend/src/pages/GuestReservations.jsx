@@ -14,6 +14,7 @@ import {
     Plus, Calendar, Clock, Users, Utensils, Phone, RefreshCw, Edit, Trash2, MessageSquare, Upload, Image as ImageIcon
 } from 'lucide-react';
 import api from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 
 const RESTAURANTS = [
     { id: 'pruva', name: 'Pruva Restaurant', description: 'Deniz manzaralı ana restoran', color: 'bg-blue-500' },
@@ -31,6 +32,7 @@ const CATEGORIES = [
 const TIME_SLOTS = ['12:00', '12:30', '13:00', '13:30', '14:00', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30'];
 
 export function GuestReservations() {
+    const { activeCompanyId } = useAuth();
     const [reservations, setReservations] = useState([]);
     const [restaurants, setRestaurants] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -42,12 +44,12 @@ export function GuestReservations() {
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
     const [activeTab, setActiveTab] = useState('reservations');
     const [formData, setFormData] = useState({
-        guest_name: '', room_number: '', phone: '', restaurant: 'pruva',
-        date: new Date().toISOString().split('T')[0], time: '19:00', guests_count: 2, notes: '',
+        guestName: '', roomNumber: '', phone: '', restaurant: 'pruva',
+        date: new Date().toISOString().split('T')[0], time: '19:00', guestsCount: 2, notes: '',
     });
     const [menuItemForm, setMenuItemForm] = useState({ name: '', description: '', price: 0, category: 'main' });
 
-    useEffect(() => { fetchReservations(); fetchRestaurants(); }, [selectedDate]);
+    useEffect(() => { fetchReservations(); fetchRestaurants(); }, [selectedDate, activeCompanyId]);
 
     const fetchRestaurants = async () => {
         try { const res = await api.get('/restaurants'); setRestaurants(res.data); } catch (e) { console.error(e); }
@@ -79,7 +81,7 @@ export function GuestReservations() {
         e.preventDefault();
         if (!selectedRestaurant) return;
         try {
-            await api.post(`/restaurants/${selectedRestaurant.id}/menu`, { ...menuItemForm, restaurant_id: selectedRestaurant.id });
+            await api.post(`/restaurants/${selectedRestaurant.id}/menu`, menuItemForm);
             toast.success('Menü öğesi eklendi');
             setMenuItemDialogOpen(false);
             setMenuItemForm({ name: '', description: '', price: 0, category: 'main' });
@@ -111,13 +113,13 @@ export function GuestReservations() {
 
     const handleEdit = (reservation) => {
         setEditingReservation(reservation);
-        setFormData({ guest_name: reservation.guest_name, room_number: reservation.room_number, phone: reservation.phone || '', restaurant: reservation.restaurant, date: reservation.date, time: reservation.time, guests_count: reservation.guests_count, notes: reservation.notes || '' });
+        setFormData({ guestName: reservation.guestName, roomNumber: reservation.roomNumber, phone: reservation.phone || '', restaurant: reservation.restaurant, date: reservation.date, time: reservation.time, guestsCount: reservation.guestsCount, notes: reservation.notes || '' });
         setDialogOpen(true);
     };
 
     const resetForm = () => {
         setEditingReservation(null);
-        setFormData({ guest_name: '', room_number: '', phone: '', restaurant: 'pruva', date: selectedDate, time: '19:00', guests_count: 2, notes: '' });
+        setFormData({ guestName: '', roomNumber: '', phone: '', restaurant: 'pruva', date: selectedDate, time: '19:00', guestsCount: 2, notes: '' });
     };
 
     const openNewDialog = () => { resetForm(); setFormData(f => ({ ...f, date: selectedDate })); setDialogOpen(true); };
@@ -151,7 +153,7 @@ export function GuestReservations() {
                         <Card><CardContent className="p-4"><p className="text-sm text-slate-500">Toplam</p><p className="text-2xl font-bold text-slate-800">{reservations.length}</p></CardContent></Card>
                         <Card className="border-l-4 border-l-yellow-500"><CardContent className="p-4"><p className="text-sm text-slate-500">Bekleyen</p><p className="text-2xl font-bold text-yellow-600">{reservations.filter(r => r.status === 'pending').length}</p></CardContent></Card>
                         <Card className="border-l-4 border-l-green-500"><CardContent className="p-4"><p className="text-sm text-slate-500">Onaylı</p><p className="text-2xl font-bold text-green-600">{reservations.filter(r => r.status === 'confirmed').length}</p></CardContent></Card>
-                        <Card className="border-l-4 border-l-blue-500"><CardContent className="p-4"><p className="text-sm text-slate-500">Toplam Kişi</p><p className="text-2xl font-bold text-blue-600">{reservations.reduce((sum, r) => sum + (r.guests_count || 0), 0)}</p></CardContent></Card>
+                        <Card className="border-l-4 border-l-blue-500"><CardContent className="p-4"><p className="text-sm text-slate-500">Toplam Kişi</p><p className="text-2xl font-bold text-blue-600">{reservations.reduce((sum, r) => sum + (r.guestsCount || 0), 0)}</p></CardContent></Card>
                     </div>
 
                     <Card>
@@ -166,12 +168,12 @@ export function GuestReservations() {
                                     <TableBody>
                                         {reservations.map((r) => (
                                             <TableRow key={r.id}>
-                                                <TableCell><div><p className="font-medium">{r.guest_name}</p>{r.phone && <p className="text-xs text-slate-500">{r.phone}</p>}</div></TableCell>
-                                                <TableCell><Badge variant="outline">{r.room_number}</Badge></TableCell>
+                                                <TableCell><div><p className="font-medium">{r.guestName}</p>{r.phone && <p className="text-xs text-slate-500">{r.phone}</p>}</div></TableCell>
+                                                <TableCell><Badge variant="outline">{r.roomNumber}</Badge></TableCell>
                                                 <TableCell>{getRestaurantName(r.restaurant)}</TableCell>
                                                 <TableCell><div className="flex items-center gap-1"><Clock className="w-3 h-3 text-slate-400" />{r.time}</div></TableCell>
-                                                <TableCell><div className="flex items-center gap-1"><Users className="w-3 h-3 text-slate-400" />{r.guests_count}</div></TableCell>
-                                                <TableCell>{r.whatsapp_sent ? <Badge className="bg-green-500"><MessageSquare className="w-3 h-3 mr-1" />Gönderildi</Badge> : <Badge variant="outline">-</Badge>}</TableCell>
+                                                <TableCell><div className="flex items-center gap-1"><Users className="w-3 h-3 text-slate-400" />{r.guestsCount}</div></TableCell>
+                                                <TableCell>{r.whatsappSent ? <Badge className="bg-green-500"><MessageSquare className="w-3 h-3 mr-1" />Gönderildi</Badge> : <Badge variant="outline">-</Badge>}</TableCell>
                                                 <TableCell>
                                                     <Select value={r.status || 'pending'} onValueChange={(v) => handleStatusChange(r.id, v)}>
                                                         <SelectTrigger className="w-[120px] h-8"><SelectValue /></SelectTrigger>
@@ -202,12 +204,12 @@ export function GuestReservations() {
                                     </CardHeader>
                                     <CardContent>
                                         <div className="flex items-center justify-between mb-4">
-                                            <Badge variant="outline">{data.item_count || 0} menü öğesi</Badge>
+                                            <Badge variant="outline">{data.itemCount || 0} menü öğesi</Badge>
                                             <Button size="sm" onClick={() => openMenuDialog(data)} data-testid={`menu-${restaurant.id}`}>Menüyü Düzenle</Button>
                                         </div>
-                                        {data.menu_items && data.menu_items.slice(0, 3).map(item => (
+                                        {data.menuItems && data.menuItems.slice(0, 3).map(item => (
                                             <div key={item.id} className="flex items-center gap-2 py-2 border-t">
-                                                {item.image_url ? <img src={item.image_url} alt={item.name} className="w-10 h-10 rounded object-cover" /> : <div className="w-10 h-10 rounded bg-slate-100 flex items-center justify-center"><ImageIcon className="w-5 h-5 text-slate-400" /></div>}
+                                                {item.imageUrl ? <img src={item.imageUrl} alt={item.name} className="w-10 h-10 rounded object-cover" /> : <div className="w-10 h-10 rounded bg-slate-100 flex items-center justify-center"><ImageIcon className="w-5 h-5 text-slate-400" /></div>}
                                                 <div className="flex-1"><p className="text-sm font-medium">{item.name}</p><p className="text-xs text-slate-500">{item.price} TL</p></div>
                                             </div>
                                         ))}
@@ -225,15 +227,15 @@ export function GuestReservations() {
                     <DialogHeader><DialogTitle>{editingReservation ? 'Rezervasyon Düzenle' : 'Yeni Rezervasyon'}</DialogTitle></DialogHeader>
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2"><Label>Misafir Adı *</Label><Input value={formData.guest_name} onChange={(e) => setFormData(f => ({ ...f, guest_name: e.target.value }))} required /></div>
-                            <div className="space-y-2"><Label>Oda No *</Label><Input value={formData.room_number} onChange={(e) => setFormData(f => ({ ...f, room_number: e.target.value }))} required /></div>
+                            <div className="space-y-2"><Label>Misafir Adı *</Label><Input value={formData.guestName} onChange={(e) => setFormData(f => ({ ...f, guestName: e.target.value }))} required /></div>
+                            <div className="space-y-2"><Label>Oda No *</Label><Input value={formData.roomNumber} onChange={(e) => setFormData(f => ({ ...f, roomNumber: e.target.value }))} required /></div>
                         </div>
                         <div className="space-y-2"><Label>Telefon (WhatsApp için)</Label><Input value={formData.phone} onChange={(e) => setFormData(f => ({ ...f, phone: e.target.value }))} placeholder="+905551234567" /></div>
                         <div className="space-y-2"><Label>Restoran</Label><Select value={formData.restaurant} onValueChange={(v) => setFormData(f => ({ ...f, restaurant: v }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{RESTAURANTS.map(r => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}</SelectContent></Select></div>
                         <div className="grid grid-cols-3 gap-4">
                             <div className="space-y-2"><Label>Tarih</Label><Input type="date" value={formData.date} onChange={(e) => setFormData(f => ({ ...f, date: e.target.value }))} /></div>
                             <div className="space-y-2"><Label>Saat</Label><Select value={formData.time} onValueChange={(v) => setFormData(f => ({ ...f, time: v }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{TIME_SLOTS.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select></div>
-                            <div className="space-y-2"><Label>Kişi</Label><Input type="number" min="1" value={formData.guests_count} onChange={(e) => setFormData(f => ({ ...f, guests_count: parseInt(e.target.value) || 1 }))} /></div>
+                            <div className="space-y-2"><Label>Kişi</Label><Input type="number" min="1" value={formData.guestsCount} onChange={(e) => setFormData(f => ({ ...f, guestsCount: parseInt(e.target.value) || 1 }))} /></div>
                         </div>
                         <div className="space-y-2"><Label>Notlar</Label><Textarea value={formData.notes} onChange={(e) => setFormData(f => ({ ...f, notes: e.target.value }))} rows={2} /></div>
                         {formData.phone && <div className="bg-green-50 p-3 rounded-lg border border-green-200"><p className="text-sm text-green-700"><MessageSquare className="w-4 h-4 inline mr-1" />Rezervasyon onayı WhatsApp ile misafire gönderilecek.</p></div>}
@@ -249,7 +251,7 @@ export function GuestReservations() {
                     <div className="space-y-4">
                         <Button onClick={() => setMenuItemDialogOpen(true)} className="bg-orwion-green hover:bg-orwion-green/90"><Plus className="w-4 h-4 mr-2" />Yemek Ekle</Button>
                         {CATEGORIES.map(category => {
-                            const items = selectedRestaurant?.menu_items?.filter(i => i.category === category.id) || [];
+                            const items = selectedRestaurant?.menuItems?.filter(i => i.category === category.id) || [];
                             if (items.length === 0) return null;
                             return (
                                 <div key={category.id}>
@@ -257,7 +259,7 @@ export function GuestReservations() {
                                     <div className="grid gap-2">
                                         {items.map(item => (
                                             <div key={item.id} className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
-                                                {item.image_url ? <img src={item.image_url} alt={item.name} className="w-16 h-16 rounded object-cover" /> : (
+                                                {item.imageUrl ? <img src={item.imageUrl} alt={item.name} className="w-16 h-16 rounded object-cover" /> : (
                                                     <label className="w-16 h-16 rounded bg-slate-200 flex items-center justify-center cursor-pointer hover:bg-slate-300">
                                                         <Upload className="w-6 h-6 text-slate-400" />
                                                         <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files[0] && handleImageUpload(item.id, e.target.files[0])} />

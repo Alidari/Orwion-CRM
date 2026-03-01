@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, ServiceForm } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DataMapper } from '../common/utils/data-mapper';
+import { TenantHelper } from '../common/utils/tenant-helper';
 
 @Injectable()
 export class ServiceFormService {
@@ -13,17 +14,18 @@ export class ServiceFormService {
     constructor(private prisma: PrismaService) { }
 
     async findAll(query: any, user: any): Promise<ServiceForm[]> {
-        const { companyId, company_id, ticketId, technicianId } = query;
+        const { ticketId, technicianId } = query;
         const where: Prisma.ServiceFormWhereInput = {};
 
-        // Role-based visibility enforcement
-        if (user.role === 'customer') {
-            where.companyId = user.companyId;
-        } else if (user.role === 'technician') {
+        TenantHelper.applyCompanyFilter(where, user);
+
+        if (user.role === 'technician') {
             where.technicianId = user.id;
-        } else if (user.role === 'admin') {
-            if (companyId || company_id) {
-                where.companyId = companyId || company_id;
+        }
+
+        if (user.role === 'admin') {
+            if (query.companyId || query.company_id) {
+                where.companyId = query.companyId || query.company_id;
             }
             if (technicianId) {
                 where.technicianId = technicianId;
@@ -45,14 +47,17 @@ export class ServiceFormService {
         });
     }
 
-    async create(data: any): Promise<ServiceForm> {
+    async create(data: any, user: any): Promise<ServiceForm> {
         const cleanData = DataMapper.mapAndClean(data, this.mapper);
+        cleanData.companyId = user.companyId;
         return this.prisma.serviceForm.create({ data: cleanData });
     }
 
-    async findOne(id: string): Promise<ServiceForm | null> {
-        return this.prisma.serviceForm.findUnique({
-            where: { id },
+    async findOne(id: string, user: any): Promise<ServiceForm | null> {
+        const where: Prisma.ServiceFormWhereInput = { id };
+        TenantHelper.applyCompanyFilter(where, user);
+        return this.prisma.serviceForm.findFirst({
+            where,
             include: { company: true, ticket: true, technician: true },
         });
     }

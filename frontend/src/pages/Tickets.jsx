@@ -12,7 +12,7 @@ import { formatDateTime, getStatusColor, getStatusLabel, getPriorityColor, getPr
 import { Plus, Search, Filter, Ticket, ChevronRight, Building2 } from 'lucide-react';
 
 export function Tickets() {
-    const { isAdmin, isCustomer } = useAuth();
+    const { isAdmin, isCustomer, activeCompanyId } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
     const [tickets, setTickets] = useState([]);
     const [companies, setCompanies] = useState([]);
@@ -23,7 +23,7 @@ export function Tickets() {
 
     useEffect(() => {
         loadData();
-    }, [statusFilter, companyFilter]);
+    }, [statusFilter, companyFilter, activeCompanyId]);
 
     const loadData = async () => {
         try {

@@ -5,18 +5,38 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
+    const [activeCompanyId, setActiveCompanyId] = useState(localStorage.getItem('activeCompanyId') || null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const token = localStorage.getItem('token');
         const storedUser = localStorage.getItem('user');
-        
+
         if (token && storedUser) {
-            setUser(JSON.parse(storedUser));
+            const parsedUser = JSON.parse(storedUser);
+            setUser(parsedUser);
+
+            // Non-super_admin users are always locked to their own company
+            if (parsedUser.role !== 'super_admin') {
+                setActiveCompanyId(parsedUser.companyId);
+            }
+
             authAPI.getMe()
                 .then(res => {
                     setUser(res.data);
                     localStorage.setItem('user', JSON.stringify(res.data));
+                    if (res.data.role !== 'super_admin') {
+                        // admin, technician, customer: always locked to own company
+                        setActiveCompanyId(res.data.companyId);
+                        localStorage.setItem('activeCompanyId', res.data.companyId);
+                    } else {
+                        // super_admin: if no stored company, default to their own
+                        const stored = localStorage.getItem('activeCompanyId');
+                        if (!stored) {
+                            setActiveCompanyId(res.data.companyId);
+                            localStorage.setItem('activeCompanyId', res.data.companyId);
+                        }
+                    }
                 })
                 .catch(() => {
                     logout();
@@ -27,13 +47,34 @@ export function AuthProvider({ children }) {
         }
     }, []);
 
+    const setCompanyContext = (companyId) => {
+        setActiveCompanyId(companyId);
+        if (companyId) {
+            localStorage.setItem('activeCompanyId', companyId);
+        } else {
+            localStorage.removeItem('activeCompanyId');
+        }
+    };
+
     const login = async (email, password) => {
         const response = await authAPI.login({ email, password });
         const { access_token, user: userData } = response.data;
         localStorage.setItem('token', access_token);
         localStorage.setItem('user', JSON.stringify(userData));
         setUser(userData);
+        // Always set activeCompanyId on login
+        setCompanyContext(userData.companyId);
         return userData;
+    };
+
+    const guestLogin = async (roomNumber, lastName) => {
+        const response = await authAPI.guestLogin({ roomNumber, lastName });
+        const { access_token, guest: guestData } = response.data;
+        localStorage.setItem('token', access_token);
+        localStorage.setItem('user', JSON.stringify({ ...guestData, role: 'guest' }));
+        setUser({ ...guestData, role: 'guest' });
+        setCompanyContext(guestData.companyId);
+        return guestData;
     };
 
     const register = async (data) => {
@@ -42,29 +83,39 @@ export function AuthProvider({ children }) {
         localStorage.setItem('token', access_token);
         localStorage.setItem('user', JSON.stringify(userData));
         setUser(userData);
+        setCompanyContext(userData.companyId);
         return userData;
     };
 
     const logout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
+        localStorage.removeItem('activeCompanyId');
         setUser(null);
+        setActiveCompanyId(null);
     };
 
-    const isAdmin = user?.role === 'admin';
+    const isSuperAdmin = user?.role === 'super_admin';
+    const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
     const isTechnician = user?.role === 'technician';
     const isCustomer = user?.role === 'customer';
+    const isGuest = user?.role === 'guest';
 
     return (
         <AuthContext.Provider value={{
             user,
             loading,
+            activeCompanyId,
+            setCompanyContext,
             login,
+            guestLogin,
             register,
             logout,
+            isSuperAdmin,
             isAdmin,
             isTechnician,
             isCustomer,
+            isGuest,
             isAuthenticated: !!user,
         }}>
             {children}

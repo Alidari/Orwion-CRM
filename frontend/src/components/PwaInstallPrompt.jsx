@@ -30,12 +30,9 @@ export function PwaInstallPrompt() {
             }
         }
 
-        // For testing/development in non-HTTPS environments
+        // For testing/development, only log, don't force show
         if (import.meta.env.DEV) {
-            console.log("PWA Dev Mode: Checking Install Prompt logic");
-            // You can uncomment this next line to force show the prompt for UI testing
-            setShowPrompt(true);
-            localStorage.removeItem('pwaPromptShown'); // Reset for testing
+            console.log("PWA Dev Mode: Active");
         }
 
         const handler = (e) => {
@@ -101,19 +98,13 @@ export function PwaInstallPrompt() {
 
                             {!isIOS && (
                                 <div className="mt-3 w-full">
-                                    {(deferredPrompt || import.meta.env.DEV) ? (
-                                        <Button
-                                            onClick={handleInstallClick}
-                                            disabled={!deferredPrompt && !import.meta.env.DEV}
-                                            className="w-full bg-orwion-green hover:bg-orwion-green/90 text-white"
-                                        >
-                                            {!deferredPrompt && import.meta.env.DEV ? 'Yükle (Tarayıcı Hazır Değil)' : 'Yükle'}
-                                        </Button>
-                                    ) : (
-                                        <div className="text-xs text-slate-400 bg-slate-800 p-2 rounded border border-slate-700">
-                                            Tarayıcınız şu anda yüklemeyi desteklemiyor. Lütfen HTTPS üzerinden veya Chrome/Edge kullanarak deneyin.
-                                        </div>
-                                    )}
+                                    <Button
+                                        onClick={handleInstallClick}
+                                        disabled={!deferredPrompt}
+                                        className="w-full bg-orwion-green hover:bg-orwion-green/90 text-white"
+                                    >
+                                        Yükle
+                                    </Button>
                                 </div>
                             )}
                         </div>

@@ -6,6 +6,9 @@ import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { GuestAuthService } from './guest-auth.service';
+import { GuestJwtStrategy } from './strategies/guest-jwt.strategy';
+import { GuestAuthController } from './guest-auth.controller';
 
 @Module({
   imports: [
@@ -20,8 +23,8 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       inject: [ConfigService],
     }),
   ],
-  providers: [AuthService, JwtStrategy],
-  controllers: [AuthController],
-  exports: [AuthService],
+  providers: [AuthService, JwtStrategy, GuestAuthService, GuestJwtStrategy],
+  controllers: [AuthController, GuestAuthController],
+  exports: [AuthService, GuestAuthService],
 })
 export class AuthModule { }

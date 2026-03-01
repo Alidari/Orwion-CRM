@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 
 export function Dashboard() {
-    const { user, isAdmin, isCustomer } = useAuth();
+    const { user, isAdmin, isCustomer, activeCompanyId } = useAuth();
     const [stats, setStats] = useState(null);
     const [recentTickets, setRecentTickets] = useState([]);
     const [expiringAssets, setExpiringAssets] = useState([]);
@@ -31,7 +31,7 @@ export function Dashboard() {
 
     useEffect(() => {
         loadDashboardData();
-    }, []);
+    }, [activeCompanyId]);
 
     const loadDashboardData = async () => {
         try {
@@ -94,8 +94,8 @@ export function Dashboard() {
                     Hoş Geldiniz, {user?.name}!
                 </h1>
                 <p className="text-white/80 text-sm md:text-base">
-                    {isAdmin 
-                        ? 'Bugünkü iş akışınıza genel bir bakış.' 
+                    {isAdmin
+                        ? 'Bugünkü iş akışınıza genel bir bakış.'
                         : 'Servis taleplerinizi ve varlıklarınızı buradan takip edebilirsiniz.'}
                 </p>
             </div>

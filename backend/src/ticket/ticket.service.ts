@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Ticket, Prisma } from '@prisma/client';
 import { NotificationService } from '../notification/notification.service';
 import { DataMapper } from '../common/utils/data-mapper';
+import { TenantHelper } from '../common/utils/tenant-helper';
 
 @Injectable()
 export class TicketService {
@@ -17,10 +18,14 @@ export class TicketService {
         private notificationService: NotificationService,
     ) { }
 
-    async create(data: any): Promise<Ticket> {
+    async create(data: any, user: any): Promise<Ticket> {
         const cleanData = DataMapper.mapAndClean(data, this.mapper);
         if (!cleanData.priority) cleanData.priority = 'medium';
         if (!cleanData.status) cleanData.status = 'pending';
+
+        // Auto-assign companyId and creator
+        cleanData.companyId = user.companyId;
+        cleanData.createdById = user.id;
 
         const ticket = await this.prisma.ticket.create({ data: cleanData });
 
@@ -41,14 +46,13 @@ export class TicketService {
         const where: Prisma.TicketWhereInput = {};
 
         // Multi-tenancy isolation
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
+        TenantHelper.applyCompanyFilter(where, user);
 
-            if (user.role === 'technician') {
-                where.assignedToId = user.id;
-            }
-        } else {
-            // Admin can filter by company
+        if (user.role === 'technician') {
+            where.assignedToId = user.id;
+        }
+
+        if (user.role === 'admin') {
             if (query.companyId || query.company_id) {
                 where.companyId = query.companyId || query.company_id;
             }
@@ -92,10 +96,7 @@ export class TicketService {
 
     async findOne(id: string, user: any): Promise<any | null> {
         const where: Prisma.TicketWhereInput = { id };
-
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
 
         const ticket = await this.prisma.ticket.findFirst({
             where,
@@ -125,10 +126,7 @@ export class TicketService {
     async update(id: string, data: any, user: any): Promise<Ticket> {
         const cleanData = DataMapper.mapAndClean(data, this.mapper);
         const where: any = { id };
-
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
 
         const oldTicket = await this.prisma.ticket.findFirst({ where });
         if (!oldTicket) throw new Error('Ticket not found');
@@ -179,9 +177,7 @@ export class TicketService {
 
     async remove(id: string, user: any): Promise<Ticket> {
         const where: any = { id };
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
         const check = await this.prisma.ticket.findFirst({ where });
         if (!check) throw new Error('Ticket not found');
 

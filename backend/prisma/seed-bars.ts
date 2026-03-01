@@ -14,11 +14,19 @@ const BARS = [
 
 async function main() {
     console.log('Seeding bars...');
+    const company = await prisma.company.findFirst();
+    if (!company) {
+        console.error('No company found to associate bars with. Please seed companies first.');
+        process.exit(1);
+    }
     for (const bar of BARS) {
         await prisma.bar.upsert({
             where: { id: bar.id },
             update: {},
-            create: bar,
+            create: {
+                ...bar,
+                companyId: company.id
+            },
         });
         console.log(`- ${bar.name} ensured.`);
     }

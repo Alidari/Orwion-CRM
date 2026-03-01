@@ -9,8 +9,8 @@ export class ProposalController {
     constructor(private readonly proposalService: ProposalService) { }
 
     @Post()
-    create(@Body() body: any) {
-        return this.proposalService.create(body);
+    create(@Body() body: any, @Request() req) {
+        return this.proposalService.create(body, req.user);
     }
 
     @Get()
@@ -19,17 +19,17 @@ export class ProposalController {
     }
 
     @Get(':id')
-    findOne(@Param('id') id: string) {
-        return this.proposalService.findOne(id);
+    findOne(@Param('id') id: string, @Request() req) {
+        return this.proposalService.findOne(id, req.user);
     }
 
     @Patch(':id')
-    update(@Param('id') id: string, @Body() body: any) {
-        return this.proposalService.update(id, body);
+    update(@Param('id') id: string, @Body() body: any, @Request() req) {
+        return this.proposalService.update(id, body, req.user);
     }
 
     @Delete(':id')
-    remove(@Param('id') id: string) {
-        return this.proposalService.remove(id);
+    remove(@Param('id') id: string, @Request() req) {
+        return this.proposalService.remove(id, req.user);
     }
 }

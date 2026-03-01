@@ -13,6 +13,15 @@ async function main() {
     await mongoClient.connect();
     const db = mongoClient.db(DB_NAME);
 
+    // Get default company for migrations
+    const orwion = await prisma.company.findFirst({ where: { name: { contains: 'Orwion' } } });
+    const defaultCompanyId = orwion?.id || (await prisma.company.findFirst())?.id;
+
+    if (!defaultCompanyId) {
+        console.error('❌ No company found in PostgreSQL. Please seed companies first.');
+        process.exit(1);
+    }
+
     console.log('🚀 Starting Data Migration...');
 
     try {
@@ -35,22 +44,22 @@ async function main() {
         await migrateProposals(db);
 
         // 7. CRM Requests
-        await migrateGuestRequests(db);
+        await migrateGuestRequests(db, defaultCompanyId);
 
         // 8. CRM Guests
-        await migrateGuests(db);
+        await migrateGuests(db, defaultCompanyId);
 
         // 9. Bar Stock
-        await migrateBarStock(db);
+        await migrateBarStock(db, defaultCompanyId);
 
         // 10. Reservations
-        await migrateReservations(db);
+        await migrateReservations(db, defaultCompanyId);
 
         // 11. Reviews
-        await migrateReviews(db);
+        await migrateReviews(db, defaultCompanyId);
 
         // 12. Menu Items
-        await migrateMenuItems(db);
+        await migrateMenuItems(db, defaultCompanyId);
 
         // 13. Inventory
         await migrateInventory(db);
@@ -240,7 +249,7 @@ async function migrateProposals(db: any) {
     console.log(`✅ Migrated ${count} proposals.`);
 }
 
-async function migrateGuestRequests(db: any) {
+async function migrateGuestRequests(db: any, defaultCompanyId: string) {
     console.log('\n🛎️ Migrating Guest Requests...');
     const requests = await db.collection('crm_requests').find({}).toArray();
     let count = 0;
@@ -267,7 +276,8 @@ async function migrateGuestRequests(db: any) {
                 whatsappSent: doc.whatsapp_sent || false,
                 createdAt: new Date(doc.created_at),
                 updatedAt: new Date(doc.updated_at || doc.created_at),
-                resolvedAt: doc.resolved_at ? new Date(doc.resolved_at) : null
+                resolvedAt: doc.resolved_at ? new Date(doc.resolved_at) : null,
+                companyId: doc.company_id || defaultCompanyId
             }
         });
         count++;
@@ -275,7 +285,7 @@ async function migrateGuestRequests(db: any) {
     console.log(`✅ Migrated ${count} guest requests.`);
 }
 
-async function migrateGuests(db: any) {
+async function migrateGuests(db: any, defaultCompanyId: string) {
     console.log('\n👤 Migrating CRM Guests...');
     const guests = await db.collection('crm_guests').find({}).toArray();
     let count = 0;
@@ -295,7 +305,8 @@ async function migrateGuests(db: any) {
                 notes: doc.notes,
                 welcomeSent: doc.welcome_sent || false,
                 createdAt: new Date(doc.created_at),
-                updatedAt: new Date(doc.created_at)
+                updatedAt: new Date(doc.created_at),
+                companyId: doc.company_id || defaultCompanyId
             }
         });
         count++;
@@ -303,7 +314,7 @@ async function migrateGuests(db: any) {
     console.log(`✅ Migrated ${count} guests.`);
 }
 
-async function migrateBarStock(db: any) {
+async function migrateBarStock(db: any, defaultCompanyId: string) {
     console.log('\n🍺 Migrating Bar Stock...');
     const stocks = await db.collection('bar_stocks').find({}).toArray();
     let count = 0;
@@ -316,7 +327,8 @@ async function migrateBarStock(db: any) {
             update: {},
             create: {
                 id: barId as string,
-                name: (barId as string).charAt(0).toUpperCase() + (barId as string).slice(1) + ' Bar'
+                name: (barId as string).charAt(0).toUpperCase() + (barId as string).slice(1) + ' Bar',
+                companyId: defaultCompanyId
             }
         });
     }
@@ -345,7 +357,7 @@ async function migrateBarStock(db: any) {
     console.log(`✅ Migrated ${count} bar stock records.`);
 }
 
-async function migrateReservations(db: any) {
+async function migrateReservations(db: any, defaultCompanyId: string) {
     console.log('\n🍽️ Migrating Reservations...');
     const reservations = await db.collection('guest_reservations').find({}).toArray();
     let count = 0;
@@ -367,7 +379,8 @@ async function migrateReservations(db: any) {
                 status: doc.status || 'pending',
                 whatsappSent: doc.whatsapp_sent || false,
                 createdAt: new Date(doc.created_at),
-                updatedAt: new Date(doc.created_at)
+                updatedAt: new Date(doc.created_at),
+                companyId: doc.company_id || defaultCompanyId
             }
         });
         count++;
@@ -375,7 +388,7 @@ async function migrateReservations(db: any) {
     console.log(`✅ Migrated ${count} reservations.`);
 }
 
-async function migrateReviews(db: any) {
+async function migrateReviews(db: any, defaultCompanyId: string) {
     console.log('\n⭐ Migrating Reviews...');
     const reviews = await db.collection('guest_reviews').find({}).toArray();
     let count = 0;
@@ -398,7 +411,8 @@ async function migrateReviews(db: any) {
                 response: doc.response,
                 url: doc.url,
                 createdAt: new Date(doc.created_at),
-                updatedAt: new Date(doc.created_at)
+                updatedAt: new Date(doc.created_at),
+                companyId: doc.company_id || defaultCompanyId
             }
         });
         count++;
@@ -406,7 +420,7 @@ async function migrateReviews(db: any) {
     console.log(`✅ Migrated ${count} reviews.`);
 }
 
-async function migrateMenuItems(db: any) {
+async function migrateMenuItems(db: any, defaultCompanyId: string) {
     console.log('\n🥗 Migrating Menu Items...');
     const items = await db.collection('menu_items').find({}).toArray();
     let count = 0;
@@ -424,7 +438,8 @@ async function migrateMenuItems(db: any) {
                 category: doc.category || 'main',
                 imageUrl: doc.image_url,
                 createdAt: new Date(doc.created_at),
-                updatedAt: new Date(doc.updated_at || doc.created_at)
+                updatedAt: new Date(doc.updated_at || doc.created_at),
+                companyId: doc.company_id || defaultCompanyId
             }
         });
         count++;

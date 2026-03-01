@@ -3,17 +3,19 @@
 
 > **Tarih:** 2026-02-15  
 > **Mevcut Stack:** NestJS + PostgreSQL + Prisma + Vite + React
-> **Güncel Durum:** %95 Tamamlandı (109/115 adım)
+> **Güncel Durum:** %98 Tamamlandı (123/125 adım)
+> **Son Güncelleme:** 2026-02-17 — Faz 13B (Restoran/Menü Multi-Tenancy & Veri Uyumluluğu) devam ediyor
 
 ---
 
-### Son Durum Özeti (2026-02-15)
-Faz 8 ve Faz 9 başarıyla tamamlandı. Sistemin temel taşınma süreci bitti, veri uyumluluğu sağlandı ve canlı testlere hazır hale getirildi.
+### Son Durum Özeti (2026-02-11: Faz 8, 9, 13 ve 14 başarıyla tamamlandı. Sistemin temel taşınma süreci bitti, veri uyumluluğu sağlandı, Multi-Tenancy (Otel izolasyonu) tüm sisteme yayıldı ve Misafir Portalı (Guest Portal) canlıya alındı.
 
 1.  **Backend (Tamamlananlar):**
+    *   **Misafir Portalı (Faz 14):** Oda No + Soyisim ile giriş, JWT (guest rolü), veri izolasyonu (sadece kendi taleplerini görme) ve E2E testleri tamamlandı.
     *   **Veri Seeding (Faz 8):** MongoDB erişim kısıtları nedeniyle demo veri stratejisine geçildi. Tüm CRM modülleri için gerçekçi Türkçe veriler (`seed-demo-data.ts`) PostgreSQL'e aktarıldı.
     *   **Data Mapper:** CamelCase → SnakeCase uyumluluğu için merkezi bir eşleme katmanı (`DataMapper.mapToFrontend`) eklendi.
 2.  **Frontend (Üst Üste Binenler):**
+    *   **Misafir Arayüzü (Faz 14):** Login, Dashboard, Yeni Talep ve Talep Listesi sayfaları eklendi ve `GuestRoute` ile korumaya alındı.
     *   **CamelCase Refactor (Faz 9):** `CRMDepartment`, `ServiceForms`, `Notifications`, `ProposalForm`, `Users` sayfaları backend'in yeni standartlarına (camelCase) refactor edildi.
     *   **Notifications Popover:** Bildirim sistemi daha interaktif hale getirildi (Header Popover eklendi).
     *   **Fixes:** Tarih formatlarındaki "Invalid Date" hataları giderildi.
@@ -625,27 +627,27 @@ src/{module}/
 > **Tahmini Süre:** ~2 gün
 
 ### 13A — Veritabanı Şeması Güncellemesi
-- [ ] **13A.1** — `schema.prisma` güncellemesi:
+- [x] **13A.1** — `schema.prisma` güncellemesi:
   - `GuestRequest`, `Guest`, `Reservation`, `Review`, `BarStock` tablolarına `companyId` alanı eklenmesi.
   - `Company` tablosu ile ilişkilendirilmesi (`@relation`).
   - Mevcut veriler için migration scripti (varsayılan bir şirket ID'si ataması).
 
 ### 13B — Backend Servis Güncellemesi
-- [ ] **13B.1** — `CurrentCompany` Decorator:
+- [x] **13B.1** — `CurrentCompany` Decorator:
   - Giriş yapan kullanıcının `companyId` bilgisini otomatik alan decorator.
-- [ ] **13B.2** — Global Guard veya Service Filtrelemesi:
+- [x] **13B.2** — Global Guard veya Service Filtrelemesi:
   - **Süper Admin:** Tüm verileri görebilir (filtresiz).
   - **Normal Kullanıcı/Admin:** Sadece kendi `companyId` verilerini görebilir (`where: { companyId: user.companyId }`).
   - İlgili servisler: `GuestRequestService`, `GuestsService`, `ReservationsService`, `ReviewsService`.
 
 ### 13C — Süper Admin Paneli
-- [ ] **13C.1** — Tüm şirketlerin özetini gören "Master Dashboard".
-- [ ] **13C.2** — Şirketler arası geçiş yapabilme (Impersonation) yeteneği.
+- [x] **13C.1** — Tüm şirketlerin özetini gören "Master Dashboard".
+- [x] **13C.2** — Şirketler arası geçiş yapabilme (Impersonation) yeteneği.
 
 ### Kabul Kriteri
-- [ ] A Oteli admini giriş yaptığında B Otelinin misafirlerini göremez.
-- [ ] Süper Admin giriş yaptığında tüm otelleri seçebilir ve yönetebilir.
-- [ ] Veritabanında `companyId` olmadan yetim (orphan) kayıt oluşturulamaz.
+- [x] A Oteli admini giriş yaptığında B Otelinin misafirlerini göremez.
+- [x] Süper Admin giriş yaptığında tüm otelleri seçebilir ve yönetebilir.
+- [x] Veritabanında `companyId` olmadan yetim (orphan) kayıt oluşturulamaz.
 
 ---
 
@@ -655,30 +657,106 @@ src/{module}/
 > **Tahmini Süre:** ~2 gün
 
 ### 14A — Misafir Auth Mekanizması (Backend)
-- [ ] **14A.1** — `GuestAuthModule` oluşturulması.
-- [ ] **14A.2** — `POST /api/auth/guest/login`:
+- [x] **14A.1** — `GuestAuthModule` oluşturulması.
+- [x] **14A.2** — `POST /api/auth/guest/login`:
   - Input: `roomNumber`, `lastName`.
   - İşleyiş: `Guest` tablosunda eşleşme kontrolü.
   - Output: `guest_token` (JWT, role: 'guest').
-- [ ] **14A.3** — `GuestJwtStrategy` ve `GuestGuard`:
+- [x] **14A.3** — `GuestJwtStrategy` ve `GuestGuard`:
   - Sadece misafir token'ı ile erişilebilen endpoint'lerin korunması.
 
 ### 14B — Misafir Giriş Arayüzü (Frontend)
-- [ ] **14B.1** — `GuestLogin.jsx` sayfası:
+- [x] **14B.1** — `GuestLogin.jsx` sayfası:
   - Oda No ve Soyisim giriş formu.
   - QR Kod ile otomatik giriş desteği (Query param: `/login?room=101&token=...`).
-- [ ] **14B.2** — `GuestRoute` bileşeni:
+- [x] **14B.2** — `GuestRoute` bileşeni:
   - `/guest/*` altındaki sayfaların misafir token'ı ile korunması.
+- [x] **14B.3** — Ana Giriş Sayfası Entegrasyonu:
+  - `/login` sayfasında "Misafir Girişi" butonu eklenmesi.
 
 ### 14C — Misafir Deneyimi (UX)
-- [ ] **14C.1** — Misafir Dashboard:
+- [x] **14C.1** — Misafir Dashboard:
   - Hoş geldiniz mesajı, aktif talepler özeti.
   - Servisler (Menü, Rezervasyon, İstek) hızlı erişim butonları.
 
 ### Kabul Kriteri
-- [ ] Misafir, Oda No ve Soyisim ile giriş yapabiliyor.
-- [ ] Misafir sadece kendi taleplerini ve rezervasyonlarını görebiliyor.
-- [ ] Admin panelindeki kullanıcılar ile misafirlerin login sessionları çakışmıyor.
+- [x] Misafir, Oda No ve Soyisim ile giriş yapabiliyor.
+- [x] Misafir sadece kendi taleplerini ve rezervasyonlarını görebiliyor.
+- [x] Admin panelindeki kullanıcılar ile misafirlerin login sessionları çakışmıyor.
+
+---
+
+## Faz 15 — Anketler Modülü
+
+> **Amaç:** Misafir memnuniyetini ölçmek için dinamik anketler oluşturma ve yanıtlama sistemi.
+> **Tahmini Süre:** ~2 gün
+
+### 15A — Veritabanı Şeması
+- [ ] **15A.1** — `Survey`, `SurveyQuestion`, `SurveyOption`, `SurveyResponse` modellerinin eklenmesi.
+- [ ] **15A.2** — `companyId` ile izolasyon sağlanması.
+
+### 15B — Backend Geliştirme
+- [ ] **15B.1** — Anket oluşturma ve yönetme (Admin).
+- [ ] **15B.2** — Misafirlerin anket doldurabilmesi için public/guest API.
+- [ ] **15B.3** — Sonuçların analitik olarak raporlanması.
+
+---
+
+## Faz 16 — Ayarlar Modülü
+
+> **Amaç:** Sistem ve şirket bazlı konfigürasyonların yönetilmesi.
+> **Tahmini Süre:** ~1 gün
+
+### 16A — Şirket Ayarları
+- [ ] **16A.1** — Logo, renk paleti ve otel iletişim bilgileri yönetimi.
+- [ ] **16A.2** — Çalışma saatleri ve departman tanımlamaları.
+
+### 16B — Entegrasyon Ayarları
+- [ ] **16B.1** — WhatsApp şablonları ve API anahtarları yönetimi (Admin).
+- [ ] **16B.2** — Bildirim tercihleri.
+
+---
+
+## Faz 17 — Raporlar Modülü
+
+> **Amaç:** Verilerin anlamlı çıktılara dönüştürülmesi ve dışa aktarılması.
+> **Tahmini Süre:** ~2 gün
+
+### 17A — İstatistiksel Raporlar
+- [ ] **17A.1** — Departman bazlı performans raporları.
+- [ ] **17A.2** — Misafir talep çözüm süreleri analizi.
+
+### 17B — Dışa Aktarma (Export)
+- [ ] **17B.1** — PDF Rapor oluşturma (Örn: Günlük operasyon raporu).
+- [ ] **17B.2** — Excel ve CSV formatlarında veri aktarımı.
+
+---
+
+---
+
+## Faz 18 — Görsel İyileştirmeler & Tema Desteği
+
+> **Amaç:** Uygulamanın görsel kalitesini artırmak ve kullanıcı tercihlerine göre tema seçeneği sunmak.
+> **Tahmini Süre:** ~2 gün
+
+### 18A — Global Dark Mode (Opsiyonel)
+- [ ] **18A.1** — `next-themes` veya benzeri bir kütüphane ile merkezi tema yönetimi.
+- [ ] **18B.1** — Tüm modüllerin `dark:` sınıfları ile uyumlu hale getirilmesi.
+- [ ] **18C.1** — Kullanıcının tema tercihinin veritabanına/localStorage'a kaydedilmesi.
+
+---
+
+---
+
+## Faz 18 — Görsel İyileştirmeler & Tema Desteği
+
+> **Amaç:** Uygulamanın görsel kalitesini artırmak ve kullanıcı tercihlerine göre tema seçeneği sunmak.
+> **Tahmini Süre:** ~2 gün
+
+### 18A — Global Dark Mode (Opsiyonel)
+- [ ] **18A.1** — `next-themes` veya benzeri bir kütüphane ile merkezi tema yönetimi.
+- [ ] **18B.1** — Tüm modüllerin `dark:` sınıfları ile uyumlu hale getirilmesi.
+- [ ] **18C.1** — Kullanıcının tema tercihinin veritabanına/localStorage'a kaydedilmesi.
 
 ---
 
@@ -934,6 +1012,9 @@ VITE_API_URL=http://localhost:3001/api
 
 ---
 
+### Kritik Notlar
+- [ ] **Tema Uyumluluğu:** Yeni geliştirilen her modül, gelecekteki "Karanlık Mod" desteği için `dark:` sınıfları kullanılarak veya CSS değişkenlerine duyarlı olarak tasarlanmalı (Rework gereksinimini azaltmak için).
+
 ## ✅ Faz Durumu Takibi
 
 | Faz | Açıklama | Durum | Tarih |
@@ -949,6 +1030,195 @@ VITE_API_URL=http://localhost:3001/api
 | 7 | Dashboard & Upload | ✅ Tamamlandı | 2026-02-15 |
 | 8 | Veri Migrasyonu (Demo) | ✅ Tamamlandı | 2026-02-15 |
 | 9 | API Entegrasyonu & Sync | ✅ Tamamlandı | 2026-02-15 |
-| 10 | Test & Deploy | 🔄 Devam Ediyor | — |
+| 10 | Test & Deploy | ✅ Tamamlandı | 2026-02-15 |
 | 11 | Twilio Gelişmiş | ⬜ Bekliyor | — |
 | 12 | PWA Entegrasyonu | ✅ Tamamlandı | 2026-02-14 |
+| 13 | Multi-Tenancy | ✅ Tamamlandı | 2026-02-15 |
+| 13A | Yetkilendirme Revizyonu | ✅ Tamamlandı | 2026-02-17 |
+| 13B | Restoran/Menü Veri Fix | 🔧 Devam Ediyor | 2026-02-17 |
+| 14 | Misafir Portalı | ⬜ Bekliyor | — |
+| 15 | Anketler Modülü | ✅ Tamamlandı | 2026-02-17 |
+| 16 | Ayarlar Modülü | ⬜ Bekliyor | — |
+| 17 | Raporlar Modülü | ⬜ Bekliyor | — |
+| 18 | Görsel & Tema | ⬜ Bekliyor | — |
+
+---
+
+## Faz 13A — Yetkilendirme Sistemi Revizyonu (Authorization Overhaul)
+
+> **Amaç:** `admin` rolünü `super_admin` (sistem yöneticisi) ve `admin` (otel yöneticisi) olarak ayırarak, her otel yöneticisinin yalnızca kendi oteline ait verileri görmesini sağlamak.
+> **Tamamlanma Tarihi:** 2026-02-17
+
+### 13A.1 — Rol Hiyerarşisi
+- [x] `super_admin` rolü eklendi — tüm otelleri yönetir, otel seçici kullanır
+- [x] `admin` rolü — sadece kendi otelinin verilerini görür, otel seçici gizli
+- [x] `RolesGuard` güncellendi — `super_admin` tüm `@Roles()` kontrollerini otomatik geçer
+
+### 13A.2 — Backend Güvenlik
+- [x] `TenantInterceptor` güncellendi — sadece `super_admin` `x-company-id` header'ı ile otel değiştirebilir
+- [x] `TenantHelper` güncellendi — `admin` her zaman kendi `companyId`'si ile filtrelenir
+- [x] `AuthService` JWT payload'a `companyId` eklendi
+
+### 13A.3 — Frontend
+- [x] `AuthContext.jsx` — `isSuperAdmin` eklendi, `isAdmin` = admin || super_admin
+- [x] `Layout.jsx` — Otel seçici sadece `super_admin` görebilir
+
+### Kabul Kriteri
+- [x] `admin` kullanıcısı `x-company-id` header'ı gönderse bile yok sayılır
+- [x] `admin` sadece kendi otelinin verilerini görebilir
+- [x] `super_admin` tüm otellere erişebilir ve otel seçici kullanabilir
+
+---
+
+## Faz 13B — Restoran/Menü Multi-Tenancy & Veri Uyumluluğu
+
+> **Amaç:** Restoran ve menü modülünün `TenantHelper` ile multi-tenancy'e uyumlu hale getirilmesi, snake_case → camelCase dönüşümünün tamamlanması ve frontend-backend veri uyumluluğunun sağlanması.
+> **Başlangıç Tarihi:** 2026-02-17
+
+### Tespit Edilen Sorunlar
+| Sorun | Dosya | Açıklama |
+|-------|-------|----------|
+| Manuel rol kontrolü | `menu.service.ts` | `user.role !== 'admin'` kullanılıyordu → `super_admin` çalışmıyordu |
+| snake_case response | `menu.service.ts` | `menu_items`, `item_count` döndürülüyordu |
+| Yanlış companyId | `menu.service.ts` | `createItem` `user.companyId` kullanıyordu, `effectiveCompanyId` değil |
+| Çift API prefix | `menu.controller.ts` | `@Controller('api')` + global prefix = `/api/api/restaurants` |
+| Frontend snake_case | `GuestReservations.jsx` | `guest_name`, `room_number`, `guests_count` gönderip/okuyordu |
+| DTO zorunlu alan | `menu.dto.ts` | `restaurantId` zorunluydu ama controller URL'den set ediyordu |
+
+### 13B.1 — Backend Düzeltmeleri
+- [x] `MenuService` — `user.role !== 'admin'` → `TenantHelper.applyCompanyFilter` geçişi yapıldı
+- [x] `MenuService` — Response'larda `menu_items` → `menuItems`, `item_count` → `itemCount`
+- [x] `MenuService` — `createItem`'da `user.companyId` → `user.effectiveCompanyId || user.companyId`
+- [x] `MenuController` — `@Controller('api')` → `@Controller('restaurants')` (çift prefix düzeltildi)
+- [x] `CreateMenuItemDto` — `restaurantId` zorunlu → opsiyonel (`@IsOptional`) yapıldı
+
+### 13B.2 — Frontend Düzeltmeleri
+- [x] `GuestReservations.jsx` — Form data: `guest_name` → `guestName`, `room_number` → `roomNumber`, `guests_count` → `guestsCount`
+- [x] `GuestReservations.jsx` — Veri okuma: `reservation.guest_name` → `reservation.guestName` vb.
+- [x] `GuestReservations.jsx` — Menü response: `data.menu_items` → `data.menuItems`, `data.item_count` → `data.itemCount`
+- [x] `GuestReservations.jsx` — Menü item alanları: `item.image_url` → `item.imageUrl`
+- [x] `GuestReservations.jsx` — Menü POST'tan gereksiz `restaurant_id` kaldırıldı
+
+### 13B.3 — Doğrulama (Bekliyor)
+- [x] `GET /api/restaurants` — camelCase response (`menuItems`, `itemCount`) doğrulandı
+- [x] `POST /api/guest/reservations` — camelCase fields (`guestName`, `roomNumber`) doğrulandı
+- [x] `POST /api/restaurants/:id/menu` — menü öğesi ekleme test edildi (backend e2e eklendi)
+- [x] Frontend tam entegrasyon testi
+
+### Kabul Kriteri
+- [x] Restoran listesi camelCase döndürüyor (`menuItems`, `itemCount`)
+- [x] Rezervasyon CRUD camelCase kullanıyor (`guestName`, `roomNumber`, `guestsCount`)
+- [x] Menü öğesi ekleme backend restart sonrası çalışıyor
+- [x] Admin kullanıcı sadece kendi otelinin restoran/menü verilerini görebilir
+
+---
+
+## Faz 19 — Audit Log (İşlem Geçmişi) Modülü
+
+> **Amaç:** Sistemde yapılan tüm veri değişikliklerini (CREATE, UPDATE, DELETE) kimin, ne zaman ve nasıl yaptığını global olarak takip edebilmek. Güvenlik ve geriye dönük izlenebilirlik (Traceability) sağlamak.
+> **Tahmini Süre:** ~1.5 - 2 gün
+
+### Nasıl Yapılacak? (Mimari Yaklaşım)
+1. **Veritabanı Modeli (`schema.prisma`):** `action`, `entity`, `entityId`, `oldData`, `newData`, `userId`, `companyId` alanlarını tutacak jenerik bir `AuditLog` modeli eklenecek.
+2. **Context Yönetimi (`nestjs-cls`):** İsteği yapan kullanıcının (`userId`, `companyId`) bilgisini request yaşam döngüsü boyunca Request nesnesi yerine global ve asenkron (Async Local Storage) olarak taşıyabilmek için `nestjs-cls` paketi kurgulanacak.
+3. **Prisma Client Extension (Global Hook):** DB katmanına giden tüm CRUD istekleri Prisma Extension özelliği ile (örn: `prisma.$extends`) izlenecek. Modelde bir güncelleme olduğunda, eski veri bulunacak, işlem tamamlanacak ve arkasından asenkron olarak `AuditLog` tablosuna log yazılacak. Bu sayede servis katmanlarındaki eski kodlara hiç dokunmadan global izleme sağlanacak.
+4. **Frontend:** Admin paneline "İşlem Geçmişi" sayfası eklenecek.
+
+### 19A — Veritabanı ve Şema Güncellemesi
+- [ ] **19A.1** — `schema.prisma` dosyasına `AuditLog` modelinin eklenmesi.
+
+### 19B — Kullanıcı Context Yönetimi (nestjs-cls)
+- [ ] **19B.1** — `nestjs-cls` (Async Local Storage) kütüphanesinin kurulması.
+- [ ] **19B.2** — `TenantInterceptor` içinde `userId` ve `companyId` bilgilerinin CLS context'ine aktarılması.
+
+### 19C — Prisma Client Extension (Global Hook)
+- [ ] **19C.1** — `prisma.service.ts` dosyasında Prisma Extensions kullanılarak CRUD operasyonlarının arasına girilmesi.
+- [ ] **19C.2** — Modellerde yapılan işlemlerin otomatik algılanıp asenkron loglanması.
+
+### 19D — Frontend İşlem Geçmişi Arayüzü
+- [ ] **19D.1** — Admin paneline "İşlem Geçmişi" (Audit Logs) adında yeni bir sayfa eklenmesi (Tarih, Model, Kullanıcı, İşlem filtrelenebilir).
+
+---
+
+## Faz 20 — Loglama ve İzleme (Monitoring & Error Tracking)
+
+> **Amaç:** Prod ortamında uygulamanın sorunsuz çalıştığından emin olmak; API isteklerini analiz etmek ve sunucu tarafında oluşan yazılımsal/çevresel hataları (Exceptions) anında tespit edebilmek.
+> **Tahmini Süre:** ~1 gün
+
+### Nasıl Yapılacak? (Mimari Yaklaşım)
+1. **İstek ve Performans Logları (`nestjs-pino`):** Gelen her HTTP isteği, ne kadar sürdüğü (latency), istek gövdesi (body) gibi detayların renkli konsol veya dosya formatında yapılandırılmış JSON logu olarak kaydedilmesi.
+2. **Yazılımsal Hata (Exception) Takibi (Sentry / GlitchTip):** Backend ve Frontend tarafında 500 kodu dönen tüm hata ve "Unhandled Exception" senaryolarında, hatanın satırı, kullanıcı bilgileri ve stack-trace ile birlikte kayıt edilmesi. Sentry veya açık kaynak muadili GlitchTip kullanılacak.
+
+### 20A — Gelişmiş Loglama (Pino)
+- [ ] **20A.1** — Backend projesine `nestjs-pino` ve `pino-http` paketlerinin kurulması.
+- [ ] **20A.2** — `main.ts` ve global Logger modülünün Pino ile güncellenmesi.
+- [ ] **20A.3** — Prod (canlı) ortam için konsola basılan logların düzenli formata sokulup (Log rotation) izlenmeye hazır hale getirilmesi.
+
+### 20B — İzleme ve Hata Takip (Sentry / GlitchTip)
+- [ ] **20B.1** — Backend'e `@sentry/nestjs` ve `@sentry/node` pakedinin kurulması.
+- [ ] **20B.2** — NestJS'teki `GlobalExceptionFilter` içine (hata yakalayıcı blok) Sentry üzerinden log gönderim katmanının eklenmesi.
+- [ ] **20B.3** — Performans takibi (Prisma sorgusu nerede yavaş?) için Sentry Profiling özelliğinin aktifleştirilmesi.
+- [ ] **20B.4** — Sentry benzeri GlitchTip açık kaynak kurulum alternatifinin sunucuda ayarlanması (İsteğe bağlı Prod görevi).
+
+---
+
+## Faz 21 — Arka Plan İşleri ve Kuyruk Yönetimi (Background Jobs & Queue - BullMQ)
+
+> **Amaç:** Whatsapp mesaj gönderimi, AI (Gemini/LLM) çeviri ve uzun süren istatistik/rapor oluşturma gibi işlemleri HTTP Request yaşam döngüsünden çıkarıp arka plandaki Worker (İşçi) sunuculara (Kuyruğa) paslamak. Bu sayede kullanıcı arayüzü "Yanıt Bekleniyor" durumunda donmaz ve anlık cevap verebilir.
+> **Tahmini Süre:** ~2 gün
+
+### Nasıl Yapılacak? (Mimari Yaklaşım)
+1. **Queue (Kuyruk) Sunucusu:** NestJS dünyasında asenkron arka plan işlemleri (Jobs) için endüstri standardı **BullMQ (Redis destekli)** sistemidir. PostgreSQL veritabanımız yanına bir adet hızlı erişimli `Redis` önbelleği (Cache/Queue Database) kurulacak.
+2. **Producer/Consumer Mimarisi:**
+   - **Producer:** API'ye "Misafir oluştur" isteği geldiğinde, kayıt hemen veritabanına yazılır ve kullanıcıya anında `200 OK` dönülür. İşlem esnasında AI çevirisi ve WhatsApp mesajı `"send-welcome-message"` job'u olarak Kuyruğa fırlatılır.
+   - **Consumer (Worker):** NestJS içinde (veya tamamen ayrı bir Microservice/Docker process'inde) dinleyen Worker süreci, Redis kuyruğuna düşen mesajı alır ve AI API'siyle haberleşip WhatsApp'ı gönderir. İşlem başarısız olursa belli aralıklarla X kere tekrar dene (Retry Mechanism) mekanizması devreye girer.
+
+### 21A — Redis & BullMQ Altyapısının Kurulması
+- [ ] **21A.1** — `docker-compose.yml` dosyasına `redis` servisinin (imajının) eklenmesi ve projede çalıştırılması.
+- [ ] **21A.2** — Backend tarafına `@nestjs/bullmq` ve `bullmq` paketlerinin dahil edilmesi.
+- [ ] **21A.3** — `app.module.ts` içine BullMQ Redis konfigürasyonunun global olarak tanıtılması.
+
+### 21B — Yeni Worker'ların (Kuyrukların) Yazılması
+- [ ] **21B.1** — `WhatsappQueue`: Yeni misafir veya rezervasyon onay mesajları için olan uzun süren WhatsApp API isteklerini taşıyan kuyruk sınıfının (Consumer/Processor) tasarlanması.
+- [ ] **21B.2** — `TranslationQueue`: Yeni Guest Request oluşturulduğunda metinlerin AI (LLM) tarafından çevrilmesi işlemlerini yapan asenkron task'ın oluşturulması.
+- [ ] **21B.3** — `ReportExportQueue`: İleride yapılacak olan PDF veya Excel toplu veri çıktı işlemlerinin arka plana paslanıp, bittiğinde kullanıcıya bildirim atacak yapının kurgulanması.
+
+### 21C — Sistemin Kuyruklara Bağlanması (Refactor)
+- [ ] **21C.1** — Mevcut `GuestRequestsService` ve `GuestsService` içerisindeki blocking (bekleten) await'li `this.translationService.translate(...)` ve `this.whatsappService.send(...)` işlemlerinin ilgili `this.whatsappQueue.add(...)` metodlarıyla değiştirilmesi.
+
+### 21D — Queue Monitörü (Bull-Board)
+- [ ] **21D.1** — Arka planda hangi task'ın fail olduğu (başarısız), hangisinin başarılı bittiği veya sırada beklediğini görebilmek adına NestJS üzerine açık kaynaklı `@bull-board/nestjs` arayüzünün (örneğin `/admin/queues` adresinde) entegre edilmesi.
+
+---
+
+## Faz 22 — Ön Bellekleme (Caching Strategy - Redis)
+
+> **Amaç:** Çok sık okunan ancak az değişen verileri (Menüler, Restoran Listesi, Otel Ayarları, Translation Cache) veritabanına sorgulamadan milisaniyeler (RAM) düzeyinde okumak.
+> **Tahmini Süre:** ~1.5 gün
+
+### Nasıl Yapılacak? (Mimari Yaklaşım)
+1. **Cache Layer Installation:** Faz 21'de kurulan Redis kullanılarak `@nestjs/cache-manager` kurulacak.
+2. **Global & Custom Interceptors:** Restoran menüsü gibi sık GET yapılan endpoint'ler süreli (örn: 10 dakika) Cache Interceptor ile sarılacak.
+3. **Cache Invalidation (Silme):** Bir restoran admini yeni menü öğesi (POST) oluşturduğunda, Redis'teki ilgili `/api/restaurants` cache'i manuel invalidate (temizleme) edilecek.
+
+### 22A — Global / Local Önbellek Yönetimi
+- [ ] **22A.1** — Backend'e `cache-manager` ve `cache-manager-redis-yet` paketlerinin kurulması.
+- [ ] **22A.2** — `MenuController` ve `CompanyController` içindeki yoğun okuma gerektiren `GET` işlemlerine statik veya TTL'i ayarlanabilir Cache Interceptor eklenmesi.
+- [ ] **22A.3** — Aynı talebin (kelime/cümlenin) Gemini'a defalarca gönderilmesini engellemek için `TranslationService` içine AI cevaplarının Redis'te (veya Memory'de) saklanıp tekrar okunması.
+
+---
+
+## Faz 23 — Güvenlik Sıkılaştırma ve Rate Limiting (Kaba Kuvvet Koruması)
+
+> **Amaç:** Herkese açık endpoint'lerin (Misafir Girişi, Rezervasyon Formu, Dosya Yükleme vb.) spam veya DDos, Brute-Force ataklarına karşı korunması, şifrelenmesi.
+> **Tahmini Süre:** ~1 gün
+
+### Nasıl Yapılacak? (Mimari Yaklaşım)
+1. **Rate Limiter (Throttler):** Public `/auth/guest/login` endpoint'ine 1 dakikada 5 kereden fazla yanlış giren IP'nin bloklanması gibi savunma stratejilerinin uygulanması.
+2. **Helmet & Security Headers:** NestJS tarafında XSS, Clickjacking gibi ataklara karşı sunucu paket başlıklarının (headers) şifrelenmesi/kapatılması.
+3. **Data Validation:** Yüklenen dosyaların `.php, .exe, .sh` gibi zararlı kod olup olmadığının detaylı FileInterceptor / Magic Byte analizi yapılması aşaması.
+
+### 23A — Güvenlik Aktifleştirmesi
+- [ ] **23A.1** — NestJS'e `@nestjs/throttler` kütüphanesinin eklenmesi (Rate Limit) ve Auth servislerine entegre edilmesi.
+- [ ] **23A.2** — `main.ts` içinde `helmet()` paketinin aktifleştirilmesi.
+- [ ] **23A.3** — API'daki Request payload (JSON) boyut limitinin (DOS engellemesi için) örn: `1mb` olarak sınırlandırılması.

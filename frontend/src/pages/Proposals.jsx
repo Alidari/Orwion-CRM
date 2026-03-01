@@ -12,7 +12,7 @@ import { formatDate, formatCurrency, getStatusColor, getStatusLabel } from '../l
 import { Plus, Search, FileText, ChevronRight, Building2, Calendar, TrendingUp } from 'lucide-react';
 
 export function Proposals() {
-    const { isAdmin } = useAuth();
+    const { isAdmin, activeCompanyId } = useAuth();
     const [searchParams] = useSearchParams();
     const [proposals, setProposals] = useState([]);
     const [companies, setCompanies] = useState([]);
@@ -23,7 +23,7 @@ export function Proposals() {
 
     useEffect(() => {
         loadData();
-    }, [statusFilter, companyFilter]);
+    }, [statusFilter, companyFilter, activeCompanyId]);
 
     const loadData = async () => {
         try {

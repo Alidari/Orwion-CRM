@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { WhatsappService } from '../integrations/whatsapp/whatsapp.service';
 import { CreateReservationDto, UpdateReservationDto } from './dto/reservation.dto';
+import { TenantHelper } from '../common/utils/tenant-helper';
 
 @Injectable()
 export class ReservationsService {
@@ -20,10 +21,7 @@ export class ReservationsService {
 
     async findAll(user: any, date?: string) {
         const where: any = {};
-
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
 
         if (date) {
             where.date = date;
@@ -39,7 +37,7 @@ export class ReservationsService {
         const reservation = await this.prisma.reservation.create({
             data: {
                 ...dto,
-                companyId: user.companyId
+                companyId: user.effectiveCompanyId || user.companyId
             },
         });
 
@@ -81,9 +79,7 @@ ${this.HOTEL_NAME}`;
 
     async update(id: string, dto: UpdateReservationDto, user: any) {
         const where: any = { id };
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
 
         const check = await this.prisma.reservation.findFirst({ where });
         if (!check) throw new NotFoundException('Reservation not found');
@@ -96,9 +92,7 @@ ${this.HOTEL_NAME}`;
 
     async remove(id: string, user: any) {
         const where: any = { id };
-        if (user.role !== 'admin') {
-            where.companyId = user.companyId;
-        }
+        TenantHelper.applyCompanyFilter(where, user);
 
         const check = await this.prisma.reservation.findFirst({ where });
         if (!check) throw new NotFoundException('Reservation not found');

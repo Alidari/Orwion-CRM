@@ -18,8 +18,17 @@ async function bootstrap() {
     };
 
     try {
+        // Fetch a company for the test user
+        const company = await (service as any).prisma.company.findFirst();
+        const dummyUser = {
+            id: 'test-user-id',
+            role: 'admin',
+            companyId: company?.id || 'default-company-id',
+            name: 'Integration Tester'
+        };
+
         console.log('📝 Creating Guest Request...');
-        const request = await service.create(testData);
+        const request = await service.create(testData, dummyUser);
 
         console.log('✅ Request Created Successfully!');
         console.log('--------------------------------');

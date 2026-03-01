@@ -12,9 +12,16 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
     const token = localStorage.getItem('token');
+    const activeCompanyId = localStorage.getItem('activeCompanyId');
+
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
+
+    if (activeCompanyId) {
+        config.headers['x-company-id'] = activeCompanyId;
+    }
+
     return config;
 });
 
@@ -22,9 +29,14 @@ api.interceptors.response.use(
     (response) => response,
     (error) => {
         if (error.response?.status === 401) {
+            const isGuestPath = window.location.pathname.startsWith('/guest');
             localStorage.removeItem('token');
             localStorage.removeItem('user');
-            window.location.href = '/login';
+
+            // Login sayfalarındayken zaten hata mesajı gösteriliyor, redirect yapma
+            if (!window.location.pathname.includes('login')) {
+                window.location.href = isGuestPath ? '/guest/login' : '/login';
+            }
         }
         return Promise.reject(error);
     }
@@ -32,6 +44,7 @@ api.interceptors.response.use(
 
 export const authAPI = {
     login: (data) => api.post('/auth/login', data),
+    guestLogin: (data) => api.post('/auth/guest/login', data),
     register: (data) => api.post('/auth/register', data),
     getMe: () => api.get('/auth/me'),
 };

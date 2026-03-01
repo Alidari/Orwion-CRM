@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, Request } from '@nestjs/common';
 import { AssetService } from './asset.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -13,29 +13,29 @@ export class AssetController {
 
     @Post()
     @Roles('admin')
-    create(@Body() createAssetDto: CreateAssetDto) {
-        return this.assetService.create(createAssetDto);
+    create(@Body() createAssetDto: CreateAssetDto, @Request() req) {
+        return this.assetService.create(createAssetDto, req.user);
     }
 
     @Get()
-    findAll(@Query() query: any) {
-        return this.assetService.findAll(query);
+    findAll(@Query() query: any, @Request() req) {
+        return this.assetService.findAll(query, req.user);
     }
 
     @Get(':id')
-    findOne(@Param('id') id: string) {
-        return this.assetService.findOne(id);
+    findOne(@Param('id') id: string, @Request() req) {
+        return this.assetService.findOne(id, req.user);
     }
 
     @Patch(':id')
     @Roles('admin')
-    update(@Param('id') id: string, @Body() updateAssetDto: UpdateAssetDto) {
-        return this.assetService.update(id, updateAssetDto);
+    update(@Param('id') id: string, @Body() updateAssetDto: UpdateAssetDto, @Request() req) {
+        return this.assetService.update(id, updateAssetDto, req.user);
     }
 
     @Delete(':id')
     @Roles('admin')
-    remove(@Param('id') id: string) {
-        return this.assetService.remove(id);
+    remove(@Param('id') id: string, @Request() req) {
+        return this.assetService.remove(id, req.user);
     }
 }

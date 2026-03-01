@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, Request } from '@nestjs/common';
 import { InventoryService } from './inventory.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -13,29 +13,29 @@ export class InventoryController {
 
     @Post()
     @Roles('admin')
-    create(@Body() createInventoryDto: CreateInventoryDto) {
-        return this.inventoryService.create(createInventoryDto);
+    create(@Body() createInventoryDto: CreateInventoryDto, @Request() req) {
+        return this.inventoryService.create(createInventoryDto, req.user);
     }
 
     @Get()
-    findAll(@Query() query: any) {
-        return this.inventoryService.findAll(query);
+    findAll(@Query() query: any, @Request() req) {
+        return this.inventoryService.findAll(query, req.user);
     }
 
     @Get(':id')
-    findOne(@Param('id') id: string) {
-        return this.inventoryService.findOne(id);
+    findOne(@Param('id') id: string, @Request() req) {
+        return this.inventoryService.findOne(id, req.user);
     }
 
     @Patch(':id')
     @Roles('admin')
-    update(@Param('id') id: string, @Body() updateInventoryDto: UpdateInventoryDto) {
-        return this.inventoryService.update(id, updateInventoryDto);
+    update(@Param('id') id: string, @Body() updateInventoryDto: UpdateInventoryDto, @Request() req) {
+        return this.inventoryService.update(id, updateInventoryDto, req.user);
     }
 
     @Delete(':id')
     @Roles('admin')
-    remove(@Param('id') id: string) {
-        return this.inventoryService.remove(id);
+    remove(@Param('id') id: string, @Request() req) {
+        return this.inventoryService.remove(id, req.user);
     }
 }

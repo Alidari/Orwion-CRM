@@ -12,7 +12,7 @@ import { formatDate, getStatusColor, getStatusLabel, getCategoryColor, getCatego
 import { Plus, Search, Server, ChevronRight, Calendar, Shield, Building2 } from 'lucide-react';
 
 export function Assets() {
-    const { isAdmin } = useAuth();
+    const { isAdmin, activeCompanyId } = useAuth();
     const [searchParams] = useSearchParams();
     const [assets, setAssets] = useState([]);
     const [companies, setCompanies] = useState([]);
@@ -24,7 +24,7 @@ export function Assets() {
 
     useEffect(() => {
         loadData();
-    }, [categoryFilter, statusFilter, companyFilter]);
+    }, [categoryFilter, statusFilter, companyFilter, activeCompanyId]);
 
     const loadData = async () => {
         try {
