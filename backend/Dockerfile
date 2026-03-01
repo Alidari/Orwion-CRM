@@ -1,28 +1,35 @@
-# Build stage
-FROM node:20-alpine AS builder
+# Aşama 1: Builder (Derleme Aşaması)
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-COPY package*.json ./
+# Paket dosyalarını kopyala
+COPY package.json yarn.lock ./
 COPY prisma ./prisma/
 
-RUN npm install
+# BÜTÜN paketleri (dev dahil) kur
+RUN yarn install --frozen-lockfile
 
+# Tüm kodu kopyala
 COPY . .
 
+# Prisma'yı oluştur ve kodu derle (dist klasörünü yarat)
 RUN npx prisma generate
-RUN npm run build
+RUN yarn build
 
-# Production stage
-FROM node:20-alpine
+# Aşama 2: Production (Canlı Ortam Aşaması)
+FROM node:22-alpine
 
 WORKDIR /app
 
-COPY --from=builder /app/package*.json ./
-COPY --from=builder /app/node_modules ./node_modules
+# Sadece çalışmak için gereken (production) paketleri kur
+COPY package.json yarn.lock ./
+COPY prisma ./prisma/
+RUN yarn install --production --frozen-lockfile
+RUN npx prisma generate
+
+# Derlenmiş kodu (dist) birinci aşamadan (builder'dan) alıp buraya kopyala
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/prisma ./prisma
 
-EXPOSE 3001
-
-CMD ["npm", "run", "start:prod"]
+# Uygulamayı başlat
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]
