@@ -1,0 +1,398 @@
+[
+  {
+    "id": "37ae7043-b140-4661-bfd8-43ab2f8f59bb",
+    "companyId": "f7b9675c-88e0-44e8-afd7-96bb0a1948ac",
+    "code": "tr",
+    "name": "Türkçe",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.464Z",
+    "updatedAt": "2026-03-03T18:37:12.464Z"
+  },
+  {
+    "id": "82493cf0-b33a-4ebf-86ee-023376ba9b85",
+    "companyId": "f7b9675c-88e0-44e8-afd7-96bb0a1948ac",
+    "code": "en",
+    "name": "English",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.470Z",
+    "updatedAt": "2026-03-03T18:37:12.470Z"
+  },
+  {
+    "id": "58aff766-5eda-479e-b675-a825f879692f",
+    "companyId": "f7b9675c-88e0-44e8-afd7-96bb0a1948ac",
+    "code": "de",
+    "name": "Deutsch",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.473Z",
+    "updatedAt": "2026-03-03T18:37:12.473Z"
+  },
+  {
+    "id": "09214a49-b61f-42d7-84af-41686f4b6e5b",
+    "companyId": "f7b9675c-88e0-44e8-afd7-96bb0a1948ac",
+    "code": "ru",
+    "name": "Русский",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.477Z",
+    "updatedAt": "2026-03-03T18:37:12.477Z"
+  },
+  {
+    "id": "db39bec5-3634-4c2b-b49f-99b4025ee791",
+    "companyId": "d78bb3b3-9fc5-4d41-9ffd-bdd3a0566dac",
+    "code": "tr",
+    "name": "Türkçe",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.481Z",
+    "updatedAt": "2026-03-03T18:37:12.481Z"
+  },
+  {
+    "id": "be831c27-ebaf-4639-8494-5133afd9e4be",
+    "companyId": "d78bb3b3-9fc5-4d41-9ffd-bdd3a0566dac",
+    "code": "en",
+    "name": "English",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.484Z",
+    "updatedAt": "2026-03-03T18:37:12.484Z"
+  },
+  {
+    "id": "cf9fe903-7d5e-4bf6-af70-b7ec4647e3c2",
+    "companyId": "d78bb3b3-9fc5-4d41-9ffd-bdd3a0566dac",
+    "code": "de",
+    "name": "Deutsch",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.487Z",
+    "updatedAt": "2026-03-03T18:37:12.487Z"
+  },
+  {
+    "id": "50061c0f-0e3b-4a68-a05e-7b668e1f69dd",
+    "companyId": "d78bb3b3-9fc5-4d41-9ffd-bdd3a0566dac",
+    "code": "ru",
+    "name": "Русский",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.490Z",
+    "updatedAt": "2026-03-03T18:37:12.490Z"
+  },
+  {
+    "id": "06a1190b-ce44-4409-86de-f2daaec0f7fe",
+    "companyId": "77b52a51-de2f-459c-9dfb-7a98c3550aed",
+    "code": "tr",
+    "name": "Türkçe",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.493Z",
+    "updatedAt": "2026-03-03T18:37:12.493Z"
+  },
+  {
+    "id": "ec6c0220-1399-40dc-994b-72bf3b8c11f4",
+    "companyId": "77b52a51-de2f-459c-9dfb-7a98c3550aed",
+    "code": "en",
+    "name": "English",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.496Z",
+    "updatedAt": "2026-03-03T18:37:12.496Z"
+  },
+  {
+    "id": "72e0a212-e9ca-45f1-a878-59faa84e4f11",
+    "companyId": "77b52a51-de2f-459c-9dfb-7a98c3550aed",
+    "code": "de",
+    "name": "Deutsch",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.499Z",
+    "updatedAt": "2026-03-03T18:37:12.499Z"
+  },
+  {
+    "id": "f139dddb-2cda-42ba-b3ab-70d92f7182e9",
+    "companyId": "77b52a51-de2f-459c-9dfb-7a98c3550aed",
+    "code": "ru",
+    "name": "Русский",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.501Z",
+    "updatedAt": "2026-03-03T18:37:12.501Z"
+  },
+  {
+    "id": "a4eeb544-c9c9-49c9-a27d-de343ecb634b",
+    "companyId": "bd35f06e-dfbf-4795-996e-f1f0988ed02b",
+    "code": "tr",
+    "name": "Türkçe",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.504Z",
+    "updatedAt": "2026-03-03T18:37:12.504Z"
+  },
+  {
+    "id": "ab6c492d-4996-4f33-9f1e-5996bb7b44eb",
+    "companyId": "bd35f06e-dfbf-4795-996e-f1f0988ed02b",
+    "code": "en",
+    "name": "English",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.507Z",
+    "updatedAt": "2026-03-03T18:37:12.507Z"
+  },
+  {
+    "id": "a6b900de-e4c0-4891-9ee4-f8f2fa6e4151",
+    "companyId": "bd35f06e-dfbf-4795-996e-f1f0988ed02b",
+    "code": "de",
+    "name": "Deutsch",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.510Z",
+    "updatedAt": "2026-03-03T18:37:12.510Z"
+  },
+  {
+    "id": "1f934507-d6c9-42e3-97af-f527223d3587",
+    "companyId": "bd35f06e-dfbf-4795-996e-f1f0988ed02b",
+    "code": "ru",
+    "name": "Русский",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.513Z",
+    "updatedAt": "2026-03-03T18:37:12.513Z"
+  },
+  {
+    "id": "25cf42a5-fe9a-4a50-8cb2-559e7bfc301b",
+    "companyId": "ae2e6baf-25f1-4513-8324-2c4956f6bdd2",
+    "code": "tr",
+    "name": "Türkçe",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.516Z",
+    "updatedAt": "2026-03-03T18:37:12.516Z"
+  },
+  {
+    "id": "6cca640b-fd4f-4164-9ec8-d2ac24fb0374",
+    "companyId": "ae2e6baf-25f1-4513-8324-2c4956f6bdd2",
+    "code": "en",
+    "name": "English",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.518Z",
+    "updatedAt": "2026-03-03T18:37:12.518Z"
+  },
+  {
+    "id": "7e562f17-7e18-4423-b64b-72014d0b75a6",
+    "companyId": "ae2e6baf-25f1-4513-8324-2c4956f6bdd2",
+    "code": "de",
+    "name": "Deutsch",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.521Z",
+    "updatedAt": "2026-03-03T18:37:12.521Z"
+  },
+  {
+    "id": "ca733afc-8108-4dc3-b09d-4f6f5295af97",
+    "companyId": "ae2e6baf-25f1-4513-8324-2c4956f6bdd2",
+    "code": "ru",
+    "name": "Русский",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.524Z",
+    "updatedAt": "2026-03-03T18:37:12.524Z"
+  },
+  {
+    "id": "582b6655-83dd-494c-9c91-81b16e4e1bf9",
+    "companyId": "79c788df-5130-4e9d-9fd4-63321d48e3be",
+    "code": "tr",
+    "name": "Türkçe",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.527Z",
+    "updatedAt": "2026-03-03T18:37:12.527Z"
+  },
+  {
+    "id": "d065b769-763a-4d47-9fa5-58cec48c686b",
+    "companyId": "79c788df-5130-4e9d-9fd4-63321d48e3be",
+    "code": "en",
+    "name": "English",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.530Z",
+    "updatedAt": "2026-03-03T18:37:12.530Z"
+  },
+  {
+    "id": "2ba12bcd-e89d-4faa-9ef1-cded8aa20915",
+    "companyId": "79c788df-5130-4e9d-9fd4-63321d48e3be",
+    "code": "de",
+    "name": "Deutsch",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.533Z",
+    "updatedAt": "2026-03-03T18:37:12.533Z"
+  },
+  {
+    "id": "5d3e067d-91da-43a9-be87-371b6d7c8a18",
+    "companyId": "79c788df-5130-4e9d-9fd4-63321d48e3be",
+    "code": "ru",
+    "name": "Русский",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.536Z",
+    "updatedAt": "2026-03-03T18:37:12.536Z"
+  },
+  {
+    "id": "abefe083-9acb-4622-bf93-43e179cc618f",
+    "companyId": "0956f709-a51f-400d-b5da-6415567aff22",
+    "code": "tr",
+    "name": "Türkçe",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.538Z",
+    "updatedAt": "2026-03-03T18:37:12.538Z"
+  },
+  {
+    "id": "9a3a4407-3a97-45ba-bde1-b46a52c19c86",
+    "companyId": "0956f709-a51f-400d-b5da-6415567aff22",
+    "code": "en",
+    "name": "English",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.541Z",
+    "updatedAt": "2026-03-03T18:37:12.541Z"
+  },
+  {
+    "id": "5b9393c8-2af9-41a8-906b-502c0e0707c3",
+    "companyId": "0956f709-a51f-400d-b5da-6415567aff22",
+    "code": "de",
+    "name": "Deutsch",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.544Z",
+    "updatedAt": "2026-03-03T18:37:12.544Z"
+  },
+  {
+    "id": "f1adc516-7226-4a4e-b82c-f12277512251",
+    "companyId": "0956f709-a51f-400d-b5da-6415567aff22",
+    "code": "ru",
+    "name": "Русский",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.546Z",
+    "updatedAt": "2026-03-03T18:37:12.546Z"
+  },
+  {
+    "id": "bceea68a-be8d-422f-b12a-23312aa47caa",
+    "companyId": "6f7fae38-ce88-44c8-9cac-de56d8665435",
+    "code": "tr",
+    "name": "Türkçe",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.550Z",
+    "updatedAt": "2026-03-03T18:37:12.550Z"
+  },
+  {
+    "id": "17b6eeeb-1181-45c5-aa20-928e076fdf56",
+    "companyId": "6f7fae38-ce88-44c8-9cac-de56d8665435",
+    "code": "en",
+    "name": "English",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.553Z",
+    "updatedAt": "2026-03-03T18:37:12.553Z"
+  },
+  {
+    "id": "b467c2e8-03ae-469f-8e68-d60257541a3e",
+    "companyId": "6f7fae38-ce88-44c8-9cac-de56d8665435",
+    "code": "de",
+    "name": "Deutsch",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.557Z",
+    "updatedAt": "2026-03-03T18:37:12.557Z"
+  },
+  {
+    "id": "0e3a9353-e240-4a99-ab22-89e81b7394d8",
+    "companyId": "6f7fae38-ce88-44c8-9cac-de56d8665435",
+    "code": "ru",
+    "name": "Русский",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.560Z",
+    "updatedAt": "2026-03-03T18:37:12.560Z"
+  },
+  {
+    "id": "7d2256d7-867d-44dc-952d-25f1295d790a",
+    "companyId": "5ca28802-51ba-4659-a3fb-2bb1cc4f787e",
+    "code": "tr",
+    "name": "Türkçe",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.563Z",
+    "updatedAt": "2026-03-03T18:37:12.563Z"
+  },
+  {
+    "id": "b3e5269e-326e-453d-9984-53a85de02374",
+    "companyId": "5ca28802-51ba-4659-a3fb-2bb1cc4f787e",
+    "code": "en",
+    "name": "English",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.566Z",
+    "updatedAt": "2026-03-03T18:37:12.566Z"
+  },
+  {
+    "id": "7f28cdf3-0240-4239-8b7e-829f5f26c321",
+    "companyId": "5ca28802-51ba-4659-a3fb-2bb1cc4f787e",
+    "code": "de",
+    "name": "Deutsch",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.569Z",
+    "updatedAt": "2026-03-03T18:37:12.569Z"
+  },
+  {
+    "id": "093325bd-7379-40e7-bdc9-ceb5735b1502",
+    "companyId": "5ca28802-51ba-4659-a3fb-2bb1cc4f787e",
+    "code": "ru",
+    "name": "Русский",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.572Z",
+    "updatedAt": "2026-03-03T18:37:12.572Z"
+  },
+  {
+    "id": "04e58158-8dd0-46f7-b223-56cde363d84c",
+    "companyId": "3f2fd50a-2588-477d-b50e-af5825ba6c42",
+    "code": "tr",
+    "name": "Türkçe",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.575Z",
+    "updatedAt": "2026-03-03T18:37:12.575Z"
+  },
+  {
+    "id": "63343764-df5b-4b75-9eb1-d4425559e13c",
+    "companyId": "3f2fd50a-2588-477d-b50e-af5825ba6c42",
+    "code": "en",
+    "name": "English",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.578Z",
+    "updatedAt": "2026-03-03T18:37:12.578Z"
+  },
+  {
+    "id": "0ff46ecc-e404-47c1-8c10-ba1efbfafdf3",
+    "companyId": "3f2fd50a-2588-477d-b50e-af5825ba6c42",
+    "code": "de",
+    "name": "Deutsch",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.581Z",
+    "updatedAt": "2026-03-03T18:37:12.581Z"
+  },
+  {
+    "id": "c749019e-17e9-4630-8f4b-5f675addcd69",
+    "companyId": "3f2fd50a-2588-477d-b50e-af5825ba6c42",
+    "code": "ru",
+    "name": "Русский",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.584Z",
+    "updatedAt": "2026-03-03T18:37:12.584Z"
+  },
+  {
+    "id": "ca414fd4-27ee-4200-a5ac-bdbceab501e9",
+    "companyId": "deba98de-74e2-4340-a2ad-ee65a5efefa1",
+    "code": "tr",
+    "name": "Türkçe",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.586Z",
+    "updatedAt": "2026-03-03T18:37:12.586Z"
+  },
+  {
+    "id": "fe540f85-3eb1-485f-b55a-d173b383c1c7",
+    "companyId": "deba98de-74e2-4340-a2ad-ee65a5efefa1",
+    "code": "en",
+    "name": "English",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.589Z",
+    "updatedAt": "2026-03-03T18:37:12.589Z"
+  },
+  {
+    "id": "2423dd5b-b08e-4279-a870-336131428203",
+    "companyId": "deba98de-74e2-4340-a2ad-ee65a5efefa1",
+    "code": "de",
+    "name": "Deutsch",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.592Z",
+    "updatedAt": "2026-03-03T18:37:12.592Z"
+  },
+  {
+    "id": "96594fc8-0ad0-4ed4-88cf-0eef38ebd45f",
+    "companyId": "deba98de-74e2-4340-a2ad-ee65a5efefa1",
+    "code": "ru",
+    "name": "Русский",
+    "isActive": true,
+    "createdAt": "2026-03-03T18:37:12.595Z",
+    "updatedAt": "2026-03-03T18:37:12.595Z"
+  }
+]

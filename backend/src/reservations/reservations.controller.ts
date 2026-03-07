@@ -1,0 +1,30 @@
+import { Controller, Get, Post, Body, Put, Param, Delete, Query, UseGuards, Request } from '@nestjs/common';
+import { ReservationsService } from './reservations.service';
+import { CreateReservationDto, UpdateReservationDto } from './dto/reservation.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+@Controller('guest/reservations')
+@UseGuards(JwtAuthGuard)
+export class ReservationsController {
+    constructor(private readonly reservationsService: ReservationsService) { }
+
+    @Get()
+    findAll(@Request() req, @Query('date') date?: string) {
+        return this.reservationsService.findAll(req.user, date);
+    }
+
+    @Post()
+    create(@Body() createReservationDto: CreateReservationDto, @Request() req) {
+        return this.reservationsService.create(createReservationDto, req.user);
+    }
+
+    @Put(':id')
+    update(@Param('id') id: string, @Body() updateReservationDto: UpdateReservationDto, @Request() req) {
+        return this.reservationsService.update(id, updateReservationDto, req.user);
+    }
+
+    @Delete(':id')
+    remove(@Param('id') id: string, @Request() req) {
+        return this.reservationsService.remove(id, req.user);
+    }
+}

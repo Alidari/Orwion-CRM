@@ -1,0 +1,115 @@
+import { Module } from '@nestjs/common';
+import { BullModule } from '@nestjs/bull';
+import { BullBoardModule } from '@bull-board/nestjs';
+import { ExpressAdapter } from '@bull-board/express';
+import { BullAdapter } from '@bull-board/api/bullAdapter';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { ConfigModule } from '@nestjs/config';
+import { ClsModule, ClsService } from 'nestjs-cls';
+import { AuditLogModule } from './audit-log/audit-log.module';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { PrismaModule } from './prisma/prisma.module';
+import { AuthModule } from './auth/auth.module';
+import { UserModule } from './user/user.module';
+import { CompanyModule } from './company/company.module';
+import { AssetModule } from './asset/asset.module';
+import { TicketModule } from './ticket/ticket.module';
+import { ServiceFormModule } from './service-form/service-form.module';
+import { ProposalModule } from './proposal/proposal.module';
+import { GuestRequestModule } from './guest-request/guest-request.module';
+import { InventoryModule } from './inventory/inventory.module';
+import { NotificationModule } from './notification/notification.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { LlmModule } from './integrations/llm/llm.module';
+import { WhatsappModule } from './integrations/whatsapp/whatsapp.module';
+import { BarStockModule } from './bar-stock/bar-stock.module';
+import { ReservationsModule } from './reservations/reservations.module';
+import { ReviewsModule } from './reviews/reviews.module';
+import { MenuModule } from './menu/menu.module';
+import { UploadModule } from './upload/upload.module';
+import { CrmModule } from './crm/crm.module';
+import { ServeStaticModule } from '@nestjs/serve-static';
+import { SurveysModule } from './surveys/surveys.module';
+import { SetupModule } from './setup/setup.module';
+import { ReportsModule } from './reports/reports.module';
+import * as path from 'path';
+
+import { APP_INTERCEPTOR, APP_GUARD } from '@nestjs/core';
+import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+    }),
+    ClsModule.forRoot({
+      global: true,
+      middleware: { mount: true },
+    }),
+    // ─── Güvenlik: Global Rate Limiting ───
+    ThrottlerModule.forRoot([
+      {
+        name: 'default',  // @Throttle({ default: ... }) ile eşleşmesi için
+        ttl: 60000,       // 60 saniye
+        limit: 100,       // Genel API: 60sn'de max 100 istek
+      }
+    ]),
+    BullModule.forRoot({
+      redis: {
+        host: process.env.REDIS_HOST || 'localhost',
+        port: parseInt(process.env.REDIS_PORT || '6379', 10),
+      },
+    }),
+    BullBoardModule.forRoot({
+      route: '/admin/queues',
+      adapter: ExpressAdapter,
+    }),
+    BullBoardModule.forFeature(
+      { name: 'whatsapp-translation', adapter: BullAdapter },
+      { name: 'whatsapp-outbound', adapter: BullAdapter }
+    ),
+    PrismaModule,
+    AuthModule,
+    UserModule,
+    CompanyModule,
+    AssetModule,
+    TicketModule,
+    ServiceFormModule,
+    ProposalModule,
+    GuestRequestModule,
+    InventoryModule,
+    NotificationModule,
+    DashboardModule,
+    LlmModule,
+    WhatsappModule,
+    BarStockModule,
+    ReservationsModule,
+    ReviewsModule,
+    MenuModule,
+    UploadModule,
+    CrmModule,
+    SurveysModule,
+    SetupModule,
+    AuditLogModule,
+    ReportsModule,
+    ServeStaticModule.forRoot({
+      rootPath: path.join(process.cwd(), 'uploads'),
+      serveRoot: '/api/files',
+    }),
+  ],
+  controllers: [AppController],
+  providers: [
+    AppService,
+    // ─── Güvenlik: Throttler Guard global olarak aktif ───
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: TenantInterceptor,
+    },
+  ],
+})
+export class AppModule { }
