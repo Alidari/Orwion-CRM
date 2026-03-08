@@ -55,7 +55,7 @@ export const setupAPI = {
 };
 
 export const companiesAPI = {
-    getAll: () => api.get('/companies'),
+    getAll: (includeDemo = false) => api.get('/companies', { params: includeDemo ? { includeDemo: 'true' } : {} }),
     getOne: (id) => api.get(`/companies/${id}`),
     create: (data) => api.post('/companies', data),
     update: (id, data) => api.patch(`/companies/${id}`, data),
@@ -110,6 +110,13 @@ export const notificationsAPI = {
     getAll: () => api.get('/notifications'),
     markRead: (id) => api.patch(`/notifications/${id}/read`),
     markAllRead: () => api.patch('/notifications/read-all'),
+};
+
+export const demoAPI = {
+    create: (dto) => api.post('/demo/create', dto),
+    cleanup: (id) => api.delete(`/demo/${id}/cleanup`),
+    expire: (id) => api.patch(`/demo/${id}/expire`),
+    list: () => api.get('/demo/list'),
 };
 
 export const inventoryAPI = {
@@ -217,4 +224,7 @@ export const reportsAPI = {
     getTicketsSummary: () => api.get('/reports/tickets-summary'),
     getGuestRequestsSummary: () => api.get('/reports/guest-requests-summary'),
     getMonthlyActivity: () => api.get('/reports/monthly-activity'),
+    getDepartmentPerformance: () => api.get('/reports/department-performance'),
+    getResolutionTimeStats: () => api.get('/reports/resolution-time'),
+    getExportData: (type) => api.get('/reports/export', { params: { type } }),
 };

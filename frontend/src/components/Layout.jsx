@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { notificationsAPI, companiesAPI } from '../lib/api';
@@ -8,6 +8,8 @@ import { Badge } from './ui/badge';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { formatDateTime } from '../lib/utils';
 import { useTheme } from 'next-themes';
+import { useNotificationSocket } from '../hooks/useNotificationSocket';
+import { useNotificationSound } from '../hooks/useNotificationSound';
 import { toast } from 'sonner';
 import {
     Select,
@@ -215,6 +217,7 @@ export function Layout({ children }) {
     const [expandedMenus, setExpandedMenus] = useState(['crm', 'bar-stock']);
     const [notifications, setNotifications] = useState([]);
     const [companies, setCompanies] = useState([]);
+    const { playNotificationSound } = useNotificationSound();
 
     // Active menu items derived from role and company permissions
     const activeMenuItems = getFilteredMenu(user, activeModules, isSuperAdmin);
@@ -223,10 +226,28 @@ export function Layout({ children }) {
         if (user) {
             loadNotifications();
             if (isSuperAdmin) loadCompanies();
-            const interval = setInterval(loadNotifications, 30000);
-            return () => clearInterval(interval);
         }
     }, [user]);
+
+    // WebSocket — real-time notification push (replaces 30s polling)
+    const handleSocketNotification = useCallback((notification) => {
+        setNotifications(prev => {
+            if (prev.some(n => n.id === notification.id)) return prev;
+            return [{ ...notification, isRead: false }, ...prev];
+        });
+        toast(notification.title || 'Yeni Bildirim', {
+            description: notification.message,
+            duration: 5000,
+        });
+        playNotificationSound();
+    }, [playNotificationSound]);
+
+    useNotificationSocket({
+        userId: user?.id,
+        companyId: user?.companyId,
+        token: localStorage.getItem('token'),
+        onNotification: handleSocketNotification,
+    });
 
     const loadCompanies = async () => {
         try {

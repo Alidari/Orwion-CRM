@@ -53,6 +53,8 @@ model Company {
   email             String?
   taxNumber         String?
   contactPerson     String?
+  isDemo            Boolean            @default(false)
+  demoExpiresAt     DateTime?
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   assets            Asset[]
@@ -74,6 +76,8 @@ model Company {
   whatsappMessages  WhatsappMessage[]
   whatsappConversations WhatsappConversation[]
   auditLogs         AuditLog[]
+
+  @@index([isDemo])
 }
 
 model Language {
@@ -120,6 +124,7 @@ model Ticket {
   priority        String        @default("medium")
   attachments     String        @default("[]")
   resolutionNotes String?
+  resolvedAt      DateTime?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   serviceForms    ServiceForm[]

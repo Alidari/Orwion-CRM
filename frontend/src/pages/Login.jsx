@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Alert, AlertDescription } from '../components/ui/alert';
-import { Loader2, LogIn, Server, ShieldCheck, Headphones } from 'lucide-react';
+import { Loader2, LogIn, Server, ShieldCheck, Headphones, AlertCircle } from 'lucide-react';
 
 const LOGO_URL = "https://customer-assets.emergentagent.com/job_orwion-manage/artifacts/mvxog26z_750x300beyaz.png";
 const BG_IMAGE = "https://images.unsplash.com/photo-1558494949-ef010cbdcc31";
@@ -14,10 +14,18 @@ const BG_IMAGE = "https://images.unsplash.com/photo-1558494949-ef010cbdcc31";
 export function Login() {
     const navigate = useNavigate();
     const { login } = useAuth();
+    const [searchParams] = useSearchParams();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [bannerMsg, setBannerMsg] = useState('');
+
+    useEffect(() => {
+        if (searchParams.get('reason') === 'demo_deleted') {
+            setBannerMsg('Demo hesabınız yönetici tarafından silindi. Lütfen tekrar giriş yapmayın veya Orwion ile iletişime geçin.');
+        }
+    }, []);  // eslint-disable-line react-hooks/exhaustive-deps
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -28,7 +36,13 @@ export function Login() {
             await login(email, password);
             navigate('/dashboard');
         } catch (err) {
-            setError(err.response?.data?.message || 'Giriş yapılırken bir hata oluştu');
+            const code = err.response?.data?.message?.code || err.response?.data?.code;
+            if (code === 'DEMO_EXPIRED') {
+                navigate('/demo-expired');
+                return;
+            }
+            const msg = err.response?.data?.message;
+            setError(typeof msg === 'string' ? msg : msg?.message || 'Giriş yapılırken bir hata oluştu');
         } finally {
             setLoading(false);
         }
@@ -83,6 +97,12 @@ export function Login() {
                     </CardHeader>
                     <CardContent className="pt-4">
                         <form onSubmit={handleSubmit} className="space-y-5">
+                            {bannerMsg && (
+                                <Alert className="bg-amber-50 border-amber-200">
+                                    <AlertCircle className="h-4 w-4 text-amber-600" />
+                                    <AlertDescription className="text-amber-700 text-sm">{bannerMsg}</AlertDescription>
+                                </Alert>
+                            )}
                             {error && (
                                 <Alert variant="destructive">
                                     <AlertDescription>{error}</AlertDescription>

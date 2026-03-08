@@ -33,6 +33,7 @@ import { ServeStaticModule } from '@nestjs/serve-static';
 import { SurveysModule } from './surveys/surveys.module';
 import { SetupModule } from './setup/setup.module';
 import { ReportsModule } from './reports/reports.module';
+import { DemoModule } from './demo/demo.module';
 import * as path from 'path';
 
 import { APP_INTERCEPTOR, APP_GUARD } from '@nestjs/core';
@@ -93,6 +94,7 @@ import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
     SetupModule,
     AuditLogModule,
     ReportsModule,
+    DemoModule,
     ServeStaticModule.forRoot({
       rootPath: path.join(process.cwd(), 'uploads'),
       serveRoot: '/api/files',

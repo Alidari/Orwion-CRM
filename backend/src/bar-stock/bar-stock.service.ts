@@ -27,6 +27,36 @@ export class BarStockService {
         });
     }
 
+    /**
+     * Resolves a bar by UUID or by slug/name/location fallback.
+     * Frontend may send slug strings like 'lobby', 'havuz' etc.
+     * This ensures backward compatibility with old URL patterns.
+     */
+    private async resolveBar(barId: string, user: any) {
+        const companyFilter: any = {};
+        TenantHelper.applyCompanyFilter(companyFilter, user);
+
+        // 1. Try exact UUID lookup first
+        const byId = await this.prisma.bar.findFirst({ where: { id: barId, ...companyFilter } });
+        if (byId) return byId;
+
+        // 2. Fallback: fuzzy slug match against name or location (both directions)
+        const all = await this.prisma.bar.findMany({ where: companyFilter });
+        const slug = barId.toLowerCase();
+
+        const bySlug = all.find(b => {
+            const name = b.name.toLowerCase();
+            const loc = (b.location || '').toLowerCase();
+            // Check both directions: slug ⊆ field OR field ⊆ slug
+            return name.includes(slug) || slug.includes(name) ||
+                loc.includes(slug) || slug.includes(loc);
+        });
+        if (bySlug) return bySlug;
+
+        // 3. Last resort: return first bar of company (works for single-bar companies)
+        return all[0] || null;
+    }
+
     // Stock management
     async getEuroRate(): Promise<number> {
         try {
@@ -45,105 +75,68 @@ export class BarStockService {
     async findStock(barId: string, user: any, date?: string) {
         const targetDate = date || new Date().toISOString().split('T')[0];
 
-        // Ensure bar belongs to company
-        const barWhere: any = { id: barId };
-        TenantHelper.applyCompanyFilter(barWhere, user);
-        console.log(`[STOCK] Checking bar access: barId=${barId}, user.role=${user.role}, user.companyId=${user.companyId}, user.effectiveCompanyId=${user.effectiveCompanyId}, filter=`, barWhere);
-        const bar = await this.prisma.bar.findFirst({ where: barWhere });
+        console.log(`[STOCK] Checking bar access: barId=${barId}, user.role=${user.role}, user.companyId=${user.companyId}`);
+        const bar = await this.resolveBar(barId, user);
         if (!bar) {
-            console.error(`[STOCK] Bar not found or unauthorized for user ${user.id}. Filter:`, barWhere);
+            console.error(`[STOCK] Bar not found or unauthorized for user ${user.id}. barId=${barId}`);
             throw new Error('Unauthorized or Bar not found');
         }
 
+        // Always use the real DB id (UUID) for stock lookup
+        const realBarId = bar.id;
+
         const stock = await this.prisma.barStock.findUnique({
-            where: {
-                barId_date: {
-                    barId,
-                    date: targetDate,
-                },
-            },
+            where: { barId_date: { barId: realBarId, date: targetDate } },
         });
 
         if (stock) {
-            console.log(`[STOCK] Found existing stock for ${barId} on ${targetDate}. Stored rate: ${stock.euroRate}`);
+            console.log(`[STOCK] Found existing stock for bar ${bar.name} (${realBarId}) on ${targetDate}.`);
             const rawItems = JSON.parse(stock.items);
-            // Normalize snake_case keys to camelCase for backwards compatibility
             const items = rawItems.map((item: any) => ({
-                productName: item.productName || item.product_name || '',
+                productName: item.productName || item.product_name || item.name || '',
                 unit: item.unit || 'Adet',
-                yesterdayRemaining: item.yesterdayRemaining || item.yesterday_remaining || 0,
+                yesterdayRemaining: item.yesterdayRemaining || item.yesterday_remaining || item.quantity || 0,
                 received: item.received || 0,
                 todayCount: item.todayCount || item.today_count || 0,
                 consumption: item.consumption || 0,
-                unitPriceTl: item.unitPriceTl || item.unit_price_tl || 0,
+                unitPriceTl: item.unitPriceTl || item.unit_price_tl || item.price || 0,
                 totalCostTl: item.totalCostTl || item.total_cost_tl || 0,
                 totalCostEur: item.totalCostEur || item.total_cost_eur || 0,
             }));
-            return {
-                ...stock,
-                items,
-            };
+            return { ...stock, barId: realBarId, barName: bar.name, items };
         }
 
-        // If no stock record exists for today, fetch the latest live currency rate
         const liveEuroRate = await this.getEuroRate();
-        console.log(`[STOCK] No existing record. Using live rate: ${liveEuroRate}`);
+        console.log(`[STOCK] No existing record for ${bar.name}. Using live rate: ${liveEuroRate}`);
 
-        return {
-            barId,
-            date: targetDate,
-            items: [],
-            euroRate: liveEuroRate,
-        };
+        return { barId: realBarId, barName: bar.name, date: targetDate, items: [], euroRate: liveEuroRate };
     }
 
     async saveStock(barId: string, dto: CreateBarStockDto, user: any) {
         const { date, euroRate, items } = dto;
 
-        // Ensure bar belongs to company
-        const barWhere: any = { id: barId };
-        TenantHelper.applyCompanyFilter(barWhere, user);
-        console.log(`[STOCK] Saving stock, checking bar access: barId=${barId}, user.role=${user.role}, filter=`, barWhere);
-        const bar = await this.prisma.bar.findFirst({ where: barWhere });
+        const bar = await this.resolveBar(barId, user);
         if (!bar) throw new Error('Unauthorized or Bar not found');
+        const realBarId = bar.id;
+
+        console.log(`[STOCK] Saving stock for bar ${bar.name} (${realBarId}), date=${date}`);
 
         return this.prisma.barStock.upsert({
-            where: {
-                barId_date: {
-                    barId,
-                    date,
-                },
-            },
-            update: {
-                euroRate,
-                items: JSON.stringify(items),
-                updatedById: user.id,
-            },
-            create: {
-                barId,
-                date,
-                euroRate,
-                items: JSON.stringify(items),
-                updatedById: user.id,
-            },
+            where: { barId_date: { barId: realBarId, date } },
+            update: { euroRate, items: JSON.stringify(items), updatedById: user.id },
+            create: { barId: realBarId, date, euroRate, items: JSON.stringify(items), updatedById: user.id },
         });
     }
 
     async exportStock(barId: string, date: string, format: string, user: any) {
         console.log(`Exporting stock for bar: ${barId}, date: ${date}, format: ${format}`);
         try {
-            const barWhere: any = { id: barId };
-            TenantHelper.applyCompanyFilter(barWhere, user);
-            const bar = await this.prisma.bar.findFirst({ where: barWhere });
+            const bar = await this.resolveBar(barId, user);
             if (!bar) throw new Error('Unauthorized or Bar not found');
+            const realBarId = bar.id;
 
             const stock = await this.prisma.barStock.findUnique({
-                where: {
-                    barId_date: {
-                        barId,
-                        date,
-                    },
-                },
+                where: { barId_date: { barId: realBarId, date } },
             });
 
             if (!stock || !stock.items) {

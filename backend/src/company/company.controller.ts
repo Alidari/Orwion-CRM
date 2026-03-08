@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Put, Param, Delete, UseGuards, Patch } from '@nestjs/common';
+import { Controller, Get, Post, Body, Put, Param, Delete, UseGuards, Patch, Query } from '@nestjs/common';
 import { CompanyService } from './company.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -18,8 +18,15 @@ export class CompanyController {
     }
 
     @Get()
-    findAll() {
-        return this.companyService.findAll();
+    async findAll(@Query('includeDemo') includeDemo?: string) {
+        const companies = await this.companyService.findAll(includeDemo === 'true');
+        // Attach remainingDays for demo companies so frontend can display countdown
+        return companies.map(c => {
+            if (!c.isDemo || !c.demoExpiresAt) return c;
+            const remainingMs = (c.demoExpiresAt as Date).getTime() - Date.now();
+            const remainingDays = Math.ceil(remainingMs / 86400000);
+            return { ...c, remainingDays };
+        });
     }
 
     @Get(':id')

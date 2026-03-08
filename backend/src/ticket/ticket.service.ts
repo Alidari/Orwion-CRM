@@ -131,6 +131,19 @@ export class TicketService {
         const oldTicket = await this.prisma.ticket.findFirst({ where });
         if (!oldTicket) throw new Error('Ticket not found');
 
+        // Auto-manage resolvedAt based on status transition
+        if (cleanData.status && cleanData.status !== oldTicket.status) {
+            const finalStatuses = ['completed', 'cancelled'];
+            const openStatuses = ['pending', 'in_progress'];
+
+            if (finalStatuses.includes(cleanData.status) && !oldTicket.resolvedAt) {
+                cleanData.resolvedAt = new Date();
+            } else if (openStatuses.includes(cleanData.status) && oldTicket.resolvedAt) {
+                // Re-opened — reset resolvedAt
+                cleanData.resolvedAt = null;
+            }
+        }
+
         const ticket = await this.prisma.ticket.update({
             where: { id: oldTicket.id },
             data: cleanData,

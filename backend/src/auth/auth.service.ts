@@ -22,6 +22,17 @@ export class AuthService {
     }
 
     async login(user: any) {
+        // Demo expiry check — before issuing token
+        if (user.companyId) {
+            const company = await this.prisma.company.findUnique({
+                where: { id: user.companyId },
+                select: { isDemo: true, demoExpiresAt: true },
+            });
+            if (company?.isDemo && company.demoExpiresAt && new Date(company.demoExpiresAt) < new Date()) {
+                throw new ForbiddenException({ code: 'DEMO_EXPIRED', message: 'Demo süreniz dolmuştur. Lütfen Orwion ile iletişime geçin.' });
+            }
+        }
+
         const payload = { email: user.email, sub: user.id, role: user.role, companyId: user.companyId };
         return {
             access_token: this.jwtService.sign(payload),

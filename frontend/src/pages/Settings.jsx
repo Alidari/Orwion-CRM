@@ -8,9 +8,10 @@ import { Button } from '../components/ui/button';
 import { Textarea } from '../components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { toast } from 'sonner';
-import { Loader2, Save, Building2, Image as ImageIcon, ShieldCheck, MessageSquare, Upload, XCircle, Info } from 'lucide-react';
+import { Loader2, Save, Building2, Image as ImageIcon, ShieldCheck, MessageSquare, Upload, XCircle, Info, Sun, Moon, Monitor, Bell, BellOff } from 'lucide-react';
 import { companiesAPI, authAPI, uploadAPI } from '../lib/api';
 import WhatsappSettings from '../components/admin/WhatsappSettings';
+import { useTheme } from 'next-themes';
 
 const AVAILABLE_MODULES = [
     { id: 'tickets', label: 'Servis Talepleri' },
@@ -30,6 +31,10 @@ const AVAILABLE_MODULES = [
 export default function Settings() {
     const { user, setCompanyContext, isSuperAdmin } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
+    const { theme, setTheme } = useTheme();
+    const [soundEnabled, setSoundEnabled] = React.useState(
+        localStorage.getItem('notificationSoundEnabled') !== 'false'
+    );
     const fileInputRef = React.useRef(null);
     const activeTab = searchParams.get('tab') || 'general';
 
@@ -300,124 +305,164 @@ export default function Settings() {
                 </TabsContent>
 
                 <TabsContent value="appearance" className="mt-0 outline-none">
-                    <Card className="border-0 shadow-sm ring-1 ring-slate-200/50">
-                        <CardHeader className="pb-4 border-b border-slate-100">
-                            <CardTitle className="text-lg">Marka & Görünüm</CardTitle>
-                            <CardDescription>Müşteri portali ve tekliflerde gösterilecek şirket logonuz.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="pt-6">
-                            <form onSubmit={handleSubmit} className="space-y-6">
-                                <div className="space-y-4">
-                                    <div className="flex flex-col md:flex-row items-start gap-8">
-                                        <div className="space-y-3">
-                                            <Label>Şirket Logosu</Label>
-                                            <div
-                                                onDragOver={handleDragOver}
-                                                onDragLeave={handleDragLeave}
-                                                onDrop={handleDrop}
-                                                onClick={() => fileInputRef.current?.click()}
-                                                className={`
-                                                    w-48 h-48 rounded-2xl border-2 border-dashed transition-all duration-200 cursor-pointer
-                                                    flex flex-col items-center justify-center relative overflow-hidden group
-                                                    ${isDragging ? 'border-orwion-green bg-orwion-green/5 scale-[1.02]' : 'border-slate-200 bg-slate-50 hover:border-orwion-green/50'}
-                                                `}
-                                            >
-                                                {companyData.logoUrl ? (
-                                                    <>
-                                                        <img
-                                                            src={companyData.logoUrl}
-                                                            alt="Company Logo"
-                                                            className="w-full h-full object-contain p-4"
-                                                            crossOrigin="anonymous"
-                                                        />
-                                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                                            <div className="bg-white/20 backdrop-blur-md p-2 rounded-full border border-white/30">
-                                                                <Upload className="w-5 h-5 text-white" />
-                                                            </div>
-                                                        </div>
-                                                    </>
-                                                ) : (
-                                                    <div className="text-center p-4">
-                                                        <div className={`p-3 rounded-full mb-3 mx-auto ${isDragging ? 'bg-orwion-green/20 text-orwion-green' : 'bg-slate-200 text-slate-400'}`}>
-                                                            <Upload className="w-6 h-6" />
-                                                        </div>
-                                                        <p className="text-sm font-semibold text-slate-700">Logo Yükle</p>
-                                                        <p className="text-[10px] text-slate-400 mt-1">Sürükle bırak veya tıkla</p>
-                                                    </div>
-                                                )}
-
-                                                {uploading && (
-                                                    <div className="absolute inset-0 bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center">
-                                                        <Loader2 className="w-8 h-8 text-orwion-green animate-spin" />
-                                                        <span className="text-xs font-medium text-slate-600 mt-2">Yükleniyor...</span>
-                                                    </div>
-                                                )}
-
-                                                <input
-                                                    type="file"
-                                                    ref={fileInputRef}
-                                                    className="hidden"
-                                                    accept="image/*"
-                                                    onChange={(e) => handleFileUpload(e.target.files[0])}
-                                                />
-                                            </div>
-                                            {companyData.logoUrl && (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    type="button"
-                                                    onClick={() => setCompanyData(prev => ({ ...prev, logoUrl: '' }))}
-                                                    className="w-full text-xs text-rose-500 hover:text-rose-600 hover:bg-rose-50"
+                    <div className="space-y-6">
+                        {/* Logo Card */}
+                        <Card className="border-0 shadow-sm ring-1 ring-slate-200/50">
+                            <CardHeader className="pb-4 border-b border-slate-100">
+                                <CardTitle className="text-lg">Marka &amp; Logo</CardTitle>
+                                <CardDescription>Müşteri portali ve tekliflerde gösterilecek şirket logonuz.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="pt-6">
+                                <form onSubmit={handleSubmit} className="space-y-6">
+                                    <div className="space-y-4">
+                                        <div className="flex flex-col md:flex-row items-start gap-8">
+                                            <div className="space-y-3">
+                                                <Label>Şirket Logosu</Label>
+                                                <div
+                                                    onDragOver={handleDragOver}
+                                                    onDragLeave={handleDragLeave}
+                                                    onDrop={handleDrop}
+                                                    onClick={() => fileInputRef.current?.click()}
+                                                    className={`
+                                                        w-48 h-48 rounded-2xl border-2 border-dashed transition-all duration-200 cursor-pointer
+                                                        flex flex-col items-center justify-center relative overflow-hidden group
+                                                        ${isDragging ? 'border-orwion-green bg-orwion-green/5 scale-[1.02]' : 'border-slate-200 bg-slate-50 hover:border-orwion-green/50'}
+                                                    `}
                                                 >
-                                                    <XCircle className="w-3 h-3 mr-1" /> Logoyu Kaldır
-                                                </Button>
-                                            )}
-                                        </div>
-
-                                        <div className="flex-1 max-w-md space-y-4">
-                                            <div className="space-y-2">
-                                                <Label htmlFor="logoUrl">Alternatif Logo URL'si</Label>
-                                                <div className="relative group">
-                                                    <Input
-                                                        id="logoUrl"
-                                                        name="logoUrl"
-                                                        placeholder="https://example.com/logo.png"
-                                                        value={companyData.logoUrl}
-                                                        onChange={handleChange}
-                                                        className="h-11 bg-slate-50 focus:bg-white transition-colors pr-10"
-                                                    />
-                                                    <ImageIcon className="absolute right-3 top-3 w-5 h-5 text-slate-300 group-focus-within:text-orwion-green transition-colors" />
+                                                    {companyData.logoUrl ? (
+                                                        <>
+                                                            <img src={companyData.logoUrl} alt="Company Logo" className="w-full h-full object-contain p-4" crossOrigin="anonymous" />
+                                                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                                                <div className="bg-white/20 backdrop-blur-md p-2 rounded-full border border-white/30">
+                                                                    <Upload className="w-5 h-5 text-white" />
+                                                                </div>
+                                                            </div>
+                                                        </>
+                                                    ) : (
+                                                        <div className="text-center p-4">
+                                                            <div className={`p-3 rounded-full mb-3 mx-auto ${isDragging ? 'bg-orwion-green/20 text-orwion-green' : 'bg-slate-200 text-slate-400'}`}>
+                                                                <Upload className="w-6 h-6" />
+                                                            </div>
+                                                            <p className="text-sm font-semibold text-slate-700">Logo Yükle</p>
+                                                            <p className="text-[10px] text-slate-400 mt-1">Sürükle bırak veya tıkla</p>
+                                                        </div>
+                                                    )}
+                                                    {uploading && (
+                                                        <div className="absolute inset-0 bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center">
+                                                            <Loader2 className="w-8 h-8 text-orwion-green animate-spin" />
+                                                            <span className="text-xs font-medium text-slate-600 mt-2">Yükleniyor...</span>
+                                                        </div>
+                                                    )}
+                                                    <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e.target.files[0])} />
                                                 </div>
-                                                <p className="text-xs text-slate-500 leading-relaxed">
-                                                    Görseli direkt yükleyebilir veya dışarıdan barındırılan bir resim adresi (URL) yapıştırabilirsiniz. Şeffaf (PNG) logolar önerilir.
-                                                </p>
+                                                {companyData.logoUrl && (
+                                                    <Button variant="ghost" size="sm" type="button" onClick={() => setCompanyData(prev => ({ ...prev, logoUrl: '' }))} className="w-full text-xs text-rose-500 hover:text-rose-600 hover:bg-rose-50">
+                                                        <XCircle className="w-3 h-3 mr-1" /> Logoyu Kaldır
+                                                    </Button>
+                                                )}
                                             </div>
-
-                                            <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 flex items-start gap-3">
-                                                <div className="p-2 bg-indigo-50 rounded-lg shrink-0">
-                                                    <Info className="w-4 h-4 text-indigo-500" />
+                                            <div className="flex-1 max-w-md space-y-4">
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="logoUrl">Alternatif Logo URL'si</Label>
+                                                    <div className="relative group">
+                                                        <Input id="logoUrl" name="logoUrl" placeholder="https://example.com/logo.png" value={companyData.logoUrl} onChange={handleChange} className="h-11 bg-slate-50 focus:bg-white transition-colors pr-10" />
+                                                        <ImageIcon className="absolute right-3 top-3 w-5 h-5 text-slate-300 group-focus-within:text-orwion-green transition-colors" />
+                                                    </div>
+                                                    <p className="text-xs text-slate-500 leading-relaxed">Görseli direkt yükleyebilir veya dışarıdan barındırılan bir resim adresi (URL) yapıştırabilirsiniz.</p>
                                                 </div>
-                                                <div className="text-[11px] text-slate-600 leading-normal italic">
-                                                    "Yüklenen logo, teklif çıktılarında, müşteri portalında ve sistem bildirimlerinde firmanızı temsil etmek için kullanılacaktır."
+                                                <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 flex items-start gap-3">
+                                                    <div className="p-2 bg-indigo-50 rounded-lg shrink-0">
+                                                        <Info className="w-4 h-4 text-indigo-500" />
+                                                    </div>
+                                                    <div className="text-[11px] text-slate-600 leading-normal italic">
+                                                        "Yüklenen logo, teklif çıktılarında, müşteri portalında ve sistem bildirimlerinde firmanızı temsil etmek için kullanılacaktır."
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
-                                </div>
+                                    <div className="flex justify-end pt-4 border-t border-slate-100">
+                                        <Button type="submit" disabled={loading} className="bg-orwion-green hover:bg-orwion-green-hover h-11 px-8">
+                                            {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+                                            Logoyu Kaydet
+                                        </Button>
+                                    </div>
+                                </form>
+                            </CardContent>
+                        </Card>
 
-                                <div className="flex justify-end pt-4 border-t border-slate-100">
-                                    <Button
-                                        type="submit"
-                                        disabled={loading}
-                                        className="bg-orwion-green hover:bg-orwion-green-hover h-11 px-8"
-                                    >
-                                        {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                                        Logoyu Kaydet
-                                    </Button>
+                        {/* Theme Picker Card */}
+                        <Card className="border-0 shadow-sm ring-1 ring-slate-200/50">
+                            <CardHeader className="pb-4 border-b border-slate-100">
+                                <CardTitle className="text-lg">Arayüz Teması</CardTitle>
+                                <CardDescription>Uygulamanın renk temasını seçin. Seçiminiz tarayıcıya kaydedilir.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="pt-6">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                    {[
+                                        { value: 'light', label: 'Aydınlık', Icon: Sun, desc: 'Beyaz arka plan, koyu yazılar' },
+                                        { value: 'dark', label: 'Karanlık', Icon: Moon, desc: 'Siyah arka plan, açık yazılar' },
+                                        { value: 'system', label: 'Sistem', Icon: Monitor, desc: 'İşletim sistemi tercihi' },
+                                    ].map(({ value, label, Icon, desc }) => (
+                                        <button
+                                            key={value}
+                                            type="button"
+                                            onClick={() => { setTheme(value); toast.success(`Tema ${label} olarak ayarlandı`); }}
+                                            className={`p-4 rounded-xl border-2 transition-all text-left group ${theme === value
+                                                ? 'border-orwion-green bg-orwion-green/5 shadow-sm'
+                                                : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                                                }`}
+                                        >
+                                            <div className={`p-2 rounded-lg w-fit mb-3 ${theme === value ? 'bg-orwion-green text-white' : 'bg-slate-100 text-slate-500'
+                                                }`}>
+                                                <Icon className="w-5 h-5" />
+                                            </div>
+                                            <p className={`font-semibold text-sm ${theme === value ? 'text-orwion-green' : 'text-slate-700'}`}>{label}</p>
+                                            <p className="text-xs text-slate-500 mt-0.5">{desc}</p>
+                                        </button>
+                                    ))}
                                 </div>
-                            </form>
-                        </CardContent>
-                    </Card>
+                            </CardContent>
+                        </Card>
+
+                        {/* Notification Sound Card */}
+                        <Card className="border-0 shadow-sm ring-1 ring-slate-200/50">
+                            <CardHeader className="pb-4 border-b border-slate-100">
+                                <CardTitle className="text-lg">Bildirim Sesleri</CardTitle>
+                                <CardDescription>Yeni bildirim geldiğinde sesli uyarı çalsın mı?</CardDescription>
+                            </CardHeader>
+                            <CardContent className="pt-6">
+                                <div className="flex items-center justify-between p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 transition-all">
+                                    <div className="flex items-center gap-3">
+                                        <div className={`p-2 rounded-lg ${soundEnabled ? 'bg-orwion-green text-white' : 'bg-slate-100 text-slate-400'
+                                            }`}>
+                                            {soundEnabled ? <Bell className="w-5 h-5" /> : <BellOff className="w-5 h-5" />}
+                                        </div>
+                                        <div>
+                                            <p className="font-semibold text-sm text-slate-700">
+                                                {soundEnabled ? 'Ses Açık' : 'Ses Kapalı'}
+                                            </p>
+                                            <p className="text-xs text-slate-500">Bildirim geldiğinde kısa bir ses çalar</p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const next = !soundEnabled;
+                                            setSoundEnabled(next);
+                                            localStorage.setItem('notificationSoundEnabled', String(next));
+                                            toast.success(next ? 'Bildirim sesi açıldı' : 'Bildirim sesi kapatıldı');
+                                        }}
+                                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${soundEnabled ? 'bg-orwion-green' : 'bg-slate-200'
+                                            }`}
+                                    >
+                                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${soundEnabled ? 'translate-x-6' : 'translate-x-1'
+                                            }`} />
+                                    </button>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
                 </TabsContent>
 
                 {

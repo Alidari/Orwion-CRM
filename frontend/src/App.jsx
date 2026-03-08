@@ -30,6 +30,7 @@ import GuestPortalSurvey from './pages/GuestPortalSurvey';
 import Settings from './pages/Settings';
 import AuditLogs from './pages/AuditLogs';
 import Reports from './pages/Reports';
+import DemoExpired from './pages/DemoExpired';
 import './App.css';
 import PwaInstallPrompt from './components/PwaInstallPrompt';
 
@@ -114,6 +115,7 @@ function AppRoutes() {
 
             {/* Public Routes */}
             <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+            <Route path="/demo-expired" element={<DemoExpired />} />
             <Route path="/guest/login" element={<PublicRoute><GuestLogin /></PublicRoute>} />
 
             {/* Guest Portal Routes */}
