@@ -33,3 +33,23 @@ Mobil uyumluluğu (Responsive Design) her zaman önceliklendir.
 
 Backend hataları her zaman kullanıcı dostu bir detail mesajı dönmelidir.
 Rol bazlı yetkilendirmeyi (@Roles) her zaman endpoint bazında kontrol et.
+
+7. Audit Log — Yeni Model Eklerken Türkçe Etiket Zorunluluğu
+
+schema.prisma'ya yeni bir Prisma modeli eklendiginde mutlaka su iki dosya da güncellenmelidir:
+
+a) backend/src/prisma/prisma.service.ts dosyasındaki ENTITY_LABELS map'ine modelin
+camelCase adı (kucuk harfle baslayan) ve Turkce karsiligini ekle:
+
+  guestLaundry: 'Camasir Servisi',
+
+b) frontend/src/pages/AuditLogs.jsx dosyasındaki ENTITY_LABELS objesine ayni sekilde ekle:
+
+  GuestLaundry: 'Camasir Servisi',
+
+Bu kural uygulanmazsa Islem Gecmisi sayfasinda log aciklamasi Turkce yerine
+teknik model adiyla gorunur ve kullanici anlayamaz.
+
+SKIP_MODELS listesine almak icin gerekce: cok gurultulu (whatsappMessage gibi) veya
+sonsuz dongu riski (auditLog) olan modeller icin prisma.service.ts'deki
+SKIP_MODELS Set'ine ekle.

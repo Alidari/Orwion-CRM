@@ -3,9 +3,17 @@ import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import helmet from 'helmet';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // ─── Güvenlik: HTTP Başlıkları (XSS, Clickjacking, MIME Sniffing koruması) ───
+  app.use(helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false,
+  }));
 
   // Set global prefix for all routes
   app.setGlobalPrefix('api');
@@ -18,6 +26,12 @@ async function bootstrap() {
     origin: process.env.CORS_ORIGINS?.split(',') || true,
     credentials: true,
   });
+
+  // ─── Güvenlik: Body Size Limiti (DDoS / Large Payload koruması) ───
+  // Express'in json/urlencoded middleware'ini doğrudan NestJS HTTP adapter'ı üzerinden sınırla
+  const expressApp = app.getHttpAdapter().getInstance();
+  expressApp.use(require('express').json({ limit: '2mb' }));
+  expressApp.use(require('express').urlencoded({ extended: true, limit: '2mb' }));
 
   // Validation
   app.useGlobalPipes(new ValidationPipe({

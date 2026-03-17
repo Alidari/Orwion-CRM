@@ -29,7 +29,7 @@ export class UploadController {
       fileSize: 5 * 1024 * 1024, // 5MB
     },
     fileFilter: (req, file, cb) => {
-      if (file.mimetype.match(/\/(jpg|jpeg|png|pdf)$/)) {
+      if (file.mimetype.match(/\/(jpg|jpeg|png|pdf|webp|svg\+xml)$/)) {
         cb(null, true);
       } else {
         cb(new HttpException('Unsupported file type', HttpStatus.BAD_REQUEST), false);

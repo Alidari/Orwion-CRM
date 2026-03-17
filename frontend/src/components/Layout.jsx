@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { notificationsAPI, companiesAPI } from '../lib/api';
@@ -7,6 +7,9 @@ import { ScrollArea } from './ui/scroll-area';
 import { Badge } from './ui/badge';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { formatDateTime } from '../lib/utils';
+import { useTheme } from 'next-themes';
+import { useNotificationSocket } from '../hooks/useNotificationSocket';
+import { useNotificationSound } from '../hooks/useNotificationSound';
 import { toast } from 'sonner';
 import {
     Select,
@@ -34,6 +37,7 @@ import {
     Monitor,
     Wine,
     MessageSquare,
+    MessageCircle,
     Settings,
     Utensils,
     Star,
@@ -48,7 +52,11 @@ import {
     Umbrella,
     Music,
     Building,
-    Loader2
+    Loader2,
+    History,
+    BarChart3,
+    Sun,
+    Moon
 } from 'lucide-react';
 
 const LOGO_URL = "https://customer-assets.emergentagent.com/job_orwion-manage/artifacts/mvxog26z_750x300beyaz.png";
@@ -61,6 +69,13 @@ const adminMenuStructure = [
         icon: LayoutDashboard,
         href: '/dashboard',
         moduleId: 'dashboard',
+    },
+    {
+        id: 'reports',
+        label: 'Raporlar',
+        icon: BarChart3,
+        href: '/reports',
+        moduleId: 'dashboard', // Dashboard yetkisi olanlar görsün
     },
     {
         id: 'it-consulting',
@@ -83,6 +98,7 @@ const adminMenuStructure = [
         moduleId: 'crm',
         children: [
             { href: '/crm/guests', label: 'Misafirler', icon: UserCheck },
+            { href: '/crm/conversations', label: 'Mesajlar', icon: MessageCircle },
             { href: '/crm/requests', label: 'Talepler', icon: MessageSquare },
             {
                 label: 'Departmanlar',
@@ -123,26 +139,21 @@ const adminMenuStructure = [
             { href: '/guest/reviews', label: 'Yorumlar', icon: Star },
         ]
     },
+
+
     {
-        id: 'surveys',
-        label: 'Anketler',
-        icon: ClipboardList,
-        href: '/surveys',
-        moduleId: 'surveys',
-    },
-    {
-        id: 'inventory',
-        label: 'Envanter',
-        icon: Package,
-        href: '/inventory',
-        moduleId: 'inventory',
+        id: 'audit-logs',
+        label: 'İşlem Geçmişi',
+        icon: History,
+        href: '/audit-logs',
+        moduleId: 'settings', // admin ve super_admin görür
     },
     {
         id: 'settings',
         label: 'Ayarlar',
         icon: Settings,
         href: '/settings',
-        moduleId: 'settings', // Everyone should see settings to edit logo at least
+        moduleId: 'settings',
     }
 ];
 
@@ -199,12 +210,14 @@ const getFilteredMenu = (user, activeModules, isSuperAdmin) => {
 
 export function Layout({ children }) {
     const { user, logout, isAdmin, isSuperAdmin, isTechnician, activeCompanyId, setCompanyContext, activeModules } = useAuth();
+    const { theme, setTheme } = useTheme();
     const location = useLocation();
     const navigate = useNavigate();
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [expandedMenus, setExpandedMenus] = useState(['crm', 'bar-stock']);
     const [notifications, setNotifications] = useState([]);
     const [companies, setCompanies] = useState([]);
+    const { playNotificationSound } = useNotificationSound();
 
     // Active menu items derived from role and company permissions
     const activeMenuItems = getFilteredMenu(user, activeModules, isSuperAdmin);
@@ -213,10 +226,28 @@ export function Layout({ children }) {
         if (user) {
             loadNotifications();
             if (isSuperAdmin) loadCompanies();
-            const interval = setInterval(loadNotifications, 30000);
-            return () => clearInterval(interval);
         }
     }, [user]);
+
+    // WebSocket — real-time notification push (replaces 30s polling)
+    const handleSocketNotification = useCallback((notification) => {
+        setNotifications(prev => {
+            if (prev.some(n => n.id === notification.id)) return prev;
+            return [{ ...notification, isRead: false }, ...prev];
+        });
+        toast(notification.title || 'Yeni Bildirim', {
+            description: notification.message,
+            duration: 5000,
+        });
+        playNotificationSound();
+    }, [playNotificationSound]);
+
+    useNotificationSocket({
+        userId: user?.id,
+        companyId: user?.companyId,
+        token: localStorage.getItem('token'),
+        onNotification: handleSocketNotification,
+    });
 
     const loadCompanies = async () => {
         try {
@@ -516,6 +547,14 @@ export function Layout({ children }) {
                     </div>
 
                     <div className="flex items-center gap-3">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                            className="text-slate-600 dark:text-slate-400"
+                        >
+                            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+                        </Button>
                         <Badge variant="outline" className="hidden sm:flex gap-1 items-center">
                             {isAdmin ? <ShieldCheck className="w-3 h-3" /> : <Briefcase className="w-3 h-3" />}
                             {isAdmin ? 'Admin' : isTechnician ? 'Teknisyen' : 'Müşteri'}

@@ -17,23 +17,27 @@ export class TranslationService {
     }
 
     async translateToTurkish(text: string): Promise<string> {
+        return this.translate(text, 'Turkish');
+    }
+
+    async translate(text: string, targetLanguage: string): Promise<string> {
         if (!this.genAI) {
-            this.logger.warn('Mocking translation to Turkish');
-            return `[MOCK TR] ${text}`;
+            this.logger.warn(`Mocking translation to ${targetLanguage}`);
+            return `[MOCK ${targetLanguage.toUpperCase()}] ${text}`;
         }
 
         try {
             const model = this.genAI.getGenerativeModel({ model: 'gemini-flash-latest' });
-            const prompt = `Translate the following text to Turkish. Only provide the translation, no explanations:\n\n${text}`;
+            const prompt = `Translate the following text to ${targetLanguage}. Only provide the translation, no explanations:\n\n${text}`;
 
             const result = await model.generateContent(prompt);
             const response = await result.response;
             const translation = response.text();
 
-            this.logger.log(`Translated text to Turkish: ${translation}`);
+            this.logger.log(`Translated text to ${targetLanguage}: ${translation}`);
             return translation.trim();
         } catch (error) {
-            this.logger.error('Failed to translate text', error.stack);
+            this.logger.error(`Failed to translate text to ${targetLanguage}`, error.stack);
             return text; // Return original on error
         }
     }

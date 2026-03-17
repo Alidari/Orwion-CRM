@@ -1,7 +1,14 @@
 import { Module } from '@nestjs/common';
+import { BullModule } from '@nestjs/bull';
+import { BullBoardModule } from '@bull-board/nestjs';
+import { ExpressAdapter } from '@bull-board/express';
+import { BullAdapter } from '@bull-board/api/bullAdapter';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ConfigModule } from '@nestjs/config';
+import { ClsModule, ClsService } from 'nestjs-cls';
+import { AuditLogModule } from './audit-log/audit-log.module';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { UserModule } from './user/user.module';
@@ -25,9 +32,11 @@ import { CrmModule } from './crm/crm.module';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { SurveysModule } from './surveys/surveys.module';
 import { SetupModule } from './setup/setup.module';
+import { ReportsModule } from './reports/reports.module';
+import { DemoModule } from './demo/demo.module';
 import * as path from 'path';
 
-import { APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_INTERCEPTOR, APP_GUARD } from '@nestjs/core';
 import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
 
 @Module({
@@ -35,6 +44,32 @@ import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    ClsModule.forRoot({
+      global: true,
+      middleware: { mount: true },
+    }),
+    // ─── Güvenlik: Global Rate Limiting ───
+    ThrottlerModule.forRoot([
+      {
+        name: 'default',  // @Throttle({ default: ... }) ile eşleşmesi için
+        ttl: 60000,       // 60 saniye
+        limit: 100,       // Genel API: 60sn'de max 100 istek
+      }
+    ]),
+    BullModule.forRoot({
+      redis: {
+        host: process.env.REDIS_HOST || 'localhost',
+        port: parseInt(process.env.REDIS_PORT || '6379', 10),
+      },
+    }),
+    BullBoardModule.forRoot({
+      route: '/admin/queues',
+      adapter: ExpressAdapter,
+    }),
+    BullBoardModule.forFeature(
+      { name: 'whatsapp-translation', adapter: BullAdapter },
+      { name: 'whatsapp-outbound', adapter: BullAdapter }
+    ),
     PrismaModule,
     AuthModule,
     UserModule,
@@ -57,6 +92,9 @@ import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
     CrmModule,
     SurveysModule,
     SetupModule,
+    AuditLogModule,
+    ReportsModule,
+    DemoModule,
     ServeStaticModule.forRoot({
       rootPath: path.join(process.cwd(), 'uploads'),
       serveRoot: '/api/files',
@@ -65,6 +103,11 @@ import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
   controllers: [AppController],
   providers: [
     AppService,
+    // ─── Güvenlik: Throttler Guard global olarak aktif ───
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
     {
       provide: APP_INTERCEPTOR,
       useClass: TenantInterceptor,

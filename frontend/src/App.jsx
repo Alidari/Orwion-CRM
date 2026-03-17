@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Toaster } from './components/ui/sonner';
 import Layout from './components/Layout';
+import { ThemeProvider } from './components/ThemeProvider';
 import Login from './pages/Login';
 import SetupWizard from './pages/SetupWizard';
 import Dashboard from './pages/Dashboard';
@@ -20,12 +21,16 @@ import Notifications from './pages/Notifications';
 import CRM from './pages/CRM';
 import CRMGuests from './pages/CRMGuests';
 import CRMDepartment from './pages/CRMDepartment';
+import CRMConversationsPage from './pages/CRMConversationsPage';
 import BarStock from './pages/BarStock';
 import GuestReservations from './pages/GuestReservations';
 import CRMSurveys from './pages/CRMSurveys';
 import GuestReviews from './pages/GuestReviews';
 import GuestPortalSurvey from './pages/GuestPortalSurvey';
 import Settings from './pages/Settings';
+import AuditLogs from './pages/AuditLogs';
+import Reports from './pages/Reports';
+import DemoExpired from './pages/DemoExpired';
 import './App.css';
 import PwaInstallPrompt from './components/PwaInstallPrompt';
 
@@ -110,6 +115,7 @@ function AppRoutes() {
 
             {/* Public Routes */}
             <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+            <Route path="/demo-expired" element={<DemoExpired />} />
             <Route path="/guest/login" element={<PublicRoute><GuestLogin /></PublicRoute>} />
 
             {/* Guest Portal Routes */}
@@ -148,6 +154,7 @@ function AppRoutes() {
             <Route path="/crm" element={<ProtectedRoute><CRM /></ProtectedRoute>} />
             <Route path="/crm/guests" element={<ProtectedRoute><CRMGuests /></ProtectedRoute>} />
             <Route path="/crm/requests" element={<ProtectedRoute><CRM /></ProtectedRoute>} />
+            <Route path="/crm/conversations" element={<ProtectedRoute><CRMConversationsPage /></ProtectedRoute>} />
             <Route path="/crm/dept/:deptId" element={<ProtectedRoute><CRMDepartment /></ProtectedRoute>} />
 
             {/* Bar Stok Routes */}
@@ -161,6 +168,12 @@ function AppRoutes() {
             {/* Ayarlar */}
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
 
+            {/* İşlem Geçmişi */}
+            <Route path="/audit-logs" element={<ProtectedRoute><AuditLogs /></ProtectedRoute>} />
+
+            {/* Raporlar */}
+            <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
+
             {/* Redirects */}
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
@@ -171,13 +184,15 @@ function AppRoutes() {
 
 function App() {
     return (
-        <BrowserRouter>
-            <AuthProvider>
-                <AppRoutes />
-                <PwaInstallPrompt />
-                <Toaster position="top-right" richColors />
-            </AuthProvider>
-        </BrowserRouter>
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+            <BrowserRouter>
+                <AuthProvider>
+                    <AppRoutes />
+                    <PwaInstallPrompt />
+                    <Toaster position="top-right" richColors />
+                </AuthProvider>
+            </BrowserRouter>
+        </ThemeProvider>
     );
 }
 

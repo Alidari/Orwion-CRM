@@ -37,6 +37,7 @@ import {
     Pencil,
     Trash2
 } from 'lucide-react';
+import { CRMConversations } from '../components/crm/CRMConversations';
 
 const DEPARTMENTS = [
     { value: 'technical', label: 'Teknik', icon: Wrench, color: 'bg-blue-500' },
@@ -411,6 +412,12 @@ export function CRM() {
                                                                 <Badge className={`${status.color} text-white text-xs`}>
                                                                     {status.label}
                                                                 </Badge>
+                                                                {!activeCompanyId && request.company?.name && (
+                                                                    <Badge variant="outline" className="text-[10px] bg-slate-100/50 text-slate-600 border-slate-200">
+                                                                        <Hotel className="w-3 h-3 mr-1" />
+                                                                        {request.company.name}
+                                                                    </Badge>
+                                                                )}
                                                             </div>
                                                             <p className="text-slate-600 mt-2">{request.originalMessage}</p>
                                                             {request.translatedMessage && request.detectedLanguage && request.detectedLanguage !== 'Turkish' && request.detectedLanguage !== 'Türkçe' && request.translatedMessage !== request.originalMessage && (
@@ -565,6 +572,7 @@ export function CRM() {
                         </CardContent>
                     </Card>
                 </TabsContent>
+
             </Tabs>
 
             {/* Create/Edit Dialog */}

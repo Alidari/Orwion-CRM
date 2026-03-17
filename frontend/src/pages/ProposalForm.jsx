@@ -14,7 +14,7 @@ import { Skeleton } from '../components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
 import { formatDate, formatCurrency, getStatusColor, getStatusLabel } from '../lib/utils';
 import { toast } from 'sonner';
-import { ArrowLeft, Save, Loader2, AlertTriangle, Trash2, Plus, X, Building2, Calendar, User } from 'lucide-react';
+import { ArrowLeft, Save, Loader2, AlertTriangle, Trash2, Plus, X, Building2, Calendar, User, FileText, Download } from 'lucide-react';
 
 export function ProposalForm() {
     const navigate = useNavigate();
@@ -92,12 +92,13 @@ export function ProposalForm() {
 
     const updateLineItem = (index, field, value) => {
         const updated = [...lineItems];
-        updated[index][field] = value;
+        updated[index] = { ...updated[index], [field]: value };
         setLineItems(updated);
     };
 
     const calculateTotals = () => {
-        const subtotal = lineItems.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
+        if (!lineItems || !Array.isArray(lineItems)) return { subtotal: 0, discountAmount: 0, taxAmount: 0, total: 0 };
+        const subtotal = lineItems.reduce((sum, item) => sum + ((item.quantity || 0) * (item.unitPrice || 0)), 0);
         const discountAmount = subtotal * (formData.discountPercent / 100);
         const taxable = subtotal - discountAmount;
         const taxAmount = taxable * (formData.taxPercent / 100);
@@ -112,31 +113,37 @@ export function ProposalForm() {
         setError('');
         setSaving(true);
 
-        const validItems = lineItems.filter(item => item.description.trim());
+        const validItems = lineItems.filter(item => item && item.description && item.description.trim());
         if (validItems.length === 0) {
             setError('En az bir kalem eklemelisiniz');
             setSaving(false);
             return;
         }
 
+        const payload = {
+            title: formData.title,
+            companyId: formData.companyId,
+            lineItems: validItems,
+            discountPercent: formData.discountPercent,
+            taxPercent: formData.taxPercent,
+            notes: formData.notes,
+            validUntil: formData.validUntil || null,
+            status: formData.status
+        };
+
+        console.log('[PROPOSAL] Submitting payload:', payload);
+
         try {
             if (isEdit) {
-                await proposalsAPI.update(id, { status: formData.status, notes: formData.notes });
+                await proposalsAPI.update(id, payload);
                 toast.success('Teklif güncellendi');
             } else {
-                await proposalsAPI.create({
-                    title: formData.title,
-                    companyId: formData.companyId,
-                    lineItems: validItems,
-                    discountPercent: formData.discountPercent,
-                    taxPercent: formData.taxPercent,
-                    notes: formData.notes,
-                    validUntil: formData.validUntil || null
-                });
+                await proposalsAPI.create(payload);
                 toast.success('Teklif oluşturuldu');
             }
             navigate('/proposals');
         } catch (err) {
+            console.error('[PROPOSAL] Save error:', err);
             setError(err.response?.data?.detail || 'İşlem başarısız oldu');
         } finally {
             setSaving(false);
@@ -151,6 +158,22 @@ export function ProposalForm() {
             toast.success('Durum güncellendi');
         } catch (err) {
             toast.error('Güncelleme başarısız oldu');
+        }
+    };
+
+    const handleDownloadPdf = async () => {
+        try {
+            const res = await proposalsAPI.downloadPdf(id);
+            const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `Teklif_${proposal?.title || id}.pdf`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        } catch (err) {
+            console.error('PDF Download Error:', err);
+            toast.error('PDF indirilemedi');
         }
     };
 
@@ -241,186 +264,171 @@ export function ProposalForm() {
                             </Alert>
                         )}
 
-                        {!isEdit && (
-                            <>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="title">Teklif Başlığı *</Label>
-                                        <Input
-                                            id="title"
-                                            value={formData.title}
-                                            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                                            placeholder="Örn: Network Altyapı Projesi"
-                                            required
-                                            data-testid="title-input"
-                                        />
-                                    </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div className="space-y-2">
+                                <Label htmlFor="title">Teklif Başlığı *</Label>
+                                <Input
+                                    id="title"
+                                    value={formData.title}
+                                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                                    placeholder="Örn: Network Altyapı Projesi"
+                                    required
+                                    data-testid="title-input"
+                                />
+                            </div>
 
-                                    <div className="space-y-2">
-                                        <Label htmlFor="company">Şirket *</Label>
-                                        <Select value={formData.companyId} onValueChange={(v) => setFormData({ ...formData, companyId: v })}>
-                                            <SelectTrigger data-testid="company-select">
-                                                <SelectValue placeholder="Şirket seçin" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {companies.map(company => (
-                                                    <SelectItem key={company.id} value={company.id}>
-                                                        {company.name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="company">Müşteri (Teklif Sunulan Şirket) *</Label>
+                                <Select value={formData.companyId} onValueChange={(v) => setFormData({ ...formData, companyId: v })}>
+                                    <SelectTrigger data-testid="company-select">
+                                        <SelectValue placeholder="Şirket seçin" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {companies.map(company => (
+                                            <SelectItem key={company.id} value={company.id}>
+                                                {company.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
 
-                                {/* Line Items */}
-                                <div className="space-y-3">
-                                    <div className="flex items-center justify-between">
-                                        <Label>Kalemler</Label>
-                                        <Button type="button" variant="outline" size="sm" onClick={addLineItem} data-testid="add-item-btn">
-                                            <Plus className="w-4 h-4 mr-1" />
-                                            Kalem Ekle
-                                        </Button>
-                                    </div>
+                        {/* Line Items */}
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <Label>Kalemler</Label>
+                                <Button type="button" variant="outline" size="sm" onClick={addLineItem} data-testid="add-item-btn">
+                                    <Plus className="w-4 h-4 mr-1" />
+                                    Kalem Ekle
+                                </Button>
+                            </div>
 
-                                    <div className="border rounded-lg overflow-hidden">
-                                        <Table>
-                                            <TableHeader>
-                                                <TableRow className="bg-slate-50">
-                                                    <TableHead className="w-[40%]">Açıklama</TableHead>
-                                                    <TableHead className="w-[15%]">Tür</TableHead>
-                                                    <TableHead className="w-[15%] text-center">Miktar</TableHead>
-                                                    <TableHead className="w-[20%] text-right">Birim Fiyat</TableHead>
-                                                    <TableHead className="w-[10%]"></TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                {lineItems.map((item, index) => (
-                                                    <TableRow key={index}>
-                                                        <TableCell>
-                                                            <Input
-                                                                value={item.description}
-                                                                onChange={(e) => updateLineItem(index, 'description', e.target.value)}
-                                                                placeholder="Ürün/Hizmet açıklaması"
-                                                                data-testid={`item-desc-${index}`}
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            <Select
-                                                                value={item.itemType}
-                                                                onValueChange={(v) => updateLineItem(index, 'itemType', v)}
-                                                            >
-                                                                <SelectTrigger data-testid={`item-type-${index}`}>
-                                                                    <SelectValue />
-                                                                </SelectTrigger>
-                                                                <SelectContent>
-                                                                    <SelectItem value="product">Ürün</SelectItem>
-                                                                    <SelectItem value="labor">İşçilik</SelectItem>
-                                                                    <SelectItem value="service">Hizmet</SelectItem>
-                                                                </SelectContent>
-                                                            </Select>
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            <Input
-                                                                type="number"
-                                                                min={1}
-                                                                value={item.quantity}
-                                                                onChange={(e) => updateLineItem(index, 'quantity', parseInt(e.target.value) || 1)}
-                                                                className="text-center"
-                                                                data-testid={`item-qty-${index}`}
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            <Input
-                                                                type="number"
-                                                                min={0}
-                                                                step={0.01}
-                                                                value={item.unitPrice}
-                                                                onChange={(e) => updateLineItem(index, 'unitPrice', parseFloat(e.target.value) || 0)}
-                                                                className="text-right"
-                                                                data-testid={`item-price-${index}`}
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            <Button
-                                                                type="button"
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                onClick={() => removeLineItem(index)}
-                                                                disabled={lineItems.length === 1}
-                                                                data-testid={`remove-item-${index}`}
-                                                            >
-                                                                <X className="w-4 h-4" />
-                                                            </Button>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ))}
-                                            </TableBody>
-                                        </Table>
-                                    </div>
-                                </div>
+                            <div className="border rounded-lg overflow-hidden">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow className="bg-slate-50">
+                                            <TableHead className="w-[40%]">Açıklama</TableHead>
+                                            <TableHead className="w-[15%]">Tür</TableHead>
+                                            <TableHead className="w-[15%] text-center">Miktar</TableHead>
+                                            <TableHead className="w-[20%] text-right">Birim Fiyat</TableHead>
+                                            <TableHead className="w-[10%]"></TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {lineItems.map((item, index) => (
+                                            <TableRow key={index}>
+                                                <TableCell>
+                                                    <Input
+                                                        value={item.description}
+                                                        onChange={(e) => updateLineItem(index, 'description', e.target.value)}
+                                                        placeholder="Ürün/Hizmet açıklaması"
+                                                        data-testid={`item-desc-${index}`}
+                                                    />
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Select
+                                                        value={item.itemType}
+                                                        onValueChange={(v) => updateLineItem(index, 'itemType', v)}
+                                                    >
+                                                        <SelectTrigger data-testid={`item-type-${index}`}>
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="product">Ürün</SelectItem>
+                                                            <SelectItem value="labor">İşçilik</SelectItem>
+                                                            <SelectItem value="service">Hizmet</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Input
+                                                        type="number"
+                                                        min={1}
+                                                        value={item.quantity}
+                                                        onChange={(e) => updateLineItem(index, 'quantity', parseInt(e.target.value) || 1)}
+                                                        className="text-center"
+                                                        data-testid={`item-qty-${index}`}
+                                                    />
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Input
+                                                        type="number"
+                                                        min={0}
+                                                        step={0.01}
+                                                        value={item.unitPrice}
+                                                        onChange={(e) => updateLineItem(index, 'unitPrice', parseFloat(e.target.value) || 0)}
+                                                        className="text-right"
+                                                        data-testid={`item-price-${index}`}
+                                                    />
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        onClick={() => removeLineItem(index)}
+                                                        disabled={lineItems.length === 1}
+                                                        data-testid={`remove-item-${index}`}
+                                                    >
+                                                        <X className="w-4 h-4" />
+                                                    </Button>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="discount">İndirim (%)</Label>
-                                        <Input
-                                            id="discount"
-                                            type="number"
-                                            min={0}
-                                            max={100}
-                                            step={0.1}
-                                            value={formData.discountPercent}
-                                            onChange={(e) => setFormData({ ...formData, discountPercent: parseFloat(e.target.value) || 0 })}
-                                            data-testid="discount-input"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="tax">KDV (%)</Label>
-                                        <Input
-                                            id="tax"
-                                            type="number"
-                                            min={0}
-                                            max={100}
-                                            step={0.1}
-                                            value={formData.taxPercent}
-                                            onChange={(e) => setFormData({ ...formData, taxPercent: parseFloat(e.target.value) || 0 })}
-                                            data-testid="tax-input"
-                                        />
-                                    </div>
-                                </div>
-                            </>
-                        )}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div className="space-y-2">
+                                <Label htmlFor="discount">İndirim (%)</Label>
+                                <Input
+                                    id="discount"
+                                    type="number"
+                                    min={0}
+                                    max={100}
+                                    step={0.1}
+                                    value={formData.discountPercent}
+                                    onChange={(e) => setFormData({ ...formData, discountPercent: parseFloat(e.target.value) || 0 })}
+                                    data-testid="discount-input"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="tax">KDV (%)</Label>
+                                <Input
+                                    id="tax"
+                                    type="number"
+                                    min={0}
+                                    max={100}
+                                    step={0.1}
+                                    value={formData.taxPercent}
+                                    onChange={(e) => setFormData({ ...formData, taxPercent: parseFloat(e.target.value) || 0 })}
+                                    data-testid="tax-input"
+                                />
+                            </div>
+                        </div>
 
                         {/* Totals */}
-                        {(isEdit ? proposal?.lineItems : lineItems.some(i => i.description)) && (
+                        {(lineItems.some(i => i.description)) && (
                             <div className="bg-slate-50 rounded-lg p-4 space-y-2">
-                                {isEdit && proposal?.lineItems && (
-                                    <div className="mb-4 space-y-2">
-                                        {proposal.lineItems.map((item, i) => (
-                                            <div key={i} className="flex justify-between text-sm">
-                                                <span className="text-slate-600">{item.description} x {item.quantity}</span>
-                                                <span>{formatCurrency(item.quantity * item.unitPrice)}</span>
-                                            </div>
-                                        ))}
-                                        <hr className="my-2" />
-                                    </div>
-                                )}
                                 <div className="flex justify-between text-sm">
                                     <span className="text-slate-600">Ara Toplam</span>
-                                    <span>{formatCurrency(isEdit ? proposal?.subtotal : totals.subtotal)}</span>
+                                    <span>{formatCurrency(totals.subtotal)}</span>
                                 </div>
                                 <div className="flex justify-between text-sm">
-                                    <span className="text-slate-600">İndirim ({isEdit ? proposal?.discountPercent : formData.discountPercent}%)</span>
-                                    <span className="text-red-600">-{formatCurrency(isEdit ? proposal?.discountAmount : totals.discountAmount)}</span>
+                                    <span className="text-slate-600">İndirim ({formData.discountPercent}%)</span>
+                                    <span className="text-red-600">-{formatCurrency(totals.discountAmount)}</span>
                                 </div>
                                 <div className="flex justify-between text-sm">
-                                    <span className="text-slate-600">KDV ({isEdit ? proposal?.taxPercent : formData.taxPercent}%)</span>
-                                    <span>{formatCurrency(isEdit ? proposal?.taxAmount : totals.taxAmount)}</span>
+                                    <span className="text-slate-600">KDV ({formData.taxPercent}%)</span>
+                                    <span>{formatCurrency(totals.taxAmount)}</span>
                                 </div>
                                 <hr />
                                 <div className="flex justify-between font-semibold text-lg">
                                     <span>Toplam</span>
-                                    <span className="text-orwion-green">{formatCurrency(isEdit ? proposal?.total : totals.total)}</span>
+                                    <span className="text-orwion-green">{formatCurrency(totals.total)}</span>
                                 </div>
                             </div>
                         )}
@@ -494,6 +502,17 @@ export function ProposalForm() {
                                     )}
                                     {isEdit ? 'Güncelle' : 'Oluştur'}
                                 </Button>
+                                {isEdit && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={handleDownloadPdf}
+                                        data-testid="download-pdf-btn"
+                                    >
+                                        <Download className="w-4 h-4 mr-2" />
+                                        PDF İndir
+                                    </Button>
+                                )}
                                 <Button
                                     type="button"
                                     variant="outline"

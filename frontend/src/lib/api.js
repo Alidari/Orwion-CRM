@@ -18,7 +18,7 @@ api.interceptors.request.use((config) => {
         config.headers.Authorization = `Bearer ${token}`;
     }
 
-    if (activeCompanyId) {
+    if (activeCompanyId && !config.headers['x-company-id']) {
         config.headers['x-company-id'] = activeCompanyId;
     }
 
@@ -55,7 +55,7 @@ export const setupAPI = {
 };
 
 export const companiesAPI = {
-    getAll: () => api.get('/companies'),
+    getAll: (includeDemo = false) => api.get('/companies', { params: includeDemo ? { includeDemo: 'true' } : {} }),
     getOne: (id) => api.get(`/companies/${id}`),
     create: (data) => api.post('/companies', data),
     update: (id, data) => api.patch(`/companies/${id}`, data),
@@ -103,12 +103,20 @@ export const proposalsAPI = {
     create: (data) => api.post('/proposals', data),
     update: (id, data) => api.patch(`/proposals/${id}`, data),
     delete: (id) => api.delete(`/proposals/${id}`),
+    downloadPdf: (id) => api.get(`/proposals/${id}/pdf`, { responseType: 'blob' }),
 };
 
 export const notificationsAPI = {
     getAll: () => api.get('/notifications'),
     markRead: (id) => api.patch(`/notifications/${id}/read`),
     markAllRead: () => api.patch('/notifications/read-all'),
+};
+
+export const demoAPI = {
+    create: (dto) => api.post('/demo/create', dto),
+    cleanup: (id) => api.delete(`/demo/${id}/cleanup`),
+    expire: (id) => api.patch(`/demo/${id}/expire`),
+    list: () => api.get('/demo/list'),
 };
 
 export const inventoryAPI = {
@@ -181,4 +189,42 @@ export const uploadAPI = {
     getFile: (id) => api.get(`/files/${id}`),
 };
 
+export const whatsappAPI = {
+    getLanguages: (companyId) => api.get('/integrations/whatsapp/templates/languages', { headers: companyId ? { 'x-company-id': companyId } : {} }),
+    getTemplates: (companyId) => api.get('/integrations/whatsapp/templates', { headers: companyId ? { 'x-company-id': companyId } : {} }),
+    createTemplate: (data, companyId) => api.post('/integrations/whatsapp/templates', data, { headers: companyId ? { 'x-company-id': companyId } : {} }),
+    updateTemplate: (id, data, companyId) => api.patch(`/integrations/whatsapp/templates/${id}`, data, { headers: companyId ? { 'x-company-id': companyId } : {} }),
+    deleteTemplate: (id, companyId) => api.delete(`/integrations/whatsapp/templates/${id}`, { headers: companyId ? { 'x-company-id': companyId } : {} }),
+    addTranslation: (templateId, data, companyId) => api.post(`/integrations/whatsapp/templates/${templateId}/translations`, data, { headers: companyId ? { 'x-company-id': companyId } : {} }),
+    syncTranslationStatus: (templateId, id, companyId) => api.get(`/integrations/whatsapp/templates/${templateId}/translations/${id}/sync`, { headers: companyId ? { 'x-company-id': companyId } : {} }),
+    translateBulk: (templateId, data, companyId) => api.post(`/integrations/whatsapp/templates/${templateId}/translate-bulk`, data, { headers: companyId ? { 'x-company-id': companyId } : {} }),
+    getRules: (companyId) => api.get('/integrations/whatsapp/templates/rules', { headers: companyId ? { 'x-company-id': companyId } : {} }),
+    createRule: (data, companyId) => api.post('/integrations/whatsapp/templates/rules', data, { headers: companyId ? { 'x-company-id': companyId } : {} }),
+    updateRule: (id, data, companyId) => api.patch(`/integrations/whatsapp/templates/rules/${id}`, data, { headers: companyId ? { 'x-company-id': companyId } : {} }),
+    deleteRule: (id, companyId) => api.delete(`/integrations/whatsapp/templates/rules/${id}`, { headers: companyId ? { 'x-company-id': companyId } : {} }),
+    previewRule: (data, companyId) => api.post('/integrations/whatsapp/templates/rules/preview', data, { headers: companyId ? { 'x-company-id': companyId } : {} }),
+};
+
+export const conversationsAPI = {
+    getAll: () => api.get('/crm/conversations'),
+    getMessages: (guestId) => api.get(`/crm/conversations/${guestId}/messages`),
+    sendMessage: (guestId, content) => api.post(`/crm/conversations/${guestId}/messages`, { content }),
+    sendTemplateMessage: (guestId, templateId, languageId, variables) =>
+        api.post(`/crm/conversations/${guestId}/messages/template`, { templateId, languageId, variables }),
+};
+
 export default api;
+
+export const auditLogsAPI = {
+    getAll: (params) => api.get('/audit-logs', { params }),
+    getEntityTypes: () => api.get('/audit-logs/entity-types'),
+};
+
+export const reportsAPI = {
+    getTicketsSummary: () => api.get('/reports/tickets-summary'),
+    getGuestRequestsSummary: () => api.get('/reports/guest-requests-summary'),
+    getMonthlyActivity: () => api.get('/reports/monthly-activity'),
+    getDepartmentPerformance: () => api.get('/reports/department-performance'),
+    getResolutionTimeStats: () => api.get('/reports/resolution-time'),
+    getExportData: (type) => api.get('/reports/export', { params: { type } }),
+};

@@ -97,7 +97,7 @@ export class GuestRequestService {
 
         const results = await this.prisma.guestRequest.findMany({
             where,
-            include: { assignedTo: true },
+            include: { assignedTo: true, company: { select: { name: true } } },
             orderBy: { createdAt: 'desc' },
         });
 

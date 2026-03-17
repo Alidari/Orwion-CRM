@@ -60,6 +60,24 @@ export class SetupService {
             const { password: _, ...adminResult } = admin;
             const loginResult = await this.authService.login(adminResult);
 
+            // 4. Create base languages for the company
+            const baseLanguages = [
+                { code: 'tr', name: 'Türkçe' },
+                { code: 'en', name: 'English' },
+                { code: 'de', name: 'Deutsch' },
+                { code: 'ru', name: 'Русский' }
+            ];
+
+            for (const lang of baseLanguages) {
+                await tx.language.create({
+                    data: {
+                        companyId: company.id,
+                        code: lang.code,
+                        name: lang.name
+                    }
+                });
+            }
+
             return {
                 company,
                 user: adminResult,

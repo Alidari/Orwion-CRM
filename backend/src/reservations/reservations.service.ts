@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { WhatsappService } from '../integrations/whatsapp/whatsapp.service';
+import { WhatsappTemplateService } from '../integrations/whatsapp/whatsapp-template.service';
 import { CreateReservationDto, UpdateReservationDto } from './dto/reservation.dto';
 import { TenantHelper } from '../common/utils/tenant-helper';
 
@@ -16,7 +16,7 @@ export class ReservationsService {
 
     constructor(
         private prisma: PrismaService,
-        private whatsappService: WhatsappService,
+        private whatsappTemplateService: WhatsappTemplateService,
     ) { }
 
     async findAll(user: any, date?: string) {
@@ -44,31 +44,25 @@ export class ReservationsService {
         // Send WhatsApp confirmation if phone provided
         if (dto.phone) {
             const restaurantKey = dto.restaurant as keyof typeof this.RESTAURANT_NAMES || 'pruva';
-            const restaurantName = this.RESTAURANT_NAMES[restaurantKey] || dto.restaurant;
-            const message = `🍽️ ${this.HOTEL_NAME} - Rezervasyon Onayı
-
-Sayın ${dto.guestName},
-
-${restaurantName}'ta rezervasyonunuz onaylanmıştır!
-
-📅 Tarih: ${dto.date}
-🕐 Saat: ${dto.time}
-👥 Kişi Sayısı: ${dto.guestsCount}
-🏠 Oda: ${dto.roomNumber}
-
-Sizi ağırlamaktan mutluluk duyacağız.
-Afiyet olsun! 🍷
-
-${this.HOTEL_NAME}`;
+            const restaurantName = this.RESTAURANT_NAMES[restaurantKey] || dto.restaurant || '';
 
             try {
-                const sent = await this.whatsappService.sendMessage(dto.phone, message);
-                if (sent) {
-                    await this.prisma.reservation.update({
-                        where: { id: reservation.id },
-                        data: { whatsappSent: true },
-                    });
-                }
+                await this.whatsappTemplateService.processRuleAndSend(
+                    reservation.companyId,
+                    'RESERVATION_CREATED',
+                    dto.phone,
+                    {
+                        1: dto.guestName || '',
+                        guestName: dto.guestName || '',
+                        restaurantName: restaurantName,
+                        date: dto.date || '',
+                        time: dto.time || '',
+                        guestsCount: (dto.guestsCount || 0).toString(),
+                        roomNumber: dto.roomNumber || '',
+                        hotelName: this.HOTEL_NAME,
+                    },
+                    reservation.id
+                );
             } catch (error) {
                 console.error('Failed to send reservation WhatsApp:', error);
             }

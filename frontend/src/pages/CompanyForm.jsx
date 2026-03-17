@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { companiesAPI, assetsAPI, serviceFormsAPI, inventoryAPI } from '../lib/api';
+import { companiesAPI, assetsAPI, serviceFormsAPI, inventoryAPI, demoAPI } from '../lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -19,7 +19,8 @@ import { toast } from 'sonner';
 import {
     ArrowLeft, Save, Loader2, AlertTriangle, Trash2, Building2, Phone, Mail, User,
     Server, FileSignature, Network, Plus, X, Move, Circle, Square, Router, Monitor,
-    Wifi, Database, Shield, Cloud, Printer, MousePointer, Laptop, HardDrive, Eye, EyeOff, Copy, Settings
+    Wifi, Database, Shield, Cloud, Printer, MousePointer, Laptop, HardDrive, Eye, EyeOff, Copy, Settings,
+    TimerOff, FlaskConical, Clock
 } from 'lucide-react';
 
 // Network Topology Node Types
@@ -44,6 +45,7 @@ export function CompanyForm() {
     const [loading, setLoading] = useState(isEdit);
     const [saving, setSaving] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [demoActing, setDemoActing] = useState(false);
     const [company, setCompany] = useState(null);
     const [assets, setAssets] = useState([]);
     const [serviceForms, setServiceForms] = useState([]);
@@ -527,7 +529,7 @@ export function CompanyForm() {
                                         />
                                     </div>
 
-                                    <div className="flex gap-3 pt-4 border-t mt-6">
+                                    <div className="flex gap-3 pt-4 border-t mt-6 flex-wrap">
                                         <Button
                                             type="submit"
                                             className="bg-orwion-green hover:bg-orwion-green-hover"
@@ -537,17 +539,64 @@ export function CompanyForm() {
                                             {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
                                             Güncelle
                                         </Button>
-                                        <Button
-                                            type="button"
-                                            variant="destructive"
-                                            onClick={handleDelete}
-                                            disabled={deleting}
-                                            className="ml-auto"
-                                            data-testid="delete-btn"
-                                        >
-                                            {deleting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Trash2 className="w-4 h-4 mr-2" />}
-                                            Sil
-                                        </Button>
+
+                                        {/* Demo-specific actions */}
+                                        {isSuperAdmin && company?.isDemo && (
+                                            <>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    className="border-orange-300 text-orange-600 hover:bg-orange-50"
+                                                    disabled={demoActing}
+                                                    onClick={async () => {
+                                                        if (!window.confirm(`"${company.name}" demo süresini şimdi bitirmek istiyor musunuz?\nBağlı tüm kullanıcılar oturumdan atılacak.`)) return;
+                                                        setDemoActing(true);
+                                                        try {
+                                                            await demoAPI.expire(id);
+                                                            toast.success('Demo süresi bitirildi.');
+                                                            navigate('/companies');
+                                                        } catch { toast.error('İşlem başarısız.'); }
+                                                        finally { setDemoActing(false); }
+                                                    }}
+                                                >
+                                                    <TimerOff className="w-4 h-4 mr-2" />
+                                                    Süreyi Bitir
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    variant="destructive"
+                                                    disabled={demoActing}
+                                                    onClick={async () => {
+                                                        if (!window.confirm(`"${company.name}" demo hesabını ve tüm verilerini silmek istiyor musunuz?\nBağlı tüm kullanıcılar oturumdan atılacak.`)) return;
+                                                        setDemoActing(true);
+                                                        try {
+                                                            await demoAPI.cleanup(id);
+                                                            toast.success('Demo hesap silindi.');
+                                                            navigate('/companies');
+                                                        } catch { toast.error('Silme başarısız.'); }
+                                                        finally { setDemoActing(false); }
+                                                    }}
+                                                >
+                                                    <Trash2 className="w-4 h-4 mr-2" />
+                                                    Demo Hesabını Sil
+                                                </Button>
+                                            </>
+                                        )}
+
+                                        {/* Regular delete */}
+                                        {!company?.isDemo && (
+                                            <Button
+                                                type="button"
+                                                variant="destructive"
+                                                onClick={handleDelete}
+                                                disabled={deleting}
+                                                className="ml-auto"
+                                                data-testid="delete-btn"
+                                            >
+                                                {deleting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Trash2 className="w-4 h-4 mr-2" />}
+                                                Sil
+                                            </Button>
+                                        )}
                                     </div>
                                 </form>
                             </CardContent>

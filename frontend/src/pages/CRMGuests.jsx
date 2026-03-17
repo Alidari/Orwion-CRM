@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import {
     Plus,
     UserPlus,
+    Hotel,
     MessageSquare,
     Phone,
     Calendar,
@@ -30,7 +31,7 @@ import {
     ChevronRight,
     MapPin
 } from 'lucide-react';
-import api from '../lib/api';
+import api, { whatsappAPI } from '../lib/api';
 import { ScrollArea } from '../components/ui/scroll-area';
 import { Separator } from '../components/ui/separator';
 
@@ -52,6 +53,8 @@ export function CRMGuests() {
         checkOutDate: '',
         notes: '',
     });
+    const [whatsappPreview, setWhatsappPreview] = useState(null);
+    const [previewLoading, setPreviewLoading] = useState(false);
 
     useEffect(() => {
         fetchGuests();
@@ -145,7 +148,35 @@ export function CRMGuests() {
             checkOutDate: '',
             notes: '',
         });
+        setWhatsappPreview(null);
     };
+
+    const fetchPreview = async () => {
+        if (!formData.name || !formData.roomNumber) return;
+        try {
+            setPreviewLoading(true);
+            const res = await whatsappAPI.previewRule({
+                eventName: 'GUEST_CREATED',
+                systemData: {
+                    name: formData.name,
+                    roomNumber: formData.roomNumber,
+                    hotelName: 'Orwion Hotel'
+                }
+            });
+            setWhatsappPreview(res.data);
+        } catch (error) {
+            console.error('Preview error:', error);
+        } finally {
+            setPreviewLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        if (dialogOpen && !isEdit) {
+            const timer = setTimeout(fetchPreview, 500);
+            return () => clearTimeout(timer);
+        }
+    }, [formData.name, formData.roomNumber, dialogOpen, isEdit]);
 
     const filteredGuests = guests.filter(g =>
         g.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -234,9 +265,19 @@ export function CRMGuests() {
                                                 </Badge>
                                             )}
                                         </div>
-                                        {guest.email && (
-                                            <p className="text-xs text-slate-500">{guest.email}</p>
-                                        )}
+                                        <div className="flex flex-col gap-1 mt-0.5">
+                                            {guest.email && (
+                                                <p className="text-xs text-slate-500">{guest.email}</p>
+                                            )}
+                                            {!activeCompanyId && guest.company?.name && (
+                                                <div className="flex items-center">
+                                                    <Badge variant="outline" className="text-[10px] font-medium bg-slate-100/50 text-slate-600 border-slate-200 hover:bg-slate-100 transition-colors">
+                                                        <Hotel className="w-3 h-3 mr-1.5 opacity-70" />
+                                                        {guest.company.name}
+                                                    </Badge>
+                                                </div>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             </TableCell>
@@ -505,6 +546,39 @@ export function CRMGuests() {
                                 />
                             </div>
                         </div>
+
+                        {!isEdit && (
+                            <div className="space-y-2">
+                                <Label className="text-xs text-slate-500 uppercase tracking-wider">Mesaj Önizleme</Label>
+                                <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 relative min-h-[100px]">
+                                    {previewLoading ? (
+                                        <div className="absolute inset-0 flex items-center justify-center bg-slate-50/50 rounded-xl">
+                                            <RefreshCw className="w-5 h-5 animate-spin text-slate-400" />
+                                        </div>
+                                    ) : whatsappPreview?.content ? (
+                                        <div className="space-y-2">
+                                            <div className="flex justify-between items-center">
+                                                <Badge variant="outline" className="text-[10px] bg-white">
+                                                    {whatsappPreview.templateName}
+                                                </Badge>
+                                                <span className="text-[10px] text-slate-400">{whatsappPreview.language}</span>
+                                            </div>
+                                            <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
+                                                {whatsappPreview.content}
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <div className="flex flex-col items-center justify-center h-full text-center py-4">
+                                            <MessageSquare className="w-5 h-5 text-slate-300 mb-2" />
+                                            <p className="text-xs text-slate-400">
+                                                {formData.name && formData.roomNumber ? 'Önizleme yükleniyor...' : 'Önizleme için isim ve oda no girin'}
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
                         <div className="bg-green-50 p-3 rounded-lg border border-green-200">
                             <p className="text-sm text-green-700">
                                 <MessageSquare className="w-4 h-4 inline mr-1" />
@@ -668,7 +742,7 @@ export function CRMGuests() {
                     )}
                 </DialogContent>
             </Dialog>
-        </div>
+        </div >
     );
 }
 

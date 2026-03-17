@@ -1,7 +1,8 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, Request } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, Request, Res } from '@nestjs/common';
 import { ProposalService } from './proposal.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import * as Express from 'express';
 
 @Controller('proposals')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -21,6 +22,17 @@ export class ProposalController {
     @Get(':id')
     findOne(@Param('id') id: string, @Request() req) {
         return this.proposalService.findOne(id, req.user);
+    }
+
+    @Get(':id/pdf')
+    async downloadPdf(@Param('id') id: string, @Request() req, @Res() res: Express.Response) {
+        const buffer = await this.proposalService.exportPdf(id, req.user);
+        res.set({
+            'Content-Type': 'application/pdf',
+            'Content-Disposition': `attachment; filename=teklif-${id}.pdf`,
+            'Content-Length': buffer.length,
+        });
+        res.end(buffer);
     }
 
     @Patch(':id')

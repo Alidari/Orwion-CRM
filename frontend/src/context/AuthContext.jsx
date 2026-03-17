@@ -37,11 +37,13 @@ export function AuthProvider({ children }) {
                         setActiveCompanyId(res.data.companyId);
                         localStorage.setItem('activeCompanyId', res.data.companyId);
                     } else {
-                        // super_admin: if no stored company, default to their own
+                        // super_admin: default to null (Tüm Oteller) if not explicitly set
                         const stored = localStorage.getItem('activeCompanyId');
-                        if (!stored) {
-                            setActiveCompanyId(res.data.companyId);
-                            localStorage.setItem('activeCompanyId', res.data.companyId);
+                        if (stored) {
+                            setActiveCompanyId(stored);
+                        } else {
+                            setActiveCompanyId(null);
+                            localStorage.removeItem('activeCompanyId');
                         }
                     }
                 })
@@ -69,8 +71,12 @@ export function AuthProvider({ children }) {
         localStorage.setItem('token', access_token);
         localStorage.setItem('user', JSON.stringify(userData));
         setUser(userData);
-        // Always set activeCompanyId on login
-        setCompanyContext(userData.companyId);
+        // Set context based on role
+        if (userData.role === 'super_admin') {
+            setCompanyContext(null); // Default to Tüm Oteller
+        } else {
+            setCompanyContext(userData.companyId);
+        }
         return userData;
     };
 

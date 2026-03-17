@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Guest } from '@prisma/client';
-import { WhatsappService } from '../integrations/whatsapp/whatsapp.service';
+import { WhatsappTemplateService } from '../integrations/whatsapp/whatsapp-template.service';
 import { TenantHelper } from '../common/utils/tenant-helper';
 
 @Injectable()
 export class GuestsService {
     constructor(
         private prisma: PrismaService,
-        private whatsappService: WhatsappService,
+        private whatsappTemplateService: WhatsappTemplateService,
     ) { }
 
     async findAll(user: any, search?: string): Promise<any[]> {
@@ -26,6 +26,7 @@ export class GuestsService {
 
         const guests = await this.prisma.guest.findMany({
             where,
+            include: { company: { select: { name: true } } },
             orderBy: { createdAt: 'desc' }
         });
 
@@ -71,14 +72,19 @@ export class GuestsService {
 
         // Send Welcome Message
         if (guest.phone) {
-            await this.whatsappService.sendMessage(
+            await this.whatsappTemplateService.processRuleAndSend(
+                guest.companyId,
+                'GUEST_CREATED',
                 guest.phone,
-                `Sayın ${guest.name}, otelimize hoş geldiniz! Herhangi bir isteğiniz olursa buradan bize ulaşabilirsiniz.`
+                {
+                    1: guest.name,
+                    name: guest.name,
+                    guestName: guest.name,
+                    roomNumber: guest.roomNumber,
+                    hotelName: 'Orwion Hotel'
+                },
+                guest.id
             );
-            await this.prisma.guest.update({
-                where: { id: guest.id },
-                data: { welcomeSent: true }
-            });
         }
 
         return guest;
@@ -139,14 +145,16 @@ export class GuestsService {
         const guest = await this.prisma.guest.findFirst({ where });
         if (!guest || !guest.phone) return;
 
-        await this.whatsappService.sendMessage(
+        await this.whatsappTemplateService.processRuleAndSend(
+            guest.companyId,
+            'GUEST_CREATED',
             guest.phone,
-            `Sayın ${guest.name}, otelimize hoş geldiniz! Herhangi bir isteğiniz olursa buradan bize ulaşabilirsiniz.`
+            {
+                1: guest.name,
+                name: guest.name,
+                roomNumber: guest.roomNumber
+            },
+            guest.id
         );
-
-        await this.prisma.guest.update({
-            where: { id: guest.id },
-            data: { welcomeSent: true }
-        });
     }
 }

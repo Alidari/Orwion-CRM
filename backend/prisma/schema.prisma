@@ -43,31 +43,56 @@ model Notification {
 }
 
 model Company {
-  id             String          @id @default(uuid())
-  name           String
-  type           String          @default("hotel")
-  logoUrl        String?
-  activeModules  String          @default("[\"assets\", \"tickets\", \"proposals\", \"crm\", \"inventory\", \"surveys\", \"service-forms\", \"menu\", \"bar-stock\"]")
-  address        String?
-  phone          String?
-  email          String?
-  taxNumber      String?
-  contactPerson  String?
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  assets         Asset[]
-  bars           Bar[]
-  guests         Guest[]
-  guestRequests  GuestRequest[]
-  inventoryItems InventoryItem[]
-  menuItems      MenuItem[]
-  proposals      Proposal[]
-  reservations   Reservation[]
-  reviews        Review[]
-  serviceForms   ServiceForm[]
-  surveys        Survey[]
-  tickets        Ticket[]
-  users          User[]
+  id                String             @id @default(uuid())
+  name              String
+  type              String             @default("hotel")
+  logoUrl           String?
+  activeModules     String             @default("[\"assets\", \"tickets\", \"proposals\", \"crm\", \"inventory\", \"surveys\", \"service-forms\", \"menu\", \"bar-stock\"]")
+  address           String?
+  phone             String?
+  email             String?
+  taxNumber         String?
+  contactPerson     String?
+  isDemo            Boolean            @default(false)
+  demoExpiresAt     DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  assets            Asset[]
+  bars              Bar[]
+  guests            Guest[]
+  guestRequests     GuestRequest[]
+  inventoryItems    InventoryItem[]
+  menuItems         MenuItem[]
+  proposals         Proposal[]
+  reservations      Reservation[]
+  reviews           Review[]
+  serviceForms      ServiceForm[]
+  surveys           Survey[]
+  tickets           Ticket[]
+  users             User[]
+  whatsappTemplates WhatsappTemplate[]
+  whatsappRules     WhatsappRule[]
+  languages         Language[]
+  whatsappMessages  WhatsappMessage[]
+  whatsappConversations WhatsappConversation[]
+  auditLogs         AuditLog[]
+
+  @@index([isDemo])
+}
+
+model Language {
+  id        String   @id @default(uuid())
+  companyId String
+  code      String // e.g. "tr", "en", "de"
+  name      String // e.g. "Türkçe", "English"
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company      Company                       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  translations WhatsappTemplateTranslation[]
+
+  @@unique([companyId, code])
 }
 
 model Asset {
@@ -99,6 +124,7 @@ model Ticket {
   priority        String        @default("medium")
   attachments     String        @default("[]")
   resolutionNotes String?
+  resolvedAt      DateTime?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   serviceForms    ServiceForm[]
@@ -303,6 +329,8 @@ model Guest {
   companyId       String
   company         Company          @relation(fields: [companyId], references: [id])
   surveyResponses SurveyResponse[]
+  whatsappMessages WhatsappMessage[]
+  whatsappConversations WhatsappConversation[]
 
   @@index([companyId])
 }
@@ -357,4 +385,120 @@ model SurveyResponse {
 
   @@index([surveyId])
   @@index([guestId])
+}
+
+model WhatsappTemplate {
+  id            String   @id @default(uuid())
+  companyId     String
+  name          String
+  category      String   @default("UTILITY") // e.g. MARKETING, UTILITY, AUTHENTICATION
+  variables     String?  @db.Text
+  exampleValues    String?  @db.Text // JSON string representing example values for variables like {"1": "Ali"}
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  company  Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  rules    WhatsappRule[]
+  translations WhatsappTemplateTranslation[]
+
+  @@index([companyId])
+}
+
+model WhatsappTemplateTranslation {
+  id               String   @id @default(uuid())
+  templateId       String
+  languageId       String
+  content          String   @db.Text
+  twilioTemplateId String?  @unique
+  status           String   @default("PENDING")
+  rejectionReason  String?  @db.Text
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  template         WhatsappTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  language         Language         @relation(fields: [languageId], references: [id], onDelete: Restrict)
+
+  @@unique([templateId, languageId])
+  @@index([templateId])
+  @@index([languageId])
+}
+
+model WhatsappRule {
+  id           String           @id @default(uuid())
+  companyId    String
+  templateId   String
+  triggerEvent String
+  isActive     Boolean          @default(true)
+  variableMapping String?        @db.Text // JSON: {"1": "guestName", "otelAdi": "hotelName"}
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  company      Company          @relation(fields: [companyId], references: [id])
+  template     WhatsappTemplate @relation(fields: [templateId], references: [id])
+
+  @@unique([companyId, triggerEvent])
+  @@index([companyId])
+  @@index([templateId])
+}
+
+model WhatsappConversation {
+  id            String            @id @default(uuid())
+  companyId     String
+  guestId       String
+  lastMessageAt DateTime          @default(now())
+  status        String            @default("active") // active, closed
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  
+  company       Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  guest         Guest             @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  messages      WhatsappMessage[]
+
+  @@unique([companyId, guestId])
+  @@index([companyId])
+  @@index([guestId])
+}
+
+model WhatsappMessage {
+  id               String   @id @default(uuid())
+  companyId        String
+  guestId          String
+  conversationId   String?
+  direction        String   // inbound, outbound
+  status           String   @default("queued") // queued, sent, delivered, read, failed
+  content          String   @db.Text
+  templateSid      String?  // If it was a template message
+  twilioMessageSid String?  @unique
+  errorMessage     String?  @db.Text
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  company      Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  guest        Guest                 @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  conversation WhatsappConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([companyId])
+  @@index([guestId])
+  @@index([twilioMessageSid])
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  action      String   // CREATE | UPDATE | DELETE
+  entity      String   // Prisma model adı (Guest, Ticket, GuestRequest, vb.)
+  entityId    String?  // Değiştirilen kaydın ID'si
+  description String   // İnsan dostu Türkçe açıklama
+  oldData     String?  @db.Text // JSON — değişiklik öncesi veri
+  newData     String?  @db.Text // JSON — değişiklik sonrası veri
+  userId      String?  // İşlemi gerçekleştiren kullanıcının ID'si
+  userName    String?  // Kullanıcı adı (snapshot)
+  companyId   String?  // Otel izolasyonu
+
+  company     Company? @relation(fields: [companyId], references: [id])
+
+  createdAt   DateTime @default(now())
+
+  @@index([companyId])
+  @@index([entity])
+  @@index([userId])
+  @@index([createdAt])
 }

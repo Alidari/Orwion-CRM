@@ -10,12 +10,10 @@ export class CompanyService {
         return this.prisma.company.create({ data });
     }
 
-    async findAll(): Promise<Company[]> {
-        return this.prisma.company.findMany({
-            where: {
-                type: { not: 'system' }
-            }
-        });
+    async findAll(includeDemo = false): Promise<Company[]> {
+        const where: Prisma.CompanyWhereInput = {};
+        if (!includeDemo) (where as any).isDemo = false;
+        return this.prisma.company.findMany({ where });
     }
 
     async findOne(id: string): Promise<Company | null> {
