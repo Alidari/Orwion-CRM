@@ -85,15 +85,15 @@ export function GuestRequests() {
                                                 {status.label}
                                             </Badge>
                                             <span className="text-xs text-slate-400">
-                                                {new Date(req.created_at).toLocaleDateString()} {new Date(req.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                {new Date(req.createdAt).toLocaleDateString()} {new Date(req.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                             </span>
                                         </div>
-                                        <p className="text-slate-800 font-semibold">{req.original_message}</p>
+                                        <p className="text-slate-800 font-semibold">{req.originalMessage}</p>
 
-                                        {req.status === 'resolved' && req.resolution_notes && (
+                                        {req.status === 'resolved' && req.resolutionNotes && (
                                             <div className="bg-green-50 p-3 rounded-lg border border-green-100 mt-2">
                                                 <p className="text-xs font-bold text-green-800 mb-1">Cevap / Not:</p>
-                                                <p className="text-sm text-green-700 italic">{req.resolution_notes}</p>
+                                                <p className="text-sm text-green-700 italic">{req.resolutionNotes}</p>
                                             </div>
                                         )}
 

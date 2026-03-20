@@ -96,4 +96,13 @@
 - [x] Misafir sadece kendi taleplerini ve rezervasyonlarını görebiliyor.
 - [x] Admin panelindeki kullanıcılar ile misafirlerin login sessionları çakışmıyor.
 
+### 14D — Misafir Portalı Modülleri & WhatsApp Yönlendirme (2026-03-15)
+- [x] **14D.1** — `GuestMenuView.jsx`: Misafir için read-only restoran menü sayfası (kategorilere göre gruplu).
+- [x] **14D.2** — `GuestMyReservations.jsx`: Misafir kendi rezervasyonlarını görebileceği sayfa.
+- [x] **14D.3** — `GuestDashboard.jsx` güncelleme: "Restoran/Menü" ve "Rezervasyonlarım" butonlarını aktif hale getirme.
+- [x] **14D.4** — WhatsApp FAB (Floating Action Button): Dashboard'a `wa.me` yönlendirmeli WhatsApp iletişim butonu.
+- [x] **14D.5** — `GET /auth/guest/info` endpoint'i: Otel WhatsApp numarasını döndüren backend endpoint.
+- [x] **14D.6** — `App.jsx`'e `/guest/menu` ve `/guest/my-reservations` route'ları eklendi.
+- [x] **14D.7** — `GuestLeaveReview.jsx`: Misafir yorum/değerlendirme formu (yıldız puanlama + yorum).
+
 ---

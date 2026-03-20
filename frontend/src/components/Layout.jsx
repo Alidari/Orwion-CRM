@@ -31,6 +31,7 @@ import {
     FileSignature,
     ChevronRight,
     ChevronDown,
+    ChevronLeft,
     ShieldCheck,
     Briefcase,
     Hotel,
@@ -56,7 +57,9 @@ import {
     History,
     BarChart3,
     Sun,
-    Moon
+    Moon,
+    PanelLeftClose,
+    PanelLeftOpen
 } from 'lucide-react';
 
 const LOGO_URL = "https://customer-assets.emergentagent.com/job_orwion-manage/artifacts/mvxog26z_750x300beyaz.png";
@@ -214,6 +217,7 @@ export function Layout({ children }) {
     const location = useLocation();
     const navigate = useNavigate();
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('sidebarCollapsed') === 'true');
     const [expandedMenus, setExpandedMenus] = useState(['crm', 'bar-stock']);
     const [notifications, setNotifications] = useState([]);
     const [companies, setCompanies] = useState([]);
@@ -280,6 +284,14 @@ export function Layout({ children }) {
     const handleLogout = () => {
         logout();
         navigate('/login');
+    };
+
+    const toggleSidebarCollapse = () => {
+        setSidebarCollapsed(prev => {
+            const next = !prev;
+            localStorage.setItem('sidebarCollapsed', String(next));
+            return next;
+        });
     };
 
     const isPathActive = (href) => {
@@ -453,45 +465,92 @@ export function Layout({ children }) {
 
             {/* Sidebar */}
             <aside
-                className={`fixed md:sticky top-0 left-0 z-50 w-72 h-screen sidebar-gradient flex flex-col transform transition-transform duration-300 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-                    }`}
+                className={`fixed md:sticky top-0 left-0 z-50 h-screen sidebar-gradient flex flex-col transform transition-all duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+                    } ${sidebarCollapsed ? 'w-[68px]' : 'w-72'}`}
             >
                 {/* Logo */}
-                <div className="p-4 border-b border-white/10 flex justify-center">
+                <div className={`border-b border-white/10 flex items-center ${sidebarCollapsed ? 'p-3 justify-center' : 'p-4 justify-center'}`}>
                     <Link to="/dashboard" className="block" data-testid="logo-link">
-                        <img
-                            src={LOGO_URL}
-                            alt="Orwion Teknoloji"
-                            className="h-14 w-auto"
-                        />
+                        {sidebarCollapsed ? (
+                            <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center">
+                                <span className="text-white font-bold text-lg">O</span>
+                            </div>
+                        ) : (
+                            <img
+                                src={LOGO_URL}
+                                alt="Orwion Teknoloji"
+                                className="h-14 w-auto"
+                            />
+                        )}
                     </Link>
                 </div>
 
                 {/* Navigation */}
                 <ScrollArea className="flex-1 py-4">
-                    {isAdmin ? renderAdminMenu() : renderSimpleMenu(isTechnician ? technicianNavItems : customerNavItems)}
+                    {sidebarCollapsed ? (
+                        <nav className="px-2 space-y-1">
+                            {activeMenuItems.map((item) => {
+                                const href = item.href || item.children?.[0]?.href || item.children?.[0]?.subChildren?.[0]?.href;
+                                if (!href) return null;
+                                return (
+                                    <Link
+                                        key={item.id}
+                                        to={href}
+                                        title={item.label}
+                                        className={`flex items-center justify-center p-3 rounded-lg transition-all duration-200 ${isMenuActive(item)
+                                            ? 'bg-white/15 text-white'
+                                            : 'text-white/70 hover:bg-white/10 hover:text-white'
+                                            }`}
+                                    >
+                                        <item.icon className="w-5 h-5" />
+                                    </Link>
+                                );
+                            })}
+                        </nav>
+                    ) : (
+                        isAdmin ? renderAdminMenu() : renderSimpleMenu(isTechnician ? technicianNavItems : customerNavItems)
+                    )}
                 </ScrollArea>
 
                 {/* User Info */}
-                <div className="p-4 border-t border-white/10">
-                    <div className="flex items-center gap-3 px-3 py-2 mb-2">
-                        <div className="w-10 h-10 rounded-full bg-orwion-green flex items-center justify-center text-white font-semibold">
-                            {user?.name?.charAt(0)?.toUpperCase()}
+                <div className={`border-t border-white/10 ${sidebarCollapsed ? 'p-2' : 'p-4'}`}>
+                    {sidebarCollapsed ? (
+                        <div className="flex flex-col items-center gap-2">
+                            <div className="w-10 h-10 rounded-full bg-orwion-green flex items-center justify-center text-white font-semibold" title={user?.name}>
+                                {user?.name?.charAt(0)?.toUpperCase()}
+                            </div>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={handleLogout}
+                                title="Çıkış Yap"
+                                className="text-white/70 hover:text-white hover:bg-white/10"
+                            >
+                                <LogOut className="w-4 h-4" />
+                            </Button>
                         </div>
-                        <div className="flex-1 min-w-0">
-                            <p className="text-white font-medium text-sm truncate">{user?.name}</p>
-                            <p className="text-white/60 text-xs truncate">{user?.email}</p>
-                        </div>
-                    </div>
-                    <Button
-                        variant="ghost"
-                        onClick={handleLogout}
-                        data-testid="logout-btn"
-                        className="w-full justify-start text-white/70 hover:text-white hover:bg-white/10"
-                    >
-                        <LogOut className="w-4 h-4 mr-2" />
-                        Çıkış Yap
-                    </Button>
+                    ) : (
+                        <>
+                            <div className="flex items-center gap-3 px-3 py-2 mb-2">
+                                <div className="w-10 h-10 rounded-full bg-orwion-green flex items-center justify-center text-white font-semibold">
+                                    {user?.name?.charAt(0)?.toUpperCase()}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-white font-medium text-sm truncate">{user?.name}</p>
+                                    <p className="text-white/60 text-xs truncate">{user?.email}</p>
+                                </div>
+                            </div>
+                            <Button
+                                variant="ghost"
+                                onClick={handleLogout}
+                                data-testid="logout-btn"
+                                className="w-full justify-start text-white/70 hover:text-white hover:bg-white/10"
+                            >
+                                <LogOut className="w-4 h-4 mr-2" />
+                                Çıkış Yap
+                            </Button>
+                        </>
+                    )}
                 </div>
             </aside>
 
@@ -508,6 +567,15 @@ export function Layout({ children }) {
                             data-testid="mobile-menu-btn"
                         >
                             <Menu className="w-5 h-5" />
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            className="hidden md:flex border-slate-200 hover:bg-slate-100 text-slate-600"
+                            onClick={toggleSidebarCollapse}
+                            title={sidebarCollapsed ? 'Menüyü Genişlet' : 'Menüyü Daralt'}
+                        >
+                            {sidebarCollapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
                         </Button>
                         <div className="hidden md:block">
                             <h1 className="font-heading font-semibold text-lg text-slate-800">

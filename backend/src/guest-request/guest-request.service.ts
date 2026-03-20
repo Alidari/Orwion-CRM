@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { GuestRequest, Prisma } from '@prisma/client';
 import { DataMapper } from '../common/utils/data-mapper';
+import { ConfigService } from '@nestjs/config';
 
 import { NotificationService } from '../notification/notification.service';
 import { TenantHelper } from '../common/utils/tenant-helper';
@@ -15,6 +16,7 @@ export class GuestRequestService {
         private notificationService: NotificationService,
         private whatsappService: WhatsappService,
         private translationService: TranslationService,
+        private configService: ConfigService,
     ) { }
 
     async create(data: any, user: any): Promise<GuestRequest> {
@@ -104,6 +106,38 @@ export class GuestRequestService {
         return DataMapper.mapToFrontend(results);
     }
 
+    /**
+     * Public tracking endpoint — no auth required.
+     * Returns limited data for the guest to see their request status.
+     */
+    async findByTrackingToken(token: string): Promise<any | null> {
+        const result = await this.prisma.guestRequest.findUnique({
+            where: { trackingToken: token },
+            include: {
+                assignedTo: { select: { name: true } },
+                company: { select: { name: true } },
+            },
+        });
+
+        if (!result) return null;
+
+        return {
+            status: result.status,
+            department: result.department,
+            priority: result.priority,
+            guestName: result.guestName,
+            roomNumber: result.roomNumber,
+            originalMessage: result.originalMessage,
+            aiSummary: result.aiSummary,
+            createdAt: result.createdAt,
+            updatedAt: result.updatedAt,
+            resolvedAt: result.resolvedAt,
+            resolutionNotes: result.resolutionNotes,
+            assignedToName: result.assignedTo?.name || null,
+            hotelName: result.company?.name || null,
+        };
+    }
+
     async findOne(id: string, user: any): Promise<any | null> {
         const where: Prisma.GuestRequestWhereInput = { id };
 
@@ -156,11 +190,27 @@ export class GuestRequestService {
             });
         }
 
-        // 3. WhatsApp Notification (Resolved)
-        if (data.status === 'resolved' && oldRequest?.status !== 'resolved' && request.guestPhone) {
+        const frontendUrl = this.configService.get('FRONTEND_URL') || 'http://localhost:3000';
+        const trackingUrl = `${frontendUrl}/track/${request.trackingToken}`;
+
+        // WhatsApp Notification: in_progress
+        if (data.status === 'in_progress' && oldRequest?.status !== 'in_progress' && request.guestPhone) {
+            const assignedName = data.assignedToId
+                ? (await this.prisma.user.findUnique({ where: { id: data.assignedToId }, select: { name: true } }))?.name
+                : null;
+            const assignedMsg = assignedName ? ` Görevli: ${assignedName}.` : '';
             await this.whatsappService.sendMessage(
                 request.guestPhone,
-                `Sayın ${request.guestName}, talebiniz çözümlenmiştir. İyi tatiller dileriz.`
+                `Sayın ${request.guestName}, talebinize başlanmıştır. Departman: ${request.department}.${assignedMsg} Durumu takip edin: ${trackingUrl}`
+            );
+        }
+
+        // WhatsApp Notification: resolved
+        if (data.status === 'resolved' && oldRequest?.status !== 'resolved' && request.guestPhone) {
+            const resNote = data.resolutionNotes ? ` Çözüm: ${data.resolutionNotes}` : '';
+            await this.whatsappService.sendMessage(
+                request.guestPhone,
+                `Sayın ${request.guestName}, talebiniz çözümlenmiştir.${resNote} Detay: ${trackingUrl} İyi tatiller dileriz. 🌟`
             );
         }
 

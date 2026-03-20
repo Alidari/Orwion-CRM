@@ -3,7 +3,8 @@ import { io } from 'socket.io-client';
 import { conversationsAPI, whatsappAPI } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { toast } from 'sonner';
-import { Send, User, Clock, CheckCircle2, AlertCircle, MessageSquare, Loader2 } from 'lucide-react';
+import { Send, User, Clock, AlertCircle, MessageSquare, Loader2, Check, CheckCheck, X, Bot } from 'lucide-react';
+import { Switch } from '../ui/switch';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { ScrollArea } from '../ui/scroll-area';
@@ -19,9 +20,54 @@ import {
 } from '../ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Label } from '../ui/label';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '../ui/tooltip';
+
+/**
+ * Renders the delivery status icon for outbound messages.
+ * queued   → ⏳ Clock (grey)
+ * sent     → ✓  (single tick, grey)
+ * delivered → ✓✓ (double tick, grey)
+ * read     → ✓✓ (double tick, blue)
+ * failed   → ✕  (red X) with tooltip
+ */
+function MessageStatusIcon({ status, errorMessage }) {
+    if (status === 'queued') {
+        return <Clock className="w-3 h-3 text-green-100" />;
+    }
+    if (status === 'sent') {
+        return <Check className="w-3 h-3 text-green-200" />;
+    }
+    if (status === 'delivered') {
+        return <CheckCheck className="w-3 h-3 text-green-200" />;
+    }
+    if (status === 'read') {
+        return <CheckCheck className="w-3 h-3 text-blue-300" />;
+    }
+    if (status === 'failed') {
+        return (
+            <TooltipProvider>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <X className="w-3 h-3 text-red-300 cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent side="top">
+                        <p className="text-xs">{errorMessage || 'Mesaj gönderilemedi'}</p>
+                    </TooltipContent>
+                </Tooltip>
+            </TooltipProvider>
+        );
+    }
+    // received / unknown
+    return null;
+}
 
 export function CRMConversations() {
-    const { activeCompanyId } = useAuth();
+    const { activeCompanyId, user } = useAuth();
     const [conversations, setConversations] = useState([]);
     const [messages, setMessages] = useState([]);
     const [activeGuest, setActiveGuest] = useState(null);
@@ -36,6 +82,7 @@ export function CRMConversations() {
     const [variables, setVariables] = useState({});
 
     const scrollRef = useRef(null);
+    const chatViewportRef = useRef(null);
     const socketRef = useRef(null);
     const activeGuestRef = useRef(activeGuest);
 
@@ -50,32 +97,81 @@ export function CRMConversations() {
 
     // --- Socket.io real-time connection ---
     useEffect(() => {
-        if (!activeCompanyId) return;
+        // Determine the company room to join — fall back to the user's own companyId
+        const companyRoom = activeCompanyId || user?.companyId;
+        if (!companyRoom) return;
 
         const BACKEND_URL = import.meta.env.VITE_API_URL
             ? import.meta.env.VITE_API_URL.replace('/api', '')
             : 'http://localhost:8001';
 
+        console.log('[WS] Connecting to', `${BACKEND_URL}/ws`, 'for company', companyRoom);
+
         const socket = io(`${BACKEND_URL}/ws`, {
             transports: ['websocket'],
+            forceNew: true,
             reconnectionAttempts: 5,
         });
         socketRef.current = socket;
 
         socket.on('connect', () => {
-            socket.emit('join-company', { companyId: activeCompanyId });
+            console.log('[WS] Connected, joining company room:', companyRoom);
+            socket.emit('join-company', { companyId: companyRoom });
         });
 
+        socket.on('connect_error', (err) => {
+            console.error('[WS] Connection error:', err.message);
+        });
+
+        // ── Inbound: anlık mesaj gelince state'e ekle (re-fetch yok) ──────────
         socket.on('new-message', (data) => {
-            // Refresh conversation list always
-            fetchConversations();
-            // If the active guest matches, refresh chat messages too
-            if (activeGuestRef.current && data.guestId === activeGuestRef.current.id) {
-                fetchMessages(data.guestId);
+            const currentGuest = activeGuestRef.current;
+
+            if (currentGuest && data.guestId === currentGuest.id) {
+                // Aktif sohbet: mesajı doğrudan state'e ekle
+                setMessages(prev => [...prev, data.message]);
+
+                // Okundu olarak işaretle (fire-and-forget)
+                conversationsAPI.markAsRead(data.guestId).catch(() => { });
+
+                // Conversation listesindeki son mesaj zamanını ve unreadCount'u güncelle
+                setConversations(prev =>
+                    prev.map(c =>
+                        c.guestId === data.guestId
+                            ? { ...c, lastMessageAt: data.message.createdAt, unreadCount: 0, lastMessagePreview: data.message.content?.substring(0, 80) }
+                            : c
+                    )
+                );
             } else {
-                // Show toast for messages on other conversations
-                toast.info(`📩 ${data.message?.guestName || 'Misafir'} (Oda ${data.message?.guestRoom || '?'}): ${(data.message?.content || '').substring(0, 60)}`);
+                // Farklı bir sohbet: unreadCount artır ve toast göster
+                setConversations(prev =>
+                    prev.map(c =>
+                        c.guestId === data.guestId
+                            ? {
+                                ...c,
+                                lastMessageAt: data.message.createdAt,
+                                unreadCount: (c.unreadCount || 0) + 1,
+                                lastMessagePreview: data.message.content?.substring(0, 80),
+                            }
+                            : c
+                    )
+                );
+                toast.info(
+                    `📩 ${data.message?.guestName || 'Misafir'} (Oda ${data.message?.guestRoom || '?'}): ${(data.message?.content || '').substring(0, 60)}`
+                );
             }
+        });
+
+        // ── Outbound: mesaj durumu değişince ikonu güncelle ───────────────────
+        socket.on('message-status-update', (data) => {
+            console.log('[WS] message-status-update:', data);
+            setMessages(prev =>
+                prev.map(msg =>
+                    msg.twilioMessageSid === data.twilioMessageSid
+                        ? { ...msg, status: data.status }
+                        : msg
+                )
+            );
         });
 
         socket.on('notification', (data) => {
@@ -87,15 +183,46 @@ export function CRMConversations() {
         };
     }, [activeCompanyId]);
 
+    // Aktif sohbet değişince mesajları çek ve okundu işaretle
     useEffect(() => {
         if (activeGuest) {
             fetchMessages(activeGuest.id);
+
+            // Okunmamışları okundu yap
+            conversationsAPI.markAsRead(activeGuest.id).catch(() => { });
+
+            // Lokal state'de hemen sıfırla (API sonucunu bekleme)
+            setConversations(prev =>
+                prev.map(c =>
+                    c.guestId === activeGuest.id ? { ...c, unreadCount: 0 } : c
+                )
+            );
         }
     }, [activeGuest]);
 
+    // Polling fallback: re-fetch messages every 5s for reliable status updates
     useEffect(() => {
-        if (scrollRef.current) {
-            scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+        if (!activeGuest) return;
+        const interval = setInterval(() => {
+            fetchMessages(activeGuest.id);
+        }, 5000);
+        return () => clearInterval(interval);
+    }, [activeGuest]);
+
+    const scrollToBottom = () => {
+        requestAnimationFrame(() => {
+            const viewport = chatViewportRef.current;
+            if (viewport) {
+                viewport.scrollTop = viewport.scrollHeight;
+            }
+        });
+    };
+
+    const prevMessageCountRef = useRef(0);
+    useEffect(() => {
+        if (messages.length !== prevMessageCountRef.current) {
+            scrollToBottom();
+            prevMessageCountRef.current = messages.length;
         }
     }, [messages]);
 
@@ -132,7 +259,12 @@ export function CRMConversations() {
             await conversationsAPI.sendMessage(activeGuest.id, newMessage);
             setNewMessage('');
             await fetchMessages(activeGuest.id);
-            await fetchConversations();
+            // Conversation lastMessageAt güncelle
+            setConversations(prev =>
+                prev.map(c =>
+                    c.guestId === activeGuest.id ? { ...c, lastMessageAt: new Date().toISOString() } : c
+                )
+            );
         } catch (error) {
             if (error.response?.status === 403) {
                 toast.error(error.response?.data?.message || '24 saat kuralı ihlali.');
@@ -144,6 +276,21 @@ export function CRMConversations() {
         }
     };
 
+    const handleToggleAi = async (checked) => {
+        if (!activeGuest) return;
+        try {
+            await conversationsAPI.toggleAi(activeGuest.id, checked);
+            setConversations(prev =>
+                prev.map(c =>
+                    c.guestId === activeGuest.id ? { ...c, aiEnabled: checked } : c
+                )
+            );
+            toast.success(checked ? 'AI aktif edildi' : 'AI devre dışı bırakıldı');
+        } catch {
+            toast.error('AI durumu değiştirilemedi');
+        }
+    };
+
     // --- 24-Hour Rule Logic ---
     const activeConversation = conversations.find(c => c.guestId === activeGuest?.id);
     let is24HourRuleViolated = false;
@@ -152,7 +299,7 @@ export function CRMConversations() {
         const diffInHours = (new Date() - lastMessageDate) / (1000 * 60 * 60);
         is24HourRuleViolated = diffInHours > 24;
     } else {
-        is24HourRuleViolated = true; // If no active conversation found, assume we can only send a template to initiate
+        is24HourRuleViolated = true;
     }
 
     // --- Template Handling ---
@@ -170,7 +317,6 @@ export function CRMConversations() {
         const tpl = templates.find(t => t.id === templateId);
         setSelectedTemplate(tpl);
 
-        // Initialize variables
         if (tpl?.variables) {
             const initialVars = {};
             tpl.variables.forEach(v => {
@@ -187,7 +333,6 @@ export function CRMConversations() {
     const handleSendTemplate = async () => {
         if (!selectedTemplate || !activeGuest) return;
 
-        // Find the approved translation
         const approvedTranslation = selectedTemplate.translations.find(t => t.status === 'APPROVED');
         if (!approvedTranslation) {
             toast.error('Onaylı bir dil sürümü bulunamadı.');
@@ -206,7 +351,11 @@ export function CRMConversations() {
             setTemplateDialogOpen(false);
             setSelectedTemplate(null);
             await fetchMessages(activeGuest.id);
-            await fetchConversations();
+            setConversations(prev =>
+                prev.map(c =>
+                    c.guestId === activeGuest.id ? { ...c, lastMessageAt: new Date().toISOString() } : c
+                )
+            );
         } catch (error) {
             toast.error('Şablon gönderimi başarısız oldu');
         } finally {
@@ -239,33 +388,59 @@ export function CRMConversations() {
                             Henüz bir WhatsApp mesajlaşması yok. Misafirlerinize şablon mesajı göndererek başlayabilirsiniz.
                         </div>
                     ) : (
-                        conversations.map((conv) => (
-                            <div
-                                key={conv.guestId}
-                                onClick={() => setActiveGuest(conv.guest)}
-                                className={`p-4 border-b cursor-pointer transition-colors hover:bg-slate-100 flex items-start gap-3 ${activeGuest?.id === conv.guestId ? 'bg-green-50/70 border-l-4 border-l-orwion-green' : 'border-l-4 border-l-transparent'}`}
-                            >
-                                <Avatar className="w-10 h-10 border border-white shadow-sm">
-                                    <AvatarFallback className="bg-orwion-green text-white font-medium text-sm">
-                                        {conv.guest.name.charAt(0)}
-                                    </AvatarFallback>
-                                </Avatar>
-                                <div className="flex-1 min-w-0">
-                                    <div className="flex justify-between items-baseline mb-1">
-                                        <h3 className="text-sm font-semibold text-slate-800 truncate">{conv.guest.name}</h3>
-                                        <span className="text-xs text-slate-400">
-                                            {formatTime(conv.lastMessageAt)}
-                                        </span>
+                        conversations.map((conv) => {
+                            const hasUnread = (conv.unreadCount || 0) > 0;
+                            const isActive = activeGuest?.id === conv.guestId;
+
+                            return (
+                                <div
+                                    key={conv.guestId}
+                                    onClick={() => setActiveGuest(conv.guest)}
+                                    className={`p-4 border-b cursor-pointer transition-all hover:bg-slate-100 flex items-start gap-3 ${isActive
+                                        ? 'bg-green-50/70 border-l-4 border-l-orwion-green'
+                                        : hasUnread
+                                            ? 'bg-green-50/40 border-l-4 border-l-orwion-green'
+                                            : 'border-l-4 border-l-transparent'
+                                        }`}
+                                >
+                                    <div className="relative shrink-0">
+                                        <Avatar className={`w-10 h-10 shadow-sm ${hasUnread ? 'ring-2 ring-orwion-green ring-offset-1' : 'border border-white'}`}>
+                                            <AvatarFallback className="bg-orwion-green text-white font-medium text-sm">
+                                                {conv.guest.name.charAt(0)}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        {hasUnread && (
+                                            <span className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-orwion-green rounded-full border-2 border-white animate-pulse" />
+                                        )}
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        <Badge variant="outline" className="text-[10px] h-4 py-0 px-1 border-slate-200 text-slate-500 bg-white">Oda {conv.guest.roomNumber}</Badge>
-                                        <p className="text-xs text-slate-500 truncate flex-1 font-mono">
-                                            +{conv.guest.phone}
-                                        </p>
+                                    <div className="flex-1 min-w-0">
+                                        <div className="flex justify-between items-baseline mb-0.5">
+                                            <h3 className={`text-sm truncate ${hasUnread ? 'font-bold text-slate-900' : 'font-semibold text-slate-700'}`}>
+                                                {conv.guest.name}
+                                            </h3>
+                                            <div className="flex items-center gap-1.5 shrink-0 ml-1">
+                                                {hasUnread && (
+                                                    <span className="bg-orwion-green text-white text-[10px] font-bold rounded-full min-w-[20px] h-5 flex items-center justify-center leading-none px-1">
+                                                        {conv.unreadCount > 9 ? '9+' : conv.unreadCount}
+                                                    </span>
+                                                )}
+                                                <span className="text-[10px] text-slate-400">
+                                                    {formatTime(conv.lastMessageAt)}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-2 mb-1">
+                                            <Badge variant="outline" className="text-[10px] h-4 py-0 px-1 border-slate-200 text-slate-500 bg-white">Oda {conv.guest.roomNumber}</Badge>
+                                        </div>
+                                        {conv.lastMessagePreview && (
+                                            <p className={`text-xs truncate ${hasUnread ? 'text-slate-700 font-medium' : 'text-slate-400'}`}>
+                                                {conv.lastMessagePreview}
+                                            </p>
+                                        )}
                                     </div>
                                 </div>
-                            </div>
-                        ))
+                            );
+                        })
                     )}
                 </ScrollArea>
             </div>
@@ -283,19 +458,35 @@ export function CRMConversations() {
                                 </Avatar>
                                 <div>
                                     <h3 className="font-semibold text-slate-800">{activeGuest.name}</h3>
-                                    <p className="text-xs text-slate-500">Oda: {activeGuest.roomNumber} | Tel: +{activeGuest.phone}</p>
+                                    <p className="text-xs text-slate-500">Oda: {activeGuest.roomNumber} | Tel: {activeGuest.phone?.startsWith('+') ? activeGuest.phone : `+${activeGuest.phone}`}</p>
                                 </div>
                             </div>
-                            {is24HourRuleViolated && (
-                                <Badge variant="destructive" className="bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-100 items-center">
-                                    <Clock className="w-3 h-3 mr-1" />
-                                    24 Saat Aşımı
-                                </Badge>
-                            )}
+                            <div className="flex items-center gap-2">
+                                {is24HourRuleViolated && (
+                                    <Badge variant="destructive" className="bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-100 items-center">
+                                        <Clock className="w-3 h-3 mr-1" />
+                                        24 Saat Aşımı
+                                    </Badge>
+                                )}
+                                <div className="flex items-center gap-2">
+                                    <Bot className={`w-4 h-4 ${(activeConversation?.aiEnabled ?? true) ? 'text-green-600' : 'text-slate-400'}`} />
+                                    <span className={`text-xs font-medium ${(activeConversation?.aiEnabled ?? true) ? 'text-green-700' : 'text-slate-400'}`}>
+                                        AI
+                                    </span>
+                                    <Switch
+                                        checked={activeConversation?.aiEnabled ?? true}
+                                        onCheckedChange={handleToggleAi}
+                                        className="data-[state=checked]:bg-green-500"
+                                    />
+                                </div>
+                            </div>
                         </div>
 
-                        <ScrollArea className="flex-1 p-4 bg-[url('/bg-chat.png')] bg-repeat bg-slate-50">
-                            <div className="flex flex-col space-y-3" ref={scrollRef}>
+                        <div
+                            className="flex-1 p-4 bg-[url('/bg-chat.png')] bg-repeat bg-slate-50 overflow-y-auto"
+                            ref={chatViewportRef}
+                        >
+                            <div className="flex flex-col space-y-3 min-h-full justify-end" ref={scrollRef}>
                                 {messages.map((msg) => (
                                     <div key={msg.id} className={`flex ${msg.direction === 'outbound' ? 'justify-end' : 'justify-start'}`}>
                                         <div
@@ -308,17 +499,17 @@ export function CRMConversations() {
                                             <div className={`flex items-center justify-end gap-1 mt-1 ${msg.direction === 'outbound' ? 'text-green-100' : 'text-slate-400'}`}>
                                                 <span className="text-[10px]">{formatTime(msg.createdAt)}</span>
                                                 {msg.direction === 'outbound' && (
-                                                    msg.status === 'read' ? <CheckCircle2 className="w-3 h-3 text-white" /> :
-                                                        msg.status === 'delivered' ? <CheckCircle2 className="w-3 h-3 text-green-200" /> :
-                                                            msg.status === 'failed' ? <AlertCircle className="w-3 h-3 text-red-300" /> :
-                                                                <Clock className="w-3 h-3" />
+                                                    <MessageStatusIcon
+                                                        status={msg.status}
+                                                        errorMessage={msg.errorMessage}
+                                                    />
                                                 )}
                                             </div>
                                         </div>
                                     </div>
                                 ))}
                             </div>
-                        </ScrollArea>
+                        </div>
 
                         <div className="p-4 bg-white border-t">
                             {is24HourRuleViolated ? (

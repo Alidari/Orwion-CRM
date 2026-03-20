@@ -27,12 +27,13 @@ import {
 import api, { crmAPI } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 
+// key değerleri DB'ye AI işlemcisinin yazdığı Türkçe departman adlarıyla birebir eşleşmeli
 const DEPT_CONFIG = {
-    'front-desk': { name: 'Ön Büro', key: 'front_desk', icon: Hotel, color: 'bg-green-500' },
-    'service': { name: 'Servis', key: 'service', icon: Utensils, color: 'bg-orange-500' },
-    'technical': { name: 'Teknik', key: 'technical', icon: Wrench, color: 'bg-blue-500' },
-    'housekeeping': { name: 'Housekeeping', key: 'housekeeping', icon: Sparkles, color: 'bg-purple-500' },
-    'it': { name: 'Bilgi İşlem', key: 'it', icon: Laptop, color: 'bg-slate-600' },
+    'front-desk': { name: 'Ön Büro', key: 'Ön Büro', icon: Hotel, color: 'bg-green-500' },
+    'service': { name: 'Servis (F&B)', key: 'F&B', icon: Utensils, color: 'bg-orange-500' },
+    'technical': { name: 'Teknik', key: 'Teknik Servis', icon: Wrench, color: 'bg-blue-500' },
+    'housekeeping': { name: 'Housekeeping', key: 'Housekeeping', icon: Sparkles, color: 'bg-purple-500' },
+    'it': { name: 'Bilgi İşlem', key: 'Bilgi', icon: Laptop, color: 'bg-slate-600' },
 };
 
 const PRIORITIES = {

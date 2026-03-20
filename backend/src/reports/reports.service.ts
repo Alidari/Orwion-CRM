@@ -86,6 +86,30 @@ export class ReportsService {
         return data;
     }
 
+    // Normalize inconsistent department names to canonical Turkish labels
+    private normalizeDepartment(dept: string): string {
+        const map: Record<string, string> = {
+            'front-desk': 'Ön Büro',
+            'front_desk': 'Ön Büro',
+            'ön büro': 'Ön Büro',
+            'technical': 'Teknik Servis',
+            'teknik servis': 'Teknik Servis',
+            'teknik': 'Teknik Servis',
+            'housekeeping': 'Housekeeping',
+            'hk': 'Housekeeping',
+            'food-beverage': 'F&B',
+            'food_beverage': 'F&B',
+            'f&b': 'F&B',
+            'spa': 'SPA',
+            'it': 'Bilgi İşlem',
+            'bilgi işlem': 'Bilgi İşlem',
+            'rezervasyon': 'Rezervasyon',
+            'şikayet': 'Şikayet',
+            'genel': 'Genel',
+        };
+        return map[dept.toLowerCase()] || dept;
+    }
+
     async getDepartmentPerformance(user: any) {
         const where: any = {};
         TenantHelper.applyCompanyFilter(where, user);
@@ -102,32 +126,50 @@ export class ReportsService {
             select: { department: true, createdAt: true, resolvedAt: true },
         });
 
-        const avgByDept: Record<string, { sum: number; count: number }> = {};
-        resolved.forEach(r => {
-            if (!r.resolvedAt) return;
-            const diffHours = (r.resolvedAt.getTime() - r.createdAt.getTime()) / 3600000;
-            if (!avgByDept[r.department]) avgByDept[r.department] = { sum: 0, count: 0 };
-            avgByDept[r.department].sum += diffHours;
-            avgByDept[r.department].count++;
+        // Group by normalized department name
+        const merged: Record<string, { totalRequests: number; sum: number; count: number }> = {};
+
+        stats.forEach(s => {
+            const name = this.normalizeDepartment(s.department);
+            if (!merged[name]) merged[name] = { totalRequests: 0, sum: 0, count: 0 };
+            merged[name].totalRequests += s._count.id;
         });
 
-        return stats.map(s => ({
-            name: s.department,
-            totalRequests: s._count.id,
-            avgResolutionHours: avgByDept[s.department]
-                ? Math.round((avgByDept[s.department].sum / avgByDept[s.department].count) * 10) / 10
-                : null,
+        resolved.forEach(r => {
+            if (!r.resolvedAt) return;
+            const diffHours = Math.max(0, (r.resolvedAt.getTime() - r.createdAt.getTime()) / 3600000);
+            const name = this.normalizeDepartment(r.department);
+            if (!merged[name]) merged[name] = { totalRequests: 0, sum: 0, count: 0 };
+            merged[name].sum += diffHours;
+            merged[name].count++;
+        });
+
+        return Object.entries(merged).map(([name, data]) => ({
+            name,
+            totalRequests: data.totalRequests,
+            avgResolutionHours: data.count > 0
+                ? Math.round((data.sum / data.count) * 10) / 10
+                : 0,
         }));
     }
 
     async getResolutionTimeStats(user: any) {
-        const where: any = { status: 'completed', resolvedAt: { not: null } };
-        TenantHelper.applyCompanyFilter(where, user);
+        const ticketWhere: any = { status: 'completed', resolvedAt: { not: null } };
+        TenantHelper.applyCompanyFilter(ticketWhere, user);
 
-        const tickets = await this.prisma.ticket.findMany({
-            where,
-            select: { createdAt: true, resolvedAt: true },
-        });
+        const requestWhere: any = { status: 'resolved', resolvedAt: { not: null } };
+        TenantHelper.applyCompanyFilter(requestWhere, user);
+
+        const [tickets, requests] = await Promise.all([
+            this.prisma.ticket.findMany({
+                where: ticketWhere,
+                select: { createdAt: true, resolvedAt: true },
+            }),
+            this.prisma.guestRequest.findMany({
+                where: requestWhere,
+                select: { createdAt: true, resolvedAt: true },
+            }),
+        ]);
 
         const buckets = [
             { label: '< 2 saat', min: 0, max: 120, count: 0 },
@@ -136,11 +178,12 @@ export class ReportsService {
             { label: '> 24 saat', min: 1440, max: Infinity, count: 0 },
         ];
 
-        tickets.forEach(t => {
+        const allItems = [...tickets, ...requests];
+        allItems.forEach(t => {
             if (!t.resolvedAt) return;
-            const diffMinutes = Math.floor(
+            const diffMinutes = Math.max(0, Math.floor(
                 (t.resolvedAt.getTime() - t.createdAt.getTime()) / 60000,
-            );
+            ));
             const bucket = buckets.find(b => diffMinutes >= b.min && diffMinutes < b.max);
             if (bucket) bucket.count++;
         });

@@ -205,12 +205,18 @@ export const whatsappAPI = {
     previewRule: (data, companyId) => api.post('/integrations/whatsapp/templates/rules/preview', data, { headers: companyId ? { 'x-company-id': companyId } : {} }),
 };
 
+export const guestsAPI = {
+    getAll: (search) => api.get('/crm/guests', { params: search ? { search } : {} }),
+};
+
 export const conversationsAPI = {
     getAll: () => api.get('/crm/conversations'),
     getMessages: (guestId) => api.get(`/crm/conversations/${guestId}/messages`),
     sendMessage: (guestId, content) => api.post(`/crm/conversations/${guestId}/messages`, { content }),
     sendTemplateMessage: (guestId, templateId, languageId, variables) =>
         api.post(`/crm/conversations/${guestId}/messages/template`, { templateId, languageId, variables }),
+    markAsRead: (guestId) => api.patch(`/crm/conversations/${guestId}/read`),
+    toggleAi: (guestId, aiEnabled) => api.patch(`/crm/conversations/${guestId}/ai-toggle`, { aiEnabled }),
 };
 
 export default api;

@@ -175,6 +175,7 @@ model Proposal {
 
 model GuestRequest {
   id                String    @id @default(uuid())
+  trackingToken     String    @unique @default(uuid())
   guestName         String
   roomNumber        String
   guestPhone        String?
@@ -188,6 +189,7 @@ model GuestRequest {
   assignedToId      String?
   resolutionNotes   String?
   notes             String?
+  aiSummary         String?   @db.Text
   whatsappSent      Boolean   @default(false)
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
@@ -446,6 +448,8 @@ model WhatsappConversation {
   guestId       String
   lastMessageAt DateTime          @default(now())
   status        String            @default("active") // active, closed
+  aiEnabled     Boolean           @default(true)     // AI auto-reply on/off per conversation
+  unreadCount   Int               @default(0) // personelin okumadığı inbound mesaj sayısı
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
   
@@ -464,7 +468,8 @@ model WhatsappMessage {
   guestId          String
   conversationId   String?
   direction        String   // inbound, outbound
-  status           String   @default("queued") // queued, sent, delivered, read, failed
+  status           String   @default("queued") // queued, sent, delivered, read, failed, received
+  isReadByStaff    Boolean  @default(false) // inbound mesajlar için personel okuyunca true olur
   content          String   @db.Text
   templateSid      String?  // If it was a template message
   twilioMessageSid String?  @unique

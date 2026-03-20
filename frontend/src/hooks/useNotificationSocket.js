@@ -18,6 +18,7 @@ export function useNotificationSocket({ userId, companyId, token, onNotification
         const socket = io(`${SOCKET_URL}/ws`, {
             auth: { token },
             transports: ['websocket'],
+            forceNew: true,
             reconnectionAttempts: 5,
             reconnectionDelay: 2000,
         });

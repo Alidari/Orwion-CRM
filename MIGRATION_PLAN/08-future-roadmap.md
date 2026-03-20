@@ -421,3 +421,42 @@ Her rapor şunları içerir:
  - [ ] **29C.3** — **Taleplerin İletilmesi:** Orwion üzerinden açılan teknik servis veya temizlik taleplerinin Elektra "Hızlı İşletme" veya "Housekeeping" ekranına paslanması.
  
  ---
+
+## Faz 30 — Personel WhatsApp Bildirim & İki Yönlü İletişim 📲🔄
+
+> **Amaç:** Departman elemanlarına (teknik servis, kat hizmetleri, resepsiyon vb.) telefon numarası tanımlayarak, bir talep atandığında WhatsApp üzerinden otomatik bildirim göndermek. Atanan personel WhatsApp üzerinden cevap verebilecek, talep durumunu (çözüldü, devam ediyor vb.) güncelleyebilecek.
+> **Tahmini Süre:** ~3-4 gün
+
+### 30A — Personel Telefon Numarası Yönetimi
+- [ ] **30A.1** — `User` modeline `phone` alanı eklenmesi (Prisma migration).
+- [ ] **30A.2** — Kullanıcı yönetimi arayüzüne (Users sayfası) telefon numarası girişi eklenmesi.
+- [ ] **30A.3** — Departman bazlı personel listesinde telefon numarasının gösterilmesi.
+
+### 30B — Talep Atama → WhatsApp Bildirim
+- [ ] **30B.1** — Talep bir personele atandığında (assign) otomatik WhatsApp mesajı gönderimi:
+  - Mesaj içeriği: Talep detayı, oda numarası, misafir adı, öncelik seviyesi.
+  - WhatsApp Template kullanımı (Twilio onaylı template).
+- [ ] **30B.2** — Atama bildirimi kuyruğa (BullMQ `whatsapp-staff-notify` queue) eklenmesi.
+- [ ] **30B.3** — Gönderim durumunun (delivered, read) takibi ve CRM'de gösterilmesi.
+
+### 30C — WhatsApp Üzerinden Yanıt & Durum Güncelleme
+- [ ] **30C.1** — Personelin WhatsApp'tan gelen yanıtlarını webhook ile yakalama:
+  - Yanıt mesajını ilgili talebe "personel notu" olarak ekleme.
+- [ ] **30C.2** — Komut bazlı durum güncelleme (personel WhatsApp'tan yazarak):
+  - `/çözüldü` veya `✅` → Talebi "resolved" yapma.
+  - `/devam` veya `⏳` → Talebi "in_progress" yapma.
+  - `/bilgi [mesaj]` → Misafire geri bildirim gönderme.
+- [ ] **30C.3** — AI destekli doğal dil anlama: Personelin serbest metin yanıtlarından niyet çıkarma (ör. "Tamam hallettim" → status: resolved).
+
+### 30D — Misafir ↔ Personel İki Yönlü Akış
+- [ ] **30D.1** — Misafir WhatsApp'tan talep açtığında → Atanan personele bildirim.
+- [ ] **30D.2** — Personel WhatsApp'tan yanıt verdiğinde → Misafire durum güncellemesi.
+- [ ] **30D.3** — CRM panelinde tüm WhatsApp konuşma geçmişinin (misafir + personel) görüntülenmesi.
+
+### Kabul Kriteri
+- [ ] Personel telefon numarası sisteme girilebiliyor.
+- [ ] Talep atandığında personele WhatsApp bildirimi gidiyor.
+- [ ] Personel WhatsApp'tan yanıt vererek talebi güncelleyebiliyor.
+- [ ] Misafir, talebinin durumu değiştiğinde WhatsApp'tan bilgilendiriliyor.
+
+---

@@ -31,6 +31,7 @@ import Settings from './pages/Settings';
 import AuditLogs from './pages/AuditLogs';
 import Reports from './pages/Reports';
 import DemoExpired from './pages/DemoExpired';
+import RequestTracker from './pages/RequestTracker';
 import './App.css';
 import PwaInstallPrompt from './components/PwaInstallPrompt';
 
@@ -38,6 +39,9 @@ import GuestLogin from './pages/GuestLogin';
 import GuestDashboard from './pages/GuestDashboard';
 import GuestRequests from './pages/GuestRequests';
 import GuestNewRequest from './pages/GuestNewRequest';
+import GuestMenuView from './pages/GuestMenuView';
+import GuestMyReservations from './pages/GuestMyReservations';
+import GuestLeaveReview from './pages/GuestLeaveReview';
 
 function ProtectedRoute({ children }) {
     const { isAuthenticated, loading, isGuest } = useAuth();
@@ -116,6 +120,7 @@ function AppRoutes() {
             {/* Public Routes */}
             <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
             <Route path="/demo-expired" element={<DemoExpired />} />
+            <Route path="/track/:token" element={<RequestTracker />} />
             <Route path="/guest/login" element={<PublicRoute><GuestLogin /></PublicRoute>} />
 
             {/* Guest Portal Routes */}
@@ -123,6 +128,9 @@ function AppRoutes() {
             <Route path="/guest/requests" element={<GuestRoute><GuestRequests /></GuestRoute>} />
             <Route path="/guest/new-request" element={<GuestRoute><GuestNewRequest /></GuestRoute>} />
             <Route path="/guest/survey/:id" element={<GuestRoute><GuestPortalSurvey /></GuestRoute>} />
+            <Route path="/guest/menu" element={<GuestRoute><GuestMenuView /></GuestRoute>} />
+            <Route path="/guest/my-reservations" element={<GuestRoute><GuestMyReservations /></GuestRoute>} />
+            <Route path="/guest/leave-review" element={<GuestRoute><GuestLeaveReview /></GuestRoute>} />
 
             {/* Protected Routes (Staff) */}
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />

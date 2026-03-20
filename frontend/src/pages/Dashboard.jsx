@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { dashboardAPI, ticketsAPI, assetsAPI, proposalsAPI } from '../lib/api';
+import { dashboardAPI, ticketsAPI, assetsAPI, proposalsAPI, crmAPI } from '../lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
@@ -18,13 +18,16 @@ import {
     CheckCircle2,
     ChevronRight,
     Plus,
-    Loader2
+    Loader2,
+    MessageSquare,
+    Wrench
 } from 'lucide-react';
 
 export function Dashboard() {
     const { user, isAdmin, isCustomer, activeCompanyId } = useAuth();
     const [stats, setStats] = useState(null);
     const [recentTickets, setRecentTickets] = useState([]);
+    const [recentGuestRequests, setRecentGuestRequests] = useState([]);
     const [expiringAssets, setExpiringAssets] = useState([]);
     const [pendingProposals, setPendingProposals] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -35,17 +38,19 @@ export function Dashboard() {
 
     const loadDashboardData = async () => {
         try {
-            const [statsRes, ticketsRes, assetsRes, proposalsRes] = await Promise.all([
+            const [statsRes, ticketsRes, assetsRes, proposalsRes, guestReqRes] = await Promise.all([
                 dashboardAPI.getStats(),
                 ticketsAPI.getAll({ limit: 5 }),
                 assetsAPI.getAll({ status: 'warranty_expiring' }),
-                proposalsAPI.getAll({ status: 'sent' })
+                proposalsAPI.getAll({ status: 'sent' }),
+                crmAPI.getRequests({ limit: 5 }).catch(() => ({ data: [] }))
             ]);
 
             setStats(statsRes.data);
             setRecentTickets(ticketsRes.data.slice(0, 5));
             setExpiringAssets(assetsRes.data.slice(0, 5));
             setPendingProposals(proposalsRes.data.slice(0, 5));
+            setRecentGuestRequests((guestReqRes.data || []).slice(0, 5));
         } catch (error) {
             console.error('Dashboard data load error:', error);
         } finally {
@@ -228,6 +233,68 @@ export function Dashboard() {
                                 <Link to="/tickets/new">
                                     <Button size="sm" className="mt-3 bg-orwion-green hover:bg-orwion-green-hover" data-testid="create-ticket-btn">
                                         <Plus className="w-4 h-4 mr-1" /> Talep Oluştur
+                                    </Button>
+                                </Link>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* Recent Guest Requests (CRM) */}
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between pb-2">
+                        <div>
+                            <CardTitle className="font-heading text-lg">Son Misafir Talepleri</CardTitle>
+                            <CardDescription>WhatsApp & portal üzerinden gelen talepler</CardDescription>
+                        </div>
+                        <Link to="/crm/requests">
+                            <Button variant="ghost" size="sm" className="text-orwion-green" data-testid="view-all-guest-requests">
+                                Tümü <ChevronRight className="w-4 h-4 ml-1" />
+                            </Button>
+                        </Link>
+                    </CardHeader>
+                    <CardContent>
+                        {recentGuestRequests.length > 0 ? (
+                            <div className="space-y-3">
+                                {recentGuestRequests.map((req) => (
+                                    <Link
+                                        key={req.id}
+                                        to="/crm/requests"
+                                        className="block p-3 rounded-lg border border-slate-100 hover:border-blue-300 hover:bg-blue-50/30 transition-all"
+                                        data-testid={`guest-req-item-${req.id}`}
+                                    >
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-center gap-2 mb-1">
+                                                    <p className="font-medium text-slate-800 truncate text-sm">{req.guestName}</p>
+                                                    {req.roomNumber && (
+                                                        <span className="text-xs text-slate-400">Oda {req.roomNumber}</span>
+                                                    )}
+                                                </div>
+                                                <p className="text-xs text-slate-500 truncate">{req.originalMessage}</p>
+                                            </div>
+                                            <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                                                <Badge className={`text-xs text-white ${
+                                                    req.priority === 'high' ? 'bg-red-500' :
+                                                    req.priority === 'medium' ? 'bg-yellow-500' : 'bg-slate-400'
+                                                }`}>
+                                                    {req.priority === 'high' ? 'Yüksek' : req.priority === 'medium' ? 'Orta' : 'Düşük'}
+                                                </Badge>
+                                                <Badge variant="outline" className="text-xs">
+                                                    {req.source === 'whatsapp' ? '💬 WA' : req.source === 'guest_portal' ? '🌐 Portal' : '✏️ Manuel'}
+                                                </Badge>
+                                            </div>
+                                        </div>
+                                    </Link>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-center py-8 text-slate-500">
+                                <MessageSquare className="w-10 h-10 mx-auto mb-2 opacity-30" />
+                                <p>Henüz misafir talebi yok</p>
+                                <Link to="/crm/requests">
+                                    <Button size="sm" className="mt-3 bg-blue-500 hover:bg-blue-600" data-testid="view-crm-btn">
+                                        <Wrench className="w-4 h-4 mr-1" /> CRM'e Git
                                     </Button>
                                 </Link>
                             </div>

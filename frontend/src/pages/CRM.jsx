@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { crmAPI, usersAPI } from '../lib/api';
+import React, { useState, useEffect, useRef } from 'react';
+import { crmAPI, usersAPI, guestsAPI } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
 import { Button } from '../components/ui/button';
@@ -40,12 +40,13 @@ import {
 import { CRMConversations } from '../components/crm/CRMConversations';
 
 const DEPARTMENTS = [
-    { value: 'technical', label: 'Teknik', icon: Wrench, color: 'bg-blue-500' },
-    { value: 'front_desk', label: 'Resepsiyon', icon: Hotel, color: 'bg-green-500' },
-    { value: 'kitchen', label: 'Mutfak', icon: ChefHat, color: 'bg-orange-500' },
-    { value: 'housekeeping', label: 'Housekeeping', icon: Sparkles, color: 'bg-purple-500' },
-    { value: 'management', label: 'Yönetim', icon: Building2, color: 'bg-slate-600' },
-    { value: 'other', label: 'Diğer', icon: Users, color: 'bg-gray-500' },
+    { value: 'Teknik Servis', label: 'Teknik', icon: Wrench, color: 'bg-blue-500' },
+    { value: 'Ön Büro', label: 'Resepsiyon', icon: Hotel, color: 'bg-green-500' },
+    { value: 'F&B', label: 'Mutfak / F&B', icon: ChefHat, color: 'bg-orange-500' },
+    { value: 'Housekeeping', label: 'Housekeeping', icon: Sparkles, color: 'bg-purple-500' },
+    { value: 'Rezervasyon', label: 'Rezervasyon', icon: Building2, color: 'bg-indigo-500' },
+    { value: 'Şikayet', label: 'Şikayet', icon: AlertCircle, color: 'bg-red-500' },
+    { value: 'Genel', label: 'Genel', icon: Users, color: 'bg-gray-500' },
 ];
 
 const PRIORITIES = [
@@ -90,11 +91,30 @@ export function CRM() {
         roomNumber: '',
         guestPhone: '',
         originalMessage: '',
-        department: 'front_desk',
+        department: 'Ön Büro',
         priority: 'medium',
         source: 'manual',
         notes: '',
     });
+
+    // Guest selector state
+    const [guests, setGuests] = useState([]);
+    const [guestSearch, setGuestSearch] = useState('');
+    const [selectedGuest, setSelectedGuest] = useState(null);
+    const [guestDropdownOpen, setGuestDropdownOpen] = useState(false);
+    const guestSearchRef = useRef(null);
+    const guestDropdownRef = useRef(null);
+
+    // Close guest dropdown on outside click
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (guestDropdownRef.current && !guestDropdownRef.current.contains(e.target)) {
+                setGuestDropdownOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
 
     useEffect(() => {
         fetchData();
@@ -204,12 +224,14 @@ export function CRM() {
 
     const resetForm = () => {
         setEditingRequest(null);
+        setSelectedGuest(null);
+        setGuestSearch('');
         setFormData({
             guestName: '',
             roomNumber: '',
             guestPhone: '',
             originalMessage: '',
-            department: 'front_desk',
+            department: 'Ön Büro',
             priority: 'medium',
             source: 'manual',
             notes: '',
@@ -218,6 +240,8 @@ export function CRM() {
 
     const openNewDialog = () => {
         resetForm();
+        // Fetch guests when dialog opens
+        guestsAPI.getAll().then(res => setGuests(res.data)).catch(() => {});
         setDialogOpen(true);
     };
 
@@ -582,42 +606,120 @@ export function CRM() {
                         <DialogTitle>{editingRequest ? 'Talebi Düzenle' : 'Yeni Misafir Talebi'}</DialogTitle>
                     </DialogHeader>
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-4">
+                        {/* Guest Selector - only for new requests */}
+                        {!editingRequest ? (
                             <div className="space-y-2">
-                                <Label htmlFor="guest_name">Misafir Adı *</Label>
-                                <Input
-                                    id="guest_name"
-                                    value={formData.guestName}
-                                    onChange={(e) => setFormData(f => ({ ...f, guestName: e.target.value }))}
-                                    placeholder="John Smith"
-                                    required
-                                    data-testid="input-guest-name"
-                                />
+                                <Label>Misafir Seç *</Label>
+                                <div className="relative" ref={guestDropdownRef}>
+                                    <div className="relative">
+                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                                        <Input
+                                            ref={guestSearchRef}
+                                            value={selectedGuest ? `${selectedGuest.name} — Oda ${selectedGuest.roomNumber}` : guestSearch}
+                                            onChange={(e) => {
+                                                setGuestSearch(e.target.value);
+                                                setSelectedGuest(null);
+                                                setGuestDropdownOpen(true);
+                                                setFormData(f => ({ ...f, guestName: '', roomNumber: '', guestPhone: '' }));
+                                            }}
+                                            onFocus={() => setGuestDropdownOpen(true)}
+                                            placeholder="İsim, oda numarası veya telefon ile ara..."
+                                            className="pl-9"
+                                            data-testid="input-guest-search"
+                                        />
+                                        {selectedGuest && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setSelectedGuest(null);
+                                                    setGuestSearch('');
+                                                    setFormData(f => ({ ...f, guestName: '', roomNumber: '', guestPhone: '' }));
+                                                    guestSearchRef.current?.focus();
+                                                }}
+                                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                            >
+                                                <X className="w-4 h-4" />
+                                            </button>
+                                        )}
+                                    </div>
+                                    {guestDropdownOpen && !selectedGuest && (
+                                        <div className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                                            {guests
+                                                .filter(g => {
+                                                    const q = guestSearch.toLowerCase();
+                                                    if (!q) return true;
+                                                    return g.name?.toLowerCase().includes(q)
+                                                        || g.roomNumber?.toLowerCase().includes(q)
+                                                        || g.phone?.includes(q);
+                                                })
+                                                .slice(0, 10)
+                                                .map(g => (
+                                                    <div
+                                                        key={g.id}
+                                                        onClick={() => {
+                                                            setSelectedGuest(g);
+                                                            setGuestSearch('');
+                                                            setGuestDropdownOpen(false);
+                                                            setFormData(f => ({
+                                                                ...f,
+                                                                guestName: g.name,
+                                                                roomNumber: g.roomNumber || '',
+                                                                guestPhone: g.phone || '',
+                                                            }));
+                                                        }}
+                                                        className="px-3 py-2.5 hover:bg-green-50 cursor-pointer flex items-center justify-between border-b border-slate-50 last:border-0"
+                                                    >
+                                                        <div className="flex items-center gap-2">
+                                                            <div className="w-8 h-8 rounded-full bg-orwion-green/10 flex items-center justify-center text-orwion-green font-semibold text-sm">
+                                                                {g.name?.charAt(0)}
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-sm font-medium text-slate-800">{g.name}</p>
+                                                                <p className="text-xs text-slate-500">
+                                                                    {g.phone ? (g.phone.startsWith('+') ? g.phone : `+${g.phone}`) : 'Tel yok'}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                        <Badge variant="outline" className="text-[10px] h-5 bg-slate-50">
+                                                            Oda {g.roomNumber || '?'}
+                                                        </Badge>
+                                                    </div>
+                                                ))}
+                                            {guests.filter(g => {
+                                                const q = guestSearch.toLowerCase();
+                                                if (!q) return true;
+                                                return g.name?.toLowerCase().includes(q) || g.roomNumber?.toLowerCase().includes(q) || g.phone?.includes(q);
+                                            }).length === 0 && (
+                                                <div className="px-3 py-4 text-center text-sm text-slate-500">
+                                                    Misafir bulunamadı
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                                {selectedGuest && (
+                                    <div className="flex gap-3 mt-2 text-xs text-slate-500">
+                                        <span className="flex items-center gap-1"><Hotel className="w-3 h-3" /> Oda {selectedGuest.roomNumber}</span>
+                                        {selectedGuest.phone && <span className="flex items-center gap-1"><Phone className="w-3 h-3" /> {selectedGuest.phone.startsWith('+') ? selectedGuest.phone : `+${selectedGuest.phone}`}</span>}
+                                    </div>
+                                )}
                             </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="room_number">Oda No *</Label>
-                                <Input
-                                    id="room_number"
-                                    value={formData.roomNumber}
-                                    onChange={(e) => setFormData(f => ({ ...f, roomNumber: e.target.value }))}
-                                    placeholder="101"
-                                    required
-                                    data-testid="input-room-number"
-                                />
+                        ) : (
+                            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-full bg-orwion-green/10 flex items-center justify-center text-orwion-green font-semibold">
+                                        {formData.guestName?.charAt(0)}
+                                    </div>
+                                    <div>
+                                        <p className="font-medium text-slate-800">{formData.guestName}</p>
+                                        <p className="text-xs text-slate-500">
+                                            Oda {formData.roomNumber}
+                                            {formData.guestPhone && ` | ${formData.guestPhone.startsWith('+') ? formData.guestPhone : `+${formData.guestPhone}`}`}
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="guest_phone">Telefon (WhatsApp Bildirimi İçin)</Label>
-                            <Input
-                                id="guest_phone"
-                                value={formData.guestPhone}
-                                onChange={(e) => setFormData(f => ({ ...f, guestPhone: e.target.value }))}
-                                placeholder="05444828905 veya +905444828905"
-                                data-testid="input-guest-phone"
-                            />
-                            <p className="text-xs text-slate-500">Telefon girilirse misafire otomatik WhatsApp mesajı gönderilir</p>
-                        </div>
+                        )}
 
                         <div className="space-y-2">
                             <Label htmlFor="original_message">Mesaj / Talep *</Label>

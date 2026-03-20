@@ -6,7 +6,12 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import helmet from 'helmet';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    // bodyParser'ı devre dışı bırak — aşağıda manuel olarak ekliyoruz
+    // Twilio imza doğrulaması için raw body'nin bozulmadan kalması gerekiyor
+    bodyParser: false,
+    logger: ['log', 'warn', 'error', 'debug', 'verbose'],
+  });
 
   // ─── Güvenlik: HTTP Başlıkları (XSS, Clickjacking, MIME Sniffing koruması) ───
   app.use(helmet({

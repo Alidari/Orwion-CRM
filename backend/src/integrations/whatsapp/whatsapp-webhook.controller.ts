@@ -1,27 +1,27 @@
-import { Controller, Post, Res, Body, Logger } from '@nestjs/common';
+import { Controller, Post, Res, Body, Logger, UseGuards } from '@nestjs/common';
+import { InjectQueue } from '@nestjs/bull';
+import type { Queue } from 'bull';
 import type { Response } from 'express';
 import { PrismaService } from '../../prisma/prisma.service';
-import { WhatsappService } from './whatsapp.service';
 import { WhatsappGateway } from './whatsapp.gateway';
+import { TwilioSignatureGuard } from './guards/twilio-signature.guard';
+import type { WhatsappAiJobData } from './whatsapp-ai.processor';
 
-// Keywords that trigger automatic GuestRequest creation
-const AUTO_REQUEST_KEYWORDS = [
-    'yardım', 'yardim', 'sorun', 'problem', 'arıza', 'ariza', 'bozuk',
-    'çalışmıyor', 'calismiyor', 'istiyorum', 'lazım', 'lazim',
-    'lütfen', 'lutfen', 'talep', 'rica', 'help', 'broken', 'issue',
-    'request', 'please', 'need', 'not working',
-];
-
+@UseGuards(TwilioSignatureGuard)
 @Controller('integrations/whatsapp/webhooks')
 export class WhatsappWebhookController {
     private readonly logger = new Logger(WhatsappWebhookController.name);
 
     constructor(
         private prisma: PrismaService,
-        private whatsappService: WhatsappService,
         private gateway: WhatsappGateway,
+        @InjectQueue('whatsapp-ai') private readonly aiQueue: Queue,
     ) { }
 
+    /**
+     * POST /api/integrations/whatsapp/webhooks/status
+     * Twilio calls this when a message's delivery status changes (sent, delivered, read, failed).
+     */
     @Post('status')
     async handleStatusCallback(@Body() body: any, @Res() res: Response) {
         this.logger.log(`Received Twilio Status Callback: ${JSON.stringify(body)}`);
@@ -31,76 +31,76 @@ export class WhatsappWebhookController {
         if (MessageSid && MessageStatus) {
             try {
                 let mappedStatus = MessageStatus.toLowerCase();
+                // Twilio uses "undelivered" — map to our internal "failed"
                 if (mappedStatus === 'undelivered') {
                     mappedStatus = 'failed';
                 }
 
-                await this.prisma.whatsappMessage.update({
+                const updatedMsg = await this.prisma.whatsappMessage.update({
                     where: { twilioMessageSid: MessageSid },
                     data: {
                         status: mappedStatus,
                         errorMessage: ErrorMessage || null,
-                    }
+                    },
                 });
 
                 this.logger.log(`Updated message ${MessageSid} status to ${mappedStatus}`);
+
+                // Emit real-time status update to the admin UI
+                this.gateway.emitMessageStatusUpdate(updatedMsg.companyId, MessageSid, mappedStatus);
             } catch (error) {
-                this.logger.warn(`Could not update status for message sid ${MessageSid}: ${error.message}`);
+                // Log but don't throw — Twilio expects 200 to stop retrying
+                this.logger.warn(`Could not update status for message SID ${MessageSid}: ${error.message}`);
             }
         }
 
         return res.status(200).send('OK');
     }
 
+    /**
+     * POST /api/integrations/whatsapp/webhooks/inbound
+     * Twilio calls this when a guest sends us a WhatsApp message.
+     * Saves the message, updates conversation, then dispatches AI analysis to background queue.
+     */
     @Post('inbound')
     async handleInboundMessage(@Body() body: any, @Res() res: Response) {
         this.logger.log(`Received Twilio Inbound Message`);
 
         const { From, Body: MessageBody, MessageSid } = body;
 
-        // Twilio from format: whatsapp:+1234567890
+        // Twilio format: "whatsapp:+905551234567" → "+905551234567"
         const phone = From ? From.replace('whatsapp:', '') : null;
 
         if (phone && MessageBody) {
             try {
+                // Match phone against guests — strip the leading '+' for partial match flexibility
+                const phoneDigits = phone.replace('+', '');
                 const guest = await this.prisma.guest.findFirst({
                     where: {
-                        phone: {
-                            contains: phone.replace('+', '')
-                        }
+                        phone: { contains: phoneDigits },
                     },
-                    orderBy: { createdAt: 'desc' }
+                    orderBy: { createdAt: 'desc' },
                 });
 
                 if (guest) {
-                    // Find or create conversation
-                    let conversation = await this.prisma.whatsappConversation.findUnique({
+                    // ── 1. Upsert Conversation ──────────────────────────────
+                    const conversation = await this.prisma.whatsappConversation.upsert({
                         where: {
                             companyId_guestId: {
                                 companyId: guest.companyId,
-                                guestId: guest.id
-                            }
-                        }
+                                guestId: guest.id,
+                            },
+                        },
+                        update: { lastMessageAt: new Date(), status: 'active', unreadCount: { increment: 1 } },
+                        create: {
+                            companyId: guest.companyId,
+                            guestId: guest.id,
+                            status: 'active',
+                            unreadCount: 1,
+                        },
                     });
 
-                    if (!conversation) {
-                        conversation = await this.prisma.whatsappConversation.create({
-                            data: {
-                                companyId: guest.companyId,
-                                guestId: guest.id,
-                                status: 'active'
-                            }
-                        });
-                    } else {
-                        await this.prisma.whatsappConversation.update({
-                            where: { id: conversation.id },
-                            data: {
-                                lastMessageAt: new Date(),
-                                status: 'active'
-                            }
-                        });
-                    }
-
+                    // ── 2. Save inbound message ─────────────────────────────
                     const savedMessage = await this.prisma.whatsappMessage.create({
                         data: {
                             companyId: guest.companyId,
@@ -109,13 +109,13 @@ export class WhatsappWebhookController {
                             direction: 'inbound',
                             status: 'received',
                             content: MessageBody,
-                            twilioMessageSid: MessageSid
-                        }
+                            twilioMessageSid: MessageSid,
+                        },
                     });
 
-                    this.logger.log(`Saved inbound message from guest ${guest.id}`);
+                    this.logger.log(`Saved inbound message ${savedMessage.id} from guest ${guest.id}`);
 
-                    // Emit real-time event to connected admin clients
+                    // ── 3. Real-time push to admin UI ───────────────────────
                     this.gateway.emitNewInboundMessage(guest.companyId, guest.id, {
                         id: savedMessage.id,
                         direction: 'inbound',
@@ -127,47 +127,42 @@ export class WhatsappWebhookController {
                         guestRoom: guest.roomNumber,
                     });
 
-                    // Auto-create GuestRequest if message contains help keywords
-                    const lowerContent = MessageBody.toLowerCase();
-                    const hasKeyword = AUTO_REQUEST_KEYWORDS.some(kw => lowerContent.includes(kw));
+                    // ── 4. Dispatch AI analysis to background queue ─────────
+                    const jobData: WhatsappAiJobData = {
+                        messageId: savedMessage.id,
+                        content: MessageBody,
+                        guestId: guest.id,
+                        guestName: guest.name,
+                        roomNumber: guest.roomNumber || '',
+                        companyId: guest.companyId,
+                    };
 
-                    if (hasKeyword) {
-                        this.logger.log(`Auto-creating GuestRequest from inbound message of guest ${guest.id}`);
+                    await this.aiQueue.add('process-inbound', jobData, {
+                        attempts: 3,
+                        backoff: { type: 'exponential', delay: 2000 },
+                        removeOnComplete: true,
+                        removeOnFail: false,
+                    });
 
-                        const guestRequest = await this.prisma.guestRequest.create({
-                            data: {
-                                guestName: guest.name,
-                                roomNumber: guest.roomNumber,
-                                guestPhone: guest.phone,
-                                originalMessage: MessageBody,
-                                department: 'Genel',
-                                priority: 'medium',
-                                status: 'pending',
-                                source: 'whatsapp',
-                                companyId: guest.companyId,
-                            }
-                        });
-
-                        this.logger.log(`Auto-created GuestRequest ${guestRequest.id}`);
-
-                        // Emit a notification to admins in this company
-                        this.gateway.emitNotification(guest.companyId, {
-                            title: '📩 Yeni WhatsApp Talebi',
-                            body: `${guest.name} (Oda ${guest.roomNumber}): "${MessageBody.substring(0, 80)}${MessageBody.length > 80 ? '...' : ''}"`,
-                            type: 'whatsapp_guest_request',
-                        });
-                    }
-
+                    this.logger.log(`Dispatched AI analysis job for message ${savedMessage.id}`);
                 } else {
-                    this.logger.warn(`Received inbound message from unknown number: ${phone}`);
-                }
+                    // ── Unknown number handling ─────────────────────────────
+                    this.logger.warn(`Inbound message from UNKNOWN number: ${phone} — no matching guest found`);
 
+                    // Notify SuperAdmin via WebSocket so the message isn't silently lost
+                    // TODO (Future): Store in UnknownWhatsappMessage table + SuperAdmin panel "Unmatched Messages"
+                    this.gateway.emitNotification('super_admin', {
+                        title: '📱 Bilinmeyen Numara',
+                        body: `${phone} numaralı kişiden mesaj geldi, hiçbir misafirle eşleşmedi: "${MessageBody.substring(0, 100)}${MessageBody.length > 100 ? '...' : ''}"`,
+                        type: 'unknown_whatsapp_number',
+                    });
+                }
             } catch (error) {
                 this.logger.error(`Error processing inbound message: ${error.message}`, error.stack);
             }
         }
 
-        // TwiML empty response
+        // Twilio requires a TwiML response (even empty) to acknowledge receipt
         const twiml = `<?xml version="1.0" encoding="UTF-8"?><Response></Response>`;
         return res.type('text/xml').status(200).send(twiml);
     }

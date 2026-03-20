@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Param, UseGuards } from '@nestjs/common';
 import { WhatsappConversationsService } from './whatsapp-conversations.service';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../auth/guards/roles.guard';
@@ -42,5 +42,26 @@ export class WhatsappConversationsController {
     ) {
         const companyId = user.effectiveCompanyId || user.companyId;
         return this.conversationsService.sendTemplate(companyId, guestId, body.templateId, body.languageId, body.variables);
+    }
+
+    @Roles('admin', 'super_admin', 'technician')
+    @Patch(':guestId/read')
+    markAsRead(
+        @CurrentUser() user: any,
+        @Param('guestId') guestId: string,
+    ) {
+        const companyId = user.effectiveCompanyId || user.companyId;
+        return this.conversationsService.markAsRead(companyId, guestId);
+    }
+
+    @Roles('admin', 'super_admin')
+    @Patch(':guestId/ai-toggle')
+    toggleAi(
+        @CurrentUser() user: any,
+        @Param('guestId') guestId: string,
+        @Body() body: { aiEnabled: boolean },
+    ) {
+        const companyId = user.effectiveCompanyId || user.companyId;
+        return this.conversationsService.toggleAi(companyId, guestId, body.aiEnabled);
     }
 }

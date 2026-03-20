@@ -66,6 +66,15 @@ export class WhatsappGateway implements OnGatewayConnection, OnGatewayDisconnect
     }
 
     /**
+     * Emits a message status update event so the frontend can update
+     * outbound message tick icons in real-time without re-fetching.
+     */
+    emitMessageStatusUpdate(companyId: string, twilioMessageSid: string, status: string) {
+        this.server.to(companyId).emit('message-status-update', { twilioMessageSid, status });
+        this.logger.log(`Emitted message-status-update (${status}) for SID ${twilioMessageSid} to company ${companyId}`);
+    }
+
+    /**
      * Emits a notification event to the company room.
      * Used for auto-created GuestRequests and other alerts.
      */

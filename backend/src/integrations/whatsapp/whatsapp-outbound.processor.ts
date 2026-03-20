@@ -61,11 +61,14 @@ export class WhatsappOutboundProcessor {
                 translation = template.translations.find(t => t.status === 'APPROVED');
             }
 
-            // 4. If still no approved translation, but we have PENDING one with SID, maybe try it?
-            // Actually, Twilio Sandbox allows sending PENDING templates. 
-            // For now, let's keep it strict but maybe allow PENDING if it's the only one.
+            // 4. PENDING with a Twilio SID (Sandbox often stays PENDING)
             if (!translation) {
                 translation = template.translations.find(t => t.status === 'PENDING' && t.twilioTemplateId);
+            }
+
+            // 5. RECEIVED with a Twilio SID — Twilio Sandbox returns RECEIVED instead of APPROVED
+            if (!translation) {
+                translation = template.translations.find(t => t.status === 'RECEIVED' && t.twilioTemplateId);
             }
 
             if (!translation) {

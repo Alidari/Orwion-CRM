@@ -7,6 +7,7 @@ import { Label } from '../components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Alert, AlertDescription } from '../components/ui/alert';
 import { Loader2, LogIn, Key, User, ChevronRight } from 'lucide-react';
+import api from '../lib/api';
 
 const LOGO_URL = "https://customer-assets.emergentagent.com/job_orwion-manage/artifacts/mvxog26z_750x300beyaz.png";
 
@@ -21,6 +22,13 @@ export function GuestLogin() {
     const [lastName, setLastName] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [whatsappNumber, setWhatsappNumber] = useState('');
+
+    useEffect(() => {
+        api.get('/auth/guest/info').then(res => {
+            if (res.data?.whatsappNumber) setWhatsappNumber(res.data.whatsappNumber);
+        }).catch(() => {});
+    }, []);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -49,7 +57,7 @@ export function GuestLogin() {
             <div className="w-full max-w-md relative z-10">
                 {/* Logo Section */}
                 <div className="flex flex-col items-center mb-8 animate-in fade-in slide-in-from-bottom-5 duration-700">
-                    <img src={LOGO_URL} alt="Orwion" className="h-20 w-auto mb-4 object-contain" />
+                    <img src="/logo-dark.webp" alt="Orwion" className="h-20 w-auto mb-4 object-contain" />
                     <div className="h-1 w-12 bg-orwion-green rounded-full"></div>
                 </div>
 
@@ -131,7 +139,18 @@ export function GuestLogin() {
                             <div className="flex flex-col items-center gap-4 text-center">
                                 <p className="text-slate-500 text-xs font-medium">
                                     Yardıma mı ihtiyacınız var?
-                                    <span className="text-orwion-green ml-1 cursor-pointer hover:underline font-bold">Resepsiyonu Ara</span>
+                                    {whatsappNumber ? (
+                                        <a
+                                            href={`https://wa.me/${whatsappNumber.replace(/[^0-9]/g, '')}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-orwion-green ml-1 cursor-pointer hover:underline font-bold"
+                                        >
+                                            Mesaj At
+                                        </a>
+                                    ) : (
+                                        <span className="text-orwion-green ml-1 font-bold">Mesaj At</span>
+                                    )}
                                 </p>
 
                                 <Button

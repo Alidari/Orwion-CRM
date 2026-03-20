@@ -14,15 +14,28 @@ export class WhatsappConversationsService {
 
     async getConversations(user: any) {
         const where = TenantHelper.applyCompanyFilter({}, user);
-        return this.prisma.whatsappConversation.findMany({
+        const conversations = await this.prisma.whatsappConversation.findMany({
             where,
             include: {
                 guest: {
                     select: { id: true, name: true, phone: true, roomNumber: true, company: { select: { name: true } } }
-                }
+                },
+                messages: {
+                    orderBy: { createdAt: 'desc' },
+                    take: 1,
+                    select: { content: true, direction: true },
+                },
             },
             orderBy: { lastMessageAt: 'desc' }
         });
+
+        return conversations.map(c => ({
+            ...c,
+            lastMessagePreview: c.messages?.[0]
+                ? `${c.messages[0].direction === 'outbound' ? 'Sen: ' : ''}${c.messages[0].content?.substring(0, 80) || ''}`
+                : null,
+            messages: undefined,
+        }));
     }
 
     async getMessages(user: any, guestId: string) {
@@ -65,6 +78,27 @@ export class WhatsappConversationsService {
         return { success: true, sid };
     }
 
+    async markAsRead(companyId: string, guestId: string) {
+        // Mark all unread inbound messages as read
+        await this.prisma.whatsappMessage.updateMany({
+            where: {
+                companyId,
+                guestId,
+                direction: 'inbound',
+                isReadByStaff: false,
+            },
+            data: { isReadByStaff: true },
+        });
+
+        // Reset conversation unread count
+        await this.prisma.whatsappConversation.updateMany({
+            where: { companyId, guestId },
+            data: { unreadCount: 0 },
+        });
+
+        return { success: true };
+    }
+
     async sendTemplate(companyId: string, guestId: string, templateId: string, languageId: string, variables: Record<string, string>) {
         // Find the valid translation to send
         const translation = await this.prisma.whatsappTemplateTranslation.findFirst({
@@ -105,5 +139,13 @@ export class WhatsappConversationsService {
         }
 
         return { success: true, sid };
+    }
+
+    async toggleAi(companyId: string, guestId: string, aiEnabled: boolean) {
+        await this.prisma.whatsappConversation.update({
+            where: { companyId_guestId: { companyId, guestId } },
+            data: { aiEnabled },
+        });
+        return { success: true, aiEnabled };
     }
 }

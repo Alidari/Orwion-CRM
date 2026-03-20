@@ -50,21 +50,21 @@ export class WhatsappTemplateController {
 
     // --- Translations ---
     @Roles('admin', 'super_admin')
-    @Post('templates/:id/translations')
+    @Post(':id/translations')
     addTranslation(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: CreateWhatsappTemplateTranslationDto) {
         const companyId = user.effectiveCompanyId || user.companyId;
         return this.templateService.addTranslation(companyId, id, dto);
     }
 
     @Roles('admin', 'super_admin')
-    @Get('templates/:templateId/translations/:id/sync')
+    @Get(':templateId/translations/:id/sync')
     syncTranslationStatus(@CurrentUser() user: any, @Param('templateId') templateId: string, @Param('id') id: string) {
         const companyId = user.effectiveCompanyId || user.companyId;
         return this.templateService.syncTemplateStatus(companyId, templateId, id);
     }
 
     @Roles('admin', 'super_admin')
-    @Post('templates/:id/translate-bulk')
+    @Post(':id/translate-bulk')
     translateBulk(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: BulkTranslateTemplateDto) {
         const companyId = user.effectiveCompanyId || user.companyId;
         return this.templateService.translateBulk(companyId, id, dto);

@@ -11,6 +11,7 @@ import { ConfigModule } from '@nestjs/config';
 import { BullModule } from '@nestjs/bull';
 import { WhatsappTranslationProcessor } from './whatsapp-translation.processor';
 import { WhatsappOutboundProcessor } from './whatsapp-outbound.processor';
+import { WhatsappAiProcessor } from './whatsapp-ai.processor';
 import { LlmModule } from '../llm/llm.module';
 
 @Global()
@@ -19,7 +20,8 @@ import { LlmModule } from '../llm/llm.module';
         ConfigModule,
         BullModule.registerQueue(
             { name: 'whatsapp-translation' },
-            { name: 'whatsapp-outbound' }
+            { name: 'whatsapp-outbound' },
+            { name: 'whatsapp-ai' },
         ),
         LlmModule,
     ],
@@ -29,6 +31,7 @@ import { LlmModule } from '../llm/llm.module';
         WhatsappTemplateService,
         WhatsappTranslationProcessor,
         WhatsappOutboundProcessor,
+        WhatsappAiProcessor,
         WhatsappConversationsService,
         WhatsappGateway,
     ],

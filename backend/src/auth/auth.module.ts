@@ -10,6 +10,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { GuestAuthService } from './guest-auth.service';
 import { GuestJwtStrategy } from './strategies/guest-jwt.strategy';
 import { GuestAuthController } from './guest-auth.controller';
+import { GuestInfoController } from './guest-info.controller';
 
 @Module({
   imports: [
@@ -26,7 +27,7 @@ import { GuestAuthController } from './guest-auth.controller';
     }),
   ],
   providers: [AuthService, JwtStrategy, GuestAuthService, GuestJwtStrategy],
-  controllers: [AuthController, GuestAuthController],
+  controllers: [AuthController, GuestAuthController, GuestInfoController],
   exports: [AuthService, GuestAuthService],
 })
 export class AuthModule { }
