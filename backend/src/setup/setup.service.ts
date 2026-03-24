@@ -2,12 +2,14 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
 import { AuthService } from '../auth/auth.service';
+import { CompanyService } from '../company/company.service';
 
 @Injectable()
 export class SetupService {
     constructor(
         private prisma: PrismaService,
-        private authService: AuthService
+        private authService: AuthService,
+        private companyService: CompanyService,
     ) { }
 
     async checkIsInitialized(): Promise<boolean> {
@@ -31,7 +33,7 @@ export class SetupService {
             throw new BadRequestException('Lütfen tüm zorunlu alanları doldurun.');
         }
 
-        return this.prisma.$transaction(async (tx) => {
+        const result = await this.prisma.$transaction(async (tx) => {
             // 1. Şirket oluştur
             const company = await tx.company.create({
                 data: {
@@ -78,11 +80,16 @@ export class SetupService {
                 });
             }
 
-            return {
-                company,
-                user: adminResult,
-                access_token: loginResult.access_token
-            };
+            return { company, admin: adminResult, loginResult };
         });
+
+        // 5. Seed default departments and bars (outside tx — createMany not in interactive tx)
+        await this.companyService.seedDefaults(result.company.id);
+
+        return {
+            company: result.company,
+            user: result.admin,
+            access_token: result.loginResult.access_token
+        };
     }
 }

@@ -299,26 +299,33 @@
 > **Amaç:** Mevcut statik WhatsApp şablon eşleşmelerini (Faz 17B), son kullanıcının (otel yöneticisi) kendi otomasyon akışlarını kurabileceği sürükle-bırak veya adım-adım "workflow" mantığına dönüştürmek.
 > **Tahmini Süre:** ~4-5 gün
 > **Öncelik:** P1
+> **Son Güncelleme:** 2026-03-22 (22:07)
 
 ### 39A — Workflow Altyapısı (Backend)
-- [ ] **39A.1** — `Workflow` ve `WorkflowStep` Prisma modellerinin tasarlanması:
-  - `Trigger`: Hangi olay akışı başlatacak? (Check-in, Yeni Talep, Anket Yanıtı vb.)
-  - `Condition`: Hangi şartlarda çalışacak? (Örn: Sadece VIP misafirler, Sadece 'Teknik' departmanı)
-  - `Action`: Ne yapılacak? (WhatsApp Mesajı At, Personele Bildirim At, Etiket Ekle)
-  - `Delay`: Bekleme süresi (Örn: Girişten 2 saat sonra "Hoş geldin" mesajı at).
-- [ ] **39A.2** — Dinamik Workflow Engine:
-  - BullMQ ile zamanlanmış (`delay`) işlerin yönetimi.
-  - Şablon değişkenlerinin (`{{guest_name}}`, `{{room_number}}`) dinamik olarak doldurulması.
-- [ ] **39A.3** — `ENTITY_LABELS` güncellemesi: `workflow: 'Otomasyon Akışı'`
+- [x] **39A.1** — `WhatsappWorkflow` ve `WhatsappWorkflowStep` Prisma modelleri oluşturuldu
+- [x] **39A.2** — `WorkflowService` — Dinamik Workflow Engine:
+  - `executeForEvent()` → trigger event bazlı workflow lookup, step sıralı çalıştırma
+  - BullMQ ile delay adımları, condition değerlendirme, send_template action
+- [x] **39A.3** — CRUD endpoint'leri: `WorkflowController` (create, update, delete, findAll, getDefaults, test)
+- [x] **39A.4** — Default (varsayılan) workflow sistemi: SuperAdmin global default oluşturur, otel kendi override edebilir
+
+### 39A-INT — Eski Rule Sistemi Kaldırıldı & Workflow Entegrasyonu (✅ Tamamlandı 2026-03-22)
+- [x] **39A-INT.1** — `guests.service.ts`: `processRuleAndSend` → `WorkflowService.executeForEvent('GUEST_CREATED', ...)`
+- [x] **39A-INT.2** — `reservations.service.ts`: `processRuleAndSend` → `WorkflowService.executeForEvent('RESERVATION_CREATED', ...)`
+- [x] **39A-INT.3** — `guest-request.service.ts`: Workflow trigger eklendi — `REQUEST_CREATED` + `REQUEST_RESOLVED`
+- [x] **39A-INT.4** — `guest-request.module.ts`: `WhatsappModule` import eklendi
+- [x] **39A-INT.5** — Frontend eski rule API temizliği: `getRules`, `createRule`, `updateRule`, `deleteRule`, `previewRule` kaldırıldı
+- [x] **39A-INT.6** — `WhatsappSettings.jsx` dead rule state/handler/memo temizliği
+- [x] **39A-INT.7** — `CRMGuests.jsx` eski `previewRule` önizleme UI kaldırıldı
 
 ### 39B — Görsel Workflow Düzenleyici (Frontend)
-- [ ] **39B.1** — "Ayarlar > WhatsApp Otomasyonu" sayfasının workflow tabanlı yenilenmesi:
-  - Liste görünümü: "Hangi durumlarda neyapılıyor?" özeti.
-  - Yeni Akış Oluşturma Sihirbazı (Trigger -> Condition -> Action).
-- [ ] **39B.2** — Kullanıcı dostu arayüz:
-  - Teknik olmayan kullanıcılar için "Eğer [Talep] gelirse ve [Departman] Teknik ise -> [X Şablonunu] gönder" tarzı doğal dil arayüzü veya görsel bloklar.
-- [ ] **39B.3** — Test & Önizleme:
-  - "Test Mesajı Gönder" butonu ile akışın doğrulanması.
+- [x] **39B.1** — React Flow (`@xyflow/react`) tabanlı workflow builder UI:
+  - Tetikleyici seçimi, adım ekleme (condition, delay, send_template, send_notification)
+  - Çift tıklama ile node konfigürasyonu, sürükle-bırak pozisyonlama
+- [x] **39B.2** — Profesyonel n8n-benzeri sidebar + canvas tasarımı
+- [x] **39B.3** — "Akış Sonu" node kaldırıldı, son node'dan düz '+' buton ile adım ekleme
+- [x] **39B.4** — Workflow silme (transaction ile steps → workflow sıralı silme)
+- [x] **39B.5** — Test Et butonu ile mock data ile workflow testi
 
 ### 39C — Örnek Hazır Akışlar (Presets)
 - [ ] **39C.1** — Sisteme default workflow şablonlarının eklenmesi:
@@ -327,10 +334,34 @@
   - "Deneyim Anketi" (Check-out sonrası).
   - "Talep Çözüldü" Geri Bildirimi.
 
+### 39D — Doğrulama & Kalan İşler (⏳ Yarın kontrol edilecek)
+
+#### 🔴 Uçtan Uca Test (Mutlaka yapılmalı)
+- [ ] **39D.1** — GUEST_CREATED workflow testi: Workflow oluştur → trigger seç → send_template adımı ekle → şablon eşle → yeni misafir ekle → backend loglarında "Executing workflow" mesajı görülmeli
+- [ ] **39D.2** — RESERVATION_CREATED workflow testi: Aynı akış → yeni rezervasyon oluştur → tetiklenme kontrolü
+- [ ] **39D.3** — REQUEST_CREATED workflow testi: Aynı akış → yeni talep oluştur → tetiklenme kontrolü
+- [ ] **39D.4** — REQUEST_RESOLVED workflow testi: Talebi çöz → tetiklenme kontrolü
+- [ ] **39D.5** — Delay (bekleme) adımı testi: 1 dk delay ekle → BullMQ'da job oluşturulduğunu doğrula
+- [ ] **39D.6** — Condition (koşul) adımı testi: isVip=true condition ekle → VIP misafir vs normal misafir ile test et
+
+#### 🟡 UI/UX Kontrolleri
+- [ ] **39D.7** — Yeni '+' button düzgün çalışıyor mu? (son node'dan uzanan çizgi + daire)
+- [ ] **39D.8** — Node silme sonrası isLast doğru aktarılıyor mu? (son node silinince bir önceki '+' göstermeli)
+- [ ] **39D.9** — Araya node ekleme (edge üzerindeki '+' buton) hâlâ çalışıyor mu?
+- [ ] **39D.10** — Workflow kaydetme stale state sorunu tekrarlıyor mu? (useRef fix'inin doğrulaması)
+- [ ] **39D.11** — Workflow silme başarılı mı? (Daha önce FK constraint hatası alınıyordu)
+
+#### 🟠 Eksik Özellikler
+- [x] **39D.12** — ✅ `send_notification` adım tipi `NotificationService` ile entegre edildi — admin/staff kullanıcılara gerçek bildirim gönderiliyor (2026-03-23)
+- [ ] **39D.13** — `GUEST_CHECKOUT` trigger'ı: Projede checkout flow'u yok, trigger tetiklenemiyor
+- [ ] **39D.14** — Workflow builder'da şablon seçildiğinde body/değişken bilgisi gösterilmiyor — değişken eşleme zor
+- [ ] **39D.15** — Workflow listesinde default vs company-specific ayrımı net mi?
+
 ### Kabul Kriterleri
 - [ ] Kullanıcı hiçbir kod yazmadan "Zaman Ayarlı" veya "Şartlı" WhatsApp mesajları kurabiliyor.
 - [ ] "Wait" (Bekle) adımı sorunsuz çalışıyor (BullMQ entegrasyonu).
 - [ ] Akışlar duraklatılabiliyor (Active/Inactive toggle).
+- [ ] Oluşturulan workflow'lar gerçekten tetikleniyor (uçtan uca entegrasyon).
 
 ---
 

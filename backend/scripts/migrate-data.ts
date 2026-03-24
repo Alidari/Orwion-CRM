@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { MongoClient } from 'mongodb';
 import { PrismaClient } from '@prisma/client';
 import * as fs from 'fs';

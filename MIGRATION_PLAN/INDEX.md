@@ -2,7 +2,7 @@
 
 > **Mevcut Stack:** NestJS + PostgreSQL + Prisma + Vite + React  
 > **Güncel Durum:** %100 Tamamlandı (Core) · Yol Haritası devam ediyor  
-> **Son Güncelleme:** 2026-03-15 (16:46)
+> **Son Güncelleme:** 2026-03-24 (23:04)
 
 Bu klasör, tek büyük `MIGRATION_PLAN.md` dosyasının **modüler** ve **yönetilebilir** hale getirilmiş versiyonudur.
 
@@ -26,7 +26,7 @@ Bu klasör, tek büyük `MIGRATION_PLAN.md` dosyasının **modüler** ve **yöne
 | 17 | Ayarlar Modülü | ✅ Kısmen Tamamlandı | 2026-03-02 |
 | 18 | Raporlar & Görsel İyileştirmeler | ✅ Tamamlandı | 2026-03-08 |
 | 19 | Audit Log (İşlem Geçmişi) | ✅ Tamamlandı | 2026-03-07 |
-| 20 | Loglama & Monitoring (Pino + Sentry) | ⏳ Sırada | — |
+| 20 | Loglama & Monitoring (Pino + Sentry) | ✅ Tamamlandı | 2026-03-20 |
 | 21 | Arka Plan İşleri (BullMQ) | ✅ Tamamlandı | 2026-03-05 |
 | 22 | Redis Caching | ⏳ Sırada | — |
 | 23 | Güvenlik Sıkılaştırma & Rate Limiting | ✅ Tamamlandı | 2026-03-07 |
@@ -45,7 +45,11 @@ Bu klasör, tek büyük `MIGRATION_PLAN.md` dosyasının **modüler** ve **yöne
 | 36 | Sözleşme Yönetimi Modülü | ⏳ Sırada | — |
 | 37 | Siber Güvenlik Skorlaması Dashboard'u | ⏳ Sırada | — |
 | 38 | Teknisyen Konum Doğrulama (GPS) | ⏳ Sırada | — |
-| 39 | WhatsApp Workflow Builder & Otomasyon | ⏳ Sırada | — |
+| 39 | WhatsApp Workflow Builder & Otomasyon | 🚧 Devam Ediyor | 2026-03-22 |
+| 40 | Dinamik Departman/Bar Yönetimi & Otel Wizard | ✅ Tamamlandı | 2026-03-22 |
+| 41 | Guest & Reservation Model Refactoring | ✅ Tamamlandı | 2026-03-24 |
+| 42 | Header & Hotel Picker Modernizasyonu | ✅ Tamamlandı | 2026-03-24 |
+| 43 | CRM Talepler — Kanban Board Görünümü | ⏳ Planlandı | — |
 
 ---
 
@@ -65,6 +69,10 @@ Bu klasör, tek büyük `MIGRATION_PLAN.md` dosyasının **modüler** ve **yöne
 | [08-future-roadmap.md](./08-future-roadmap.md) | Faz 20-30: Yol Haritası (Loglama, Cache, Güvenlik, Demo, Bildirim, Entegrasyonlar) | ⏳ Planlandı |
 | [09-prd-backlog.md](./09-prd-backlog.md) | Faz 31-39: PRD Backlog & Workflow (İmza, Export, Push, Barkod, Otomasyon) | ⏳ Planlandı |
 | [30-crm-ux-reports.md](./30-crm-ux-reports.md) | Faz 30: CRM UX İyileştirmeleri & Raporlar | ✅ Tamamlandı |
+| [40-dynamic-departments-wizard.md](./40-dynamic-departments-wizard.md) | Faz 40: Dinamik Departman/Bar & Otel Wizard | ✅ Tamamlandı |
+| [41-guest-reservation-refactoring.md](./41-guest-reservation-refactoring.md) | Faz 41: Guest & Reservation Model Refactoring | ✅ Tamamlandı |
+| [42-header-hotel-picker-modernization.md](./42-header-hotel-picker-modernization.md) | Faz 42: Header & Hotel Picker Modernizasyonu | ✅ Tamamlandı |
+| [43-crm-kanban-board.md](./43-crm-kanban-board.md) | Faz 43: CRM Talepler — Kanban Board Görünümü | ⏳ Planlandı |
 
 ---
 
@@ -79,6 +87,7 @@ backend/
 │   ├── audit-log/      ✅ İşlem geçmişi modülü
 │   ├── integrations/
 │   │   └── whatsapp/   ✅ Twilio, Socket.io Gateway, Template Engine
+│   ├── departments/     ✅ Şirket bazlı departman yönetimi
 │   └── [modüller]/     ✅ crm, tickets, assets, inventory, surveys, ...
 
 frontend/

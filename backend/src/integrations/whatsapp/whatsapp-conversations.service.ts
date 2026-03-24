@@ -18,7 +18,16 @@ export class WhatsappConversationsService {
             where,
             include: {
                 guest: {
-                    select: { id: true, name: true, phone: true, roomNumber: true, company: { select: { name: true } } }
+                    select: {
+                        id: true, name: true, phone: true, language: true,
+                        company: { select: { name: true } },
+                        reservations: {
+                            where: { status: 'active' },
+                            orderBy: { checkInDate: 'desc' as const },
+                            take: 1,
+                            select: { roomNumber: true, checkInDate: true, checkOutDate: true },
+                        },
+                    }
                 },
                 messages: {
                     orderBy: { createdAt: 'desc' },
@@ -31,6 +40,10 @@ export class WhatsappConversationsService {
 
         return conversations.map(c => ({
             ...c,
+            guest: {
+                ...c.guest,
+                roomNumber: (c.guest as any).reservations?.[0]?.roomNumber || '-',
+            },
             lastMessagePreview: c.messages?.[0]
                 ? `${c.messages[0].direction === 'outbound' ? 'Sen: ' : ''}${c.messages[0].content?.substring(0, 80) || ''}`
                 : null,

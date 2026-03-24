@@ -1,4 +1,4 @@
-import { IsString, IsOptional } from 'class-validator';
+import { IsString, IsOptional, IsNumber } from 'class-validator';
 
 export class CreateBarDto {
     @IsString()
@@ -7,4 +7,16 @@ export class CreateBarDto {
     @IsString()
     @IsOptional()
     location?: string;
+
+    @IsString()
+    @IsOptional()
+    slug?: string;
+
+    @IsString()
+    @IsOptional()
+    icon?: string;
+
+    @IsNumber()
+    @IsOptional()
+    order?: number;
 }

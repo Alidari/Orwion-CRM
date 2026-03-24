@@ -19,6 +19,7 @@
 | [06 ENV & Revizyonlar](./MIGRATION_PLAN/06-env-and-revisions.md) | Ortam değişkenleri, 13A/13B revizyonları |
 | [07 Audit Log](./MIGRATION_PLAN/07-audit-log.md) | Faz 19: İşlem Geçmişi |
 | [08 Yol Haritası](./MIGRATION_PLAN/08-future-roadmap.md) | Faz 20-24: Loglama, Cache, Güvenlik, Demo |
+| [43 CRM Kanban Board](./MIGRATION_PLAN/43-crm-kanban-board.md) | Faz 43: Talepler Kanban Board Görünümü |
 
 ---
 

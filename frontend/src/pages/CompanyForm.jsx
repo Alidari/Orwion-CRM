@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { companiesAPI, assetsAPI, serviceFormsAPI, inventoryAPI, demoAPI } from '../lib/api';
+import { CompanyModuleToggles } from './Settings';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -637,45 +638,21 @@ export function CompanyForm() {
                                     {isSuperAdmin && (
                                         <div className="pt-6 border-t border-slate-100">
                                             <h3 className="text-lg font-heading font-medium text-slate-800 mb-4">Modül İzinleri (Super Admin Yetkili)</h3>
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                                                {[
-                                                    { id: 'tickets', label: 'Servis Talepleri' },
-                                                    { id: 'assets', label: 'Varlık Yönetimi' },
-                                                    { id: 'proposals', label: 'Teklifler' },
-                                                    { id: 'crm', label: 'CRM' },
-                                                    { id: 'inventory', label: 'Envanter' },
-                                                    { id: 'surveys', label: 'Anketler' },
-                                                    { id: 'service-forms', label: 'Servis Formları' },
-                                                    { id: 'menu', label: 'Menü' },
-                                                    { id: 'bar-stock', label: 'Bar Stok' },
-                                                    { id: 'guestrelation', label: 'Guestrelation' },
-                                                    { id: 'management', label: 'Yönetim' },
-                                                    { id: 'it-consulting', label: 'IT Danışmanlık' }
-                                                ].map(module => (
-                                                    <label key={module.id} className="flex items-center gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100 transition-colors">
-                                                        <input
-                                                            type="checkbox"
-                                                            className="w-4 h-4 text-orwion-green rounded border-slate-300 focus:ring-orwion-green"
-                                                            checked={formData.activeModules.includes(module.id)}
-                                                            onChange={async (e) => {
-                                                                const isChecked = e.target.checked;
-                                                                const newModules = isChecked
-                                                                    ? [...formData.activeModules, module.id]
-                                                                    : formData.activeModules.filter(id => id !== module.id);
-
-                                                                setFormData(prev => ({ ...prev, activeModules: newModules }));
-                                                                try {
-                                                                    await companiesAPI.update(id, { activeModules: JSON.stringify(newModules) });
-                                                                    toast.success('Modül yetkileri anında güncellendi.');
-                                                                } catch (err) {
-                                                                    toast.error('Güncelleme sırasında bir hata meydana geldi.');
-                                                                }
-                                                            }}
-                                                        />
-                                                        <span className="text-sm font-medium text-slate-700">{module.label}</span>
-                                                    </label>
-                                                ))}
-                                            </div>
+                                            <CompanyModuleToggles
+                                                activeModules={formData.activeModules}
+                                                onToggle={async (moduleId, checked) => {
+                                                    const newModules = checked
+                                                        ? [...formData.activeModules, moduleId]
+                                                        : formData.activeModules.filter(m => m !== moduleId);
+                                                    setFormData(prev => ({ ...prev, activeModules: newModules }));
+                                                    try {
+                                                        await companiesAPI.update(id, { activeModules: JSON.stringify(newModules) });
+                                                        toast.success('Modül yetkileri güncellendi.');
+                                                    } catch {
+                                                        toast.error('Güncelleme sırasında hata oluştu.');
+                                                    }
+                                                }}
+                                            />
                                         </div>
                                     )}
                                 </div>

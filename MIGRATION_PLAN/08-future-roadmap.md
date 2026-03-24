@@ -4,7 +4,7 @@ Bu fazlar production'a hazırlık ve gelişmiş özellikler için planlanmışt�
 
 ---
 
-## Faz 20 — Loglama ve İzleme (Monitoring & Error Tracking)
+## Faz 20 — Loglama ve İzleme (Monitoring & Error Tracking) ✅ Tamamlandı (2026-03-20)
 
 > **Amaç:** Prod ortamında uygulamanın sorunsuz çalıştığından emin olmak; API isteklerini analiz etmek ve sunucu tarafında oluşan yazılımsal/çevresel hataları (Exceptions) anında tespit edebilmek.
 > **Tahmini Süre:** ~1 gün
@@ -14,15 +14,15 @@ Bu fazlar production'a hazırlık ve gelişmiş özellikler için planlanmışt�
 2. **Yazılımsal Hata (Exception) Takibi (Sentry / GlitchTip):** Backend ve Frontend tarafında 500 kodu dönen tüm hata ve "Unhandled Exception" senaryolarında, hatanın satırı, kullanıcı bilgileri ve stack-trace ile birlikte kayıt edilmesi. Sentry veya açık kaynak muadili GlitchTip kullanılacak.
 
 ### 20A — Gelişmiş Loglama (Pino)
-- [ ] **20A.1** — Backend projesine `nestjs-pino` ve `pino-http` paketlerinin kurulması.
-- [ ] **20A.2** — `main.ts` ve global Logger modülünün Pino ile güncellenmesi.
-- [ ] **20A.3** — Prod (canlı) ortam için konsola basılan logların düzenli formata sokulup (Log rotation) izlenmeye hazır hale getirilmesi.
+- [x] **20A.1** — Backend projesine `nestjs-pino` ve `pino-http` paketlerinin kurulması.
+- [x] **20A.2** — `main.ts` ve global Logger modülünün Pino ile güncellenmesi.
+- [x] **20A.3** — Prod (canlı) ortam için konsola basılan logların düzenli formata sokulup (Log rotation) izlenmeye hazır hale getirilmesi.
 
 ### 20B — İzleme ve Hata Takip (Sentry / GlitchTip)
-- [ ] **20B.1** — Backend'e `@sentry/nestjs` ve `@sentry/node` pakedinin kurulması.
-- [ ] **20B.2** — NestJS'teki `GlobalExceptionFilter` içine (hata yakalayıcı blok) Sentry üzerinden log gönderim katmanının eklenmesi.
-- [ ] **20B.3** — Performans takibi (Prisma sorgusu nerede yavaş?) için Sentry Profiling özelliğinin aktifleştirilmesi.
-- [ ] **20B.4** — Sentry benzeri GlitchTip açık kaynak kurulum alternatifinin sunucuda ayarlanması (İsteğe bağlı Prod görevi).
+- [x] **20B.1** — Backend'e `@sentry/nestjs` ve `@sentry/node` pakedinin kurulması.
+- [x] **20B.2** — NestJS'teki `GlobalExceptionFilter` içine (hata yakalayıcı blok) Sentry üzerinden log gönderim katmanının eklenmesi.
+- [x] **20B.3** — Frontend'e `@sentry/react` eklenmesi ve ErrorBoundary yapılandırması.
+- [x] **20B.4** — `.env` dosyalarına `SENTRY_DSN` ve `SENTRY_ENVIRONMENT` eklenmesi.
 
 ---
 

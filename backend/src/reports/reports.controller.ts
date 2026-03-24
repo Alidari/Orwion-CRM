@@ -3,10 +3,13 @@ import { ReportsService } from './reports.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ApiOperation, ApiTags, ApiQuery } from '@nestjs/swagger';
+import { Modules } from '../auth/decorators/modules.decorator';
+import { ModulesGuard } from '../auth/guards/modules.guard';
 
 @ApiTags('Reports')
 @Controller('reports')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, ModulesGuard)
+@Modules('dashboard')
 export class ReportsController {
     constructor(private readonly reportsService: ReportsService) { }
 

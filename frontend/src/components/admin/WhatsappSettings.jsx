@@ -6,11 +6,12 @@ import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Switch } from '../ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { toast } from 'sonner';
-import { Loader2, Plus, Trash2, Wand2, MessageSquare, Briefcase, RefreshCw, CheckCircle2, XCircle, Clock } from 'lucide-react';
+import { Loader2, Plus, Trash2, Wand2, MessageSquare, Briefcase, RefreshCw, CheckCircle2, XCircle, Clock, Zap, Building2 } from 'lucide-react';
 import { whatsappAPI, companiesAPI } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
-import { Building2 } from 'lucide-react';
+import WorkflowBuilder from './WorkflowBuilder';
 
 const EVENTS = [
     { id: 'GUEST_CREATED', label: 'Yeni Misafir Eklendi' },
@@ -36,11 +37,9 @@ export default function WhatsappSettings() {
     const [selectedCompanyId, setSelectedCompanyId] = useState(null);
 
     const [templates, setTemplates] = useState([]);
-    const [rules, setRules] = useState([]);
     const [languages, setLanguages] = useState([]);
     const [loading, setLoading] = useState(false);
 
-    const [isRuleFormOpen, setIsRuleFormOpen] = useState(false);
     const [isTemplateFormOpen, setIsTemplateFormOpen] = useState(false);
     const [syncingId, setSyncingId] = useState(null);
 
@@ -58,18 +57,6 @@ export default function WhatsappSettings() {
     const [selectedTemplateForBulk, setSelectedTemplateForBulk] = useState(null);
     const [selectedBulkLanguages, setSelectedBulkLanguages] = useState([]);
 
-    const [newRule, setNewRule] = useState({ triggerEvent: '', templateId: '', variableMapping: {} });
-
-    const selectedTemplateForMapping = React.useMemo(() => {
-        return templates.find(t => t.id === newRule.templateId);
-    }, [newRule.templateId, templates]);
-
-    const templateVariablesForMapping = React.useMemo(() => {
-        if (!selectedTemplateForMapping?.variables) return [];
-        try {
-            return JSON.parse(selectedTemplateForMapping.variables);
-        } catch (e) { return []; }
-    }, [selectedTemplateForMapping]);
 
     const detectedVariables = React.useMemo(() => {
         if (!newTemplate.content) return [];
@@ -114,18 +101,15 @@ export default function WhatsappSettings() {
         const targetCid = isSuperAdmin ? selectedCompanyId : null;
 
         try {
-            const [tplRes, ruleRes, langRes] = await Promise.all([
+            const [tplRes, langRes] = await Promise.all([
                 whatsappAPI.getTemplates(targetCid),
-                whatsappAPI.getRules(targetCid),
                 whatsappAPI.getLanguages(targetCid)
             ]);
             const templatesData = tplRes.data || [];
             setTemplates(templatesData);
-            setRules(ruleRes.data || []);
             setLanguages(langRes.data || []);
 
             setIsTemplateFormOpen(templatesData.length === 0);
-            setIsRuleFormOpen((ruleRes.data || []).length === 0);
 
             if (langRes.data?.length > 0) {
                 setNewTemplate(prev => ({ ...prev, languageId: langRes.data[0].id }));
@@ -247,70 +231,6 @@ export default function WhatsappSettings() {
         }
     };
 
-    // --- Rule Handlers ---
-    const handleAddRule = async () => {
-        if (!newRule.triggerEvent || !newRule.templateId) {
-            toast.error('Lütfen bir olay (event) ve şablon seçin.');
-            return;
-        }
-
-        // Ensure all variables are mapped
-        if (templateVariablesForMapping.length > 0) {
-            const missingVars = templateVariablesForMapping.filter(v => !newRule.variableMapping[v]);
-            if (missingVars.length > 0) {
-                toast.error(`Lütfen tüm değişkenleri eşleştirin: ${missingVars.join(', ')}`);
-                return;
-            }
-        }
-
-        const targetCid = isSuperAdmin ? selectedCompanyId : null;
-        try {
-            const payload = {
-                ...newRule,
-                isActive: true,
-                variableMapping: JSON.stringify(newRule.variableMapping)
-            };
-            const res = await whatsappAPI.createRule(payload, targetCid);
-
-            // Attach template details locally so UI renders correctly instantly
-            const tpl = templates.find(t => t.id === newRule.templateId);
-            const savedRule = { ...res.data, template: tpl };
-
-            setRules([{ ...savedRule }, ...rules]);
-            setNewRule({ triggerEvent: '', templateId: '', variableMapping: {} });
-            setIsRuleFormOpen(false);
-            toast.success('Kural başarıyla oluşturuldu.');
-        } catch (error) {
-            toast.error(error.response?.data?.message || 'Kural oluşturulurken hata. Aynı olay için kural zaten olabilir.');
-        }
-    };
-
-    const toggleRuleActive = async (rule, checked) => {
-        const targetCid = isSuperAdmin ? selectedCompanyId : null;
-        try {
-            await whatsappAPI.updateRule(rule.id, { isActive: checked }, targetCid);
-            setRules(rules.map(r => r.id === rule.id ? { ...r, isActive: checked } : r));
-            toast.success('Kural durumu güncellendi.');
-        } catch (error) {
-            toast.error('Kural güncellenirken hata.');
-        }
-    };
-
-    const handleDeleteRule = async (id) => {
-        if (!window.confirm('Bu kuralı kaldırmak istediğinize emin misiniz?')) return;
-        const targetCid = isSuperAdmin ? selectedCompanyId : null;
-        try {
-            await whatsappAPI.deleteRule(id, targetCid);
-            setRules(rules.filter(r => r.id !== id));
-            toast.success('Kural silindi.');
-        } catch (error) {
-            toast.error('Silme işlemi başarısız.');
-        }
-    };
-
-    const getEventLabel = (eventId) => {
-        return EVENTS.find(e => e.id === eventId)?.label || eventId;
-    };
 
     if (loading && templates.length === 0 && !isSuperAdmin) {
         return <div className="p-8 text-center text-slate-500 flex items-center justify-center"><Loader2 className="w-5 h-5 mr-2 animate-spin" /> Yükleniyor...</div>;
@@ -327,11 +247,12 @@ export default function WhatsappSettings() {
                                 <span className="font-semibold text-sm">Yönetilen Otel:</span>
                             </div>
                             <div className="flex-1 w-full max-w-xs">
-                                <Select value={selectedCompanyId} onValueChange={setSelectedCompanyId}>
+                                <Select value={selectedCompanyId || '__defaults__'} onValueChange={v => setSelectedCompanyId(v === '__defaults__' ? null : v)}>
                                     <SelectTrigger className="bg-white border-indigo-100">
                                         <SelectValue placeholder="Otel Seçin..." />
                                     </SelectTrigger>
                                     <SelectContent>
+                                        <SelectItem value="__defaults__">🌐 Sistem Varsayılanları</SelectItem>
                                         {companies.map(company => (
                                             <SelectItem key={company.id} value={company.id}>
                                                 {company.name}
@@ -342,144 +263,33 @@ export default function WhatsappSettings() {
                             </div>
                             {loading && <Loader2 className="w-4 h-4 text-indigo-400 animate-spin" />}
                             <p className="text-xs text-slate-500 italic md:ml-auto">
-                                * Süper Admin olarak seçtiğiniz otelin WhatsApp yapılandırmasını yönetiyorsunuz.
+                                {selectedCompanyId
+                                    ? '* Seçili otelin WhatsApp yapılandırmasını yönetiyorsunuz.'
+                                    : '* Tüm otellere uygulanacak varsayılan ayarları yönetiyorsunuz.'}
                             </p>
                         </div>
                     </CardContent>
                 </Card>
             )}
 
-            {/* Rules Section */}
-            <Card className="border-0 shadow-sm ring-1 ring-slate-200/50">
-                <CardHeader className="pb-4 border-b border-slate-100 bg-slate-50/50 rounded-t-xl">
-                    <div className="flex items-center gap-2">
-                        <Briefcase className="w-5 h-5 text-indigo-500" />
-                        <div>
-                            <CardTitle className="text-lg">Otomasyon Kuralları</CardTitle>
-                            <CardDescription>Sistemdeki olaylar tetiklendiğinde hangi şablonun kime gönderileceğini ayarlayın.</CardDescription>
-                        </div>
-                        <div className="ml-auto">
-                            {!isRuleFormOpen && (
-                                <Button size="sm" onClick={() => setIsRuleFormOpen(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-                                    <Plus className="w-4 h-4 mr-1" /> Yeni Kural Ekle
-                                </Button>
-                            )}
-                        </div>
-                    </div>
-                </CardHeader>
-                <CardContent className="pt-6">
-                    {isRuleFormOpen && (
-                        <div className="p-4 rounded-lg border border-slate-100 bg-slate-50 relative mb-6">
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className="absolute top-2 right-2 h-6 w-6 p-0 text-slate-400 hover:text-slate-600 rounded-full"
-                                onClick={() => setIsRuleFormOpen(false)}
-                            >
-                                ✕
-                            </Button>
+            <Tabs defaultValue="workflows" className="w-full">
+                <TabsList className="grid w-full grid-cols-2 mb-4">
+                    <TabsTrigger value="workflows" className="gap-2">
+                        <Zap className="w-4 h-4" />
+                        Otomasyon Akışları
+                    </TabsTrigger>
+                    <TabsTrigger value="templates" className="gap-2">
+                        <MessageSquare className="w-4 h-4" />
+                        Mesaj Şablonları
+                    </TabsTrigger>
+                </TabsList>
 
-                            <div className="flex flex-col md:flex-row gap-4">
-                                <div className="flex-1 space-y-2">
-                                    <Label>Sistem Olayı (Event)</Label>
-                                    <Select value={newRule.triggerEvent} onValueChange={v => setNewRule({ ...newRule, triggerEvent: v })}>
-                                        <SelectTrigger className="bg-white">
-                                            <SelectValue placeholder="Bir olay seçin..." />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {EVENTS.map(e => <SelectItem key={e.id} value={e.id}>{e.label}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="flex-1 space-y-2">
-                                    <Label>WhatsApp Şablonu</Label>
-                                    <Select value={newRule.templateId} onValueChange={v => {
-                                        setNewRule({ ...newRule, templateId: v, variableMapping: {} });
-                                    }}>
-                                        <SelectTrigger className="bg-white">
-                                            <SelectValue placeholder="Gönderilecek şablonu seçin..." />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {templates.map(t => <SelectItem key={t.id} value={t.id}>{t.name} ({t.translations?.length || 0} Dil)</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </div>
+                <TabsContent value="workflows" className="mt-0">
+                    <WorkflowBuilder selectedCompanyId={selectedCompanyId} />
+                </TabsContent>
 
-                            {templateVariablesForMapping.length > 0 && (
-                                <div className="mt-4 p-4 border rounded-lg bg-white space-y-4">
-                                    <h5 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                                        <Wand2 className="w-4 h-4 text-indigo-500" />
-                                        Şablon Değişkenlerini Eşleştir (Variable Mapping)
-                                    </h5>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        {templateVariablesForMapping.map(tplVar => (
-                                            <div key={tplVar} className="space-y-1.5">
-                                                <Label className="text-xs text-slate-500">Değişken: <code className="bg-slate-100 px-1 rounded">{"{{"}{tplVar}{"}}"}</code></Label>
-                                                <Select
-                                                    value={newRule.variableMapping[tplVar] || ''}
-                                                    onValueChange={sysVar => setNewRule(prev => ({
-                                                        ...prev,
-                                                        variableMapping: { ...prev.variableMapping, [tplVar]: sysVar }
-                                                    }))}
-                                                >
-                                                    <SelectTrigger className="h-9">
-                                                        <SelectValue placeholder="Sistem verisi seçin..." />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {SYSTEM_VARIABLES.map(sv => (
-                                                            <SelectItem key={sv.id} value={sv.id}>{sv.label}</SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
+                <TabsContent value="templates" className="mt-0 space-y-6">
 
-                            <div className="flex justify-end mt-4">
-                                <Button onClick={handleAddRule} className="h-10 bg-indigo-600 hover:bg-indigo-700">
-                                    <Plus className="w-4 h-4 mr-2" /> Kuralı Oluştur
-                                </Button>
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="space-y-3">
-                        {rules.length === 0 ? (
-                            <div className="text-center py-6 text-sm text-slate-500 border rounded-lg border-dashed">Henüz bir kural oluşturulmamış.</div>
-                        ) : (
-                            rules.map(rule => (
-                                <div key={rule.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors">
-                                    <div className="flex flex-col gap-1">
-                                        <div className="flex items-center gap-2">
-                                            <span className="font-semibold text-slate-800">{getEventLabel(rule.triggerEvent)}</span>
-                                            <span className="text-xs font-mono bg-slate-100 text-slate-500 px-2 py-0.5 rounded">{rule.triggerEvent}</span>
-                                        </div>
-                                        <div className="text-sm text-slate-600 flex items-center gap-1">
-                                            <MessageSquare className="w-3.5 h-3.5" />
-                                            {rule.template?.name || 'Bilinmeyen Şablon'}
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-4 mt-4 sm:mt-0">
-                                        <div className="flex items-center gap-2">
-                                            <Switch
-                                                checked={rule.isActive}
-                                                onCheckedChange={(c) => toggleRuleActive(rule, c)}
-                                            />
-                                            <span className="text-sm text-slate-500">{rule.isActive ? 'Aktif' : 'Pasif'}</span>
-                                        </div>
-                                        <Button variant="ghost" size="icon" onClick={() => handleDeleteRule(rule.id)} className="text-red-500 hover:text-red-600 hover:bg-red-50">
-                                            <Trash2 className="w-4 h-4" />
-                                        </Button>
-                                    </div>
-                                </div>
-                            ))
-                        )}
-                    </div>
-                </CardContent>
-            </Card>
 
             {/* Templates Section */}
             <Card className="border-0 shadow-sm ring-1 ring-slate-200/50">
@@ -734,6 +544,8 @@ export default function WhatsappSettings() {
                     )}
                 </CardContent>
             </Card>
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }

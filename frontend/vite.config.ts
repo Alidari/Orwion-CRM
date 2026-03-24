@@ -75,6 +75,6 @@ export default defineConfig({
     preview: {
         host: '0.0.0.0', // Sunucunun dışarıya açılması için gerekli
         port: 4173,
-        allowedHosts: ['yokgscocs4kw08kk0ogocogk.46.225.221.36.sslip.io']
+        allowedHosts: ['test.orwion.com', 'crm.orwion.com']
     }
 });

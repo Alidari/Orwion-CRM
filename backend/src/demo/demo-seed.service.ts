@@ -43,10 +43,21 @@ export class DemoSeedService {
             DEMO_INVENTORY.map(i => this.prisma.inventoryItem.create({ data: { ...i, companyId } }))
         );
 
-        // 3 — Guests
-        const guests = await Promise.all(
-            DEMO_GUESTS.map(g => this.prisma.guest.create({ data: { ...g, companyId } }))
-        );
+        // 3 — Guests + Reservations (new structure)
+        const guests: any[] = [];
+        for (const g of DEMO_GUESTS) {
+            const { reservation, ...guestData } = g;
+            const guest = await this.prisma.guest.create({ data: { ...guestData, companyId } });
+            await this.prisma.guestReservation.create({
+                data: {
+                    guestId: guest.id,
+                    companyId,
+                    ...reservation,
+                    status: 'active',
+                },
+            });
+            guests.push(guest);
+        }
 
         // 4 — Reservations
         await Promise.all(
@@ -133,7 +144,7 @@ export class DemoSeedService {
                         surveyId: survey.id,
                         questionId: q.id,
                         guestId: guest.id,
-                        roomNumber: guest.roomNumber,
+                        roomNumber: DEMO_GUESTS[i % DEMO_GUESTS.length]?.reservation?.roomNumber || '-',
                         rating: sampleRatings[(i + q.order) % sampleRatings.length],
                     },
                 });

@@ -27,18 +27,18 @@ export const DEMO_INVENTORY = [
 ];
 
 export const DEMO_GUESTS = [
-    { name: 'Ahmet Yılmaz', roomNumber: '101', phone: '+90 532 111 2233', email: 'ahmet.yilmaz@example.com', checkInDate: daysAgo(2), checkOutDate: daysLater(3), notes: 'VIP misafir, erken check-in talep etti', welcomeSent: true },
-    { name: 'Marie Dupont', roomNumber: '205', phone: '+33 6 12 34 56 78', email: 'marie.dupont@example.fr', checkInDate: daysAgo(1), checkOutDate: daysLater(4), notes: 'Fransızca konuşuyor, tercümana ihtiyaç duyabilir', welcomeSent: true },
-    { name: 'Mehmet & Ayşe Kaya', roomNumber: '312', phone: '+90 542 333 4455', email: 'mkaya@example.com', checkInDate: daysAgo(3), checkOutDate: daysLater(2), notes: 'Balayı çifti — sürpriz dekorasyon hazırlandı 🌹', welcomeSent: true },
-    { name: 'Thomas Müller', roomNumber: '418', phone: '+49 171 234 5678', email: 't.muller@example.de', checkInDate: today(), checkOutDate: daysLater(6), notes: 'Bisiklet kiralama istedi', welcomeSent: false },
-    { name: 'Fatma Çelik', roomNumber: '210', phone: '+90 555 777 8899', email: 'fatma.celik@example.com', checkInDate: daysAgo(1), checkOutDate: daysLater(5), notes: 'Vejetaryen — restoran bilgilendirildi', welcomeSent: true },
-    { name: 'James & Sarah Wilson', roomNumber: '501', phone: '+44 7700 900123', email: 'james.wilson@example.co.uk', checkInDate: today(), checkOutDate: daysLater(7), notes: 'İngiliz çift, şarap paketi aldılar', welcomeSent: true },
-    { name: 'Zeynep Arslan', roomNumber: '108', phone: '+90 533 222 3344', email: 'zeynep.arslan@example.com', checkInDate: daysAgo(4), checkOutDate: daysLater(1), notes: 'Iş seyahati — fatura şirkete kesilecek', welcomeSent: true },
-    { name: 'Carlos García', roomNumber: '303', phone: '+34 612 345 678', email: 'c.garcia@example.es', checkInDate: daysAgo(2), checkOutDate: daysLater(5), notes: 'İspanya\'dan gelen grup lideri', welcomeSent: true },
-    { name: 'Yuki Tanaka', roomNumber: '215', phone: '+81 90 1234 5678', email: 'y.tanaka@example.jp', checkInDate: today(), checkOutDate: daysLater(3), notes: 'Japonca menü talep etti', welcomeSent: false },
-    { name: 'İbrahim Demir', roomNumber: '407', phone: '+90 544 666 7788', email: 'ibrahim.demir@example.com', checkInDate: daysAgo(1), checkOutDate: daysLater(2), notes: 'Doktor, iş toplantısı için geliyor', welcomeSent: true },
-    { name: 'Layla Al-Hassan', roomNumber: '119', phone: '+971 50 123 4567', email: 'layla.hassan@example.ae', checkInDate: today(), checkOutDate: daysLater(10), notes: 'Uzun konaklama — haftalık temizlik', welcomeSent: true },
-    { name: 'Petra Novak', roomNumber: '222', phone: '+420 602 123 456', email: 'p.novak@example.cz', checkInDate: daysAgo(2), checkOutDate: daysLater(4), notes: 'Çek Cumhuriyeti\'nden, gezgin turist', welcomeSent: true },
+    { name: 'Ahmet Yılmaz', phone: '+90 532 111 2233', email: 'ahmet.yilmaz@example.com', language: 'tr', reservation: { roomNumber: '101', checkInDate: daysAgo(2), checkOutDate: daysLater(3), notes: 'VIP misafir, erken check-in talep etti', welcomeSent: true } },
+    { name: 'Marie Dupont', phone: '+33 6 12 34 56 78', email: 'marie.dupont@example.fr', language: 'fr', reservation: { roomNumber: '205', checkInDate: daysAgo(1), checkOutDate: daysLater(4), notes: 'Fransızca konuşuyor, tercümana ihtiyaç duyabilir', welcomeSent: true } },
+    { name: 'Mehmet & Ayşe Kaya', phone: '+90 542 333 4455', email: 'mkaya@example.com', language: 'tr', reservation: { roomNumber: '312', checkInDate: daysAgo(3), checkOutDate: daysLater(2), notes: 'Balayı çifti — sürpriz dekorasyon hazırlandı 🌹', welcomeSent: true } },
+    { name: 'Thomas Müller', phone: '+49 171 234 5678', email: 't.muller@example.de', language: 'de', reservation: { roomNumber: '418', checkInDate: today(), checkOutDate: daysLater(6), notes: 'Bisiklet kiralama istedi', welcomeSent: false } },
+    { name: 'Fatma Çelik', phone: '+90 555 777 8899', email: 'fatma.celik@example.com', language: 'tr', reservation: { roomNumber: '210', checkInDate: daysAgo(1), checkOutDate: daysLater(5), notes: 'Vejetaryen — restoran bilgilendirildi', welcomeSent: true } },
+    { name: 'James & Sarah Wilson', phone: '+44 7700 900123', email: 'james.wilson@example.co.uk', language: 'en', reservation: { roomNumber: '501', checkInDate: today(), checkOutDate: daysLater(7), notes: 'İngiliz çift, şarap paketi aldılar', welcomeSent: true } },
+    { name: 'Zeynep Arslan', phone: '+90 533 222 3344', email: 'zeynep.arslan@example.com', language: 'tr', reservation: { roomNumber: '108', checkInDate: daysAgo(4), checkOutDate: daysLater(1), notes: 'Iş seyahati — fatura şirkete kesilecek', welcomeSent: true } },
+    { name: 'Carlos García', phone: '+34 612 345 678', email: 'c.garcia@example.es', language: 'es', reservation: { roomNumber: '303', checkInDate: daysAgo(2), checkOutDate: daysLater(5), notes: 'İspanya\'dan gelen grup lideri', welcomeSent: true } },
+    { name: 'Yuki Tanaka', phone: '+81 90 1234 5678', email: 'y.tanaka@example.jp', language: 'ja', reservation: { roomNumber: '215', checkInDate: today(), checkOutDate: daysLater(3), notes: 'Japonca menü talep etti', welcomeSent: false } },
+    { name: 'İbrahim Demir', phone: '+90 544 666 7788', email: 'ibrahim.demir@example.com', language: 'tr', reservation: { roomNumber: '407', checkInDate: daysAgo(1), checkOutDate: daysLater(2), notes: 'Doktor, iş toplantısı için geliyor', welcomeSent: true } },
+    { name: 'Layla Al-Hassan', phone: '+971 50 123 4567', email: 'layla.hassan@example.ae', language: 'ar', reservation: { roomNumber: '119', checkInDate: today(), checkOutDate: daysLater(10), notes: 'Uzun konaklama — haftalık temizlik', welcomeSent: true } },
+    { name: 'Petra Novak', phone: '+420 602 123 456', email: 'p.novak@example.cz', language: 'en', reservation: { roomNumber: '222', checkInDate: daysAgo(2), checkOutDate: daysLater(4), notes: 'Çek Cumhuriyeti\'nden, gezgin turist', welcomeSent: true } },
 ];
 
 export const DEMO_RESERVATIONS = [

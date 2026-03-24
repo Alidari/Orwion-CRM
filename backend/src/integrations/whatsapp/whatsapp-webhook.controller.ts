@@ -79,8 +79,16 @@ export class WhatsappWebhookController {
                     where: {
                         phone: { contains: phoneDigits },
                     },
+                    include: {
+                        reservations: {
+                            where: { status: 'active' },
+                            orderBy: { checkInDate: 'desc' },
+                            take: 1,
+                        },
+                    },
                     orderBy: { createdAt: 'desc' },
                 });
+                const activeRes = guest?.reservations?.[0];
 
                 if (guest) {
                     // ── 1. Upsert Conversation ──────────────────────────────
@@ -124,7 +132,7 @@ export class WhatsappWebhookController {
                         createdAt: savedMessage.createdAt,
                         guestId: guest.id,
                         guestName: guest.name,
-                        guestRoom: guest.roomNumber,
+                        guestRoom: activeRes?.roomNumber || '-',
                     });
 
                     // ── 4. Dispatch AI analysis to background queue ─────────
@@ -133,7 +141,7 @@ export class WhatsappWebhookController {
                         content: MessageBody,
                         guestId: guest.id,
                         guestName: guest.name,
-                        roomNumber: guest.roomNumber || '',
+                        roomNumber: activeRes?.roomNumber || '',
                         companyId: guest.companyId,
                     };
 

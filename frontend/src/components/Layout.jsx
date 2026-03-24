@@ -1,23 +1,25 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
+import { useSidebarConfig } from '../hooks/useSidebarConfig';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { notificationsAPI, companiesAPI } from '../lib/api';
+import { notificationsAPI, companiesAPI, departmentsAPI, barStockAPI } from '../lib/api';
 import { Button } from './ui/button';
 import { ScrollArea } from './ui/scroll-area';
 import { Badge } from './ui/badge';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
+import { Input } from './ui/input';
+import { Switch } from './ui/switch';
 import { formatDateTime } from '../lib/utils';
-import { useTheme } from 'next-themes';
 import { useNotificationSocket } from '../hooks/useNotificationSocket';
 import { useNotificationSound } from '../hooks/useNotificationSound';
-import { toast } from 'sonner';
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue
-} from './ui/select';
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from "./ui/tooltip";
+import { toast } from 'sonner';
 import {
     LayoutDashboard,
     Server,
@@ -56,13 +58,26 @@ import {
     Loader2,
     History,
     BarChart3,
-    Sun,
-    Moon,
     PanelLeftClose,
-    PanelLeftOpen
+    PanelLeftOpen,
+    Plus,
+    Pencil,
+    Trash2,
+    X,
+    Check,
+    ChevronsUpDown,
 } from 'lucide-react';
 
 const LOGO_URL = "https://customer-assets.emergentagent.com/job_orwion-manage/artifacts/mvxog26z_750x300beyaz.png";
+
+// Lucide icon string → component map (for dynamic icons from API)
+const ICON_MAP = {
+    Hotel, Coffee, Utensils, Wrench, Sparkles, Laptop, Wine, Waves,
+    Umbrella, Music, Building, Building2, Star, Server, Monitor, UserCheck,
+    MessageSquare, MessageCircle, Package, ClipboardList, FileText, FileSignature,
+    Ticket, LayoutDashboard, Settings, History, BarChart3, Bell,
+};
+const resolveIcon = (iconName) => ICON_MAP[iconName] || Building;
 
 // Kategorili menü yapısı
 const adminMenuStructure = [
@@ -86,12 +101,12 @@ const adminMenuStructure = [
         icon: Monitor,
         moduleId: 'it-consulting', // Ana modül tickets olarak referanslasın (veya ayrı modüller de yapılabilirdi)
         children: [
-            { href: '/tickets', label: 'Servis Talepleri', icon: Ticket },
-            { href: '/assets', label: 'Varlık Yönetimi', icon: Server },
-            { href: '/proposals', label: 'Teklifler', icon: FileText },
-            { href: '/service-forms', label: 'Servis Formları', icon: FileSignature },
-            { href: '/companies', label: 'Şirketler', icon: Building2 },
-            { href: '/users', label: 'Kullanıcılar', icon: Users },
+            { href: '/tickets', label: 'Servis Talepleri', icon: Ticket, subModuleId: 'it-consulting/tickets' },
+            { href: '/assets', label: 'Varlık Yönetimi', icon: Server, subModuleId: 'it-consulting/assets' },
+            { href: '/proposals', label: 'Teklifler', icon: FileText, subModuleId: 'it-consulting/proposals' },
+            { href: '/service-forms', label: 'Servis Formları', icon: FileSignature, subModuleId: 'it-consulting/service-forms' },
+            { href: '/companies', label: 'Şirketler', icon: Building2, superAdminOnly: true },
+            { href: '/users', label: 'Kullanıcılar', icon: Users, subModuleId: 'it-consulting/users' },
         ]
     },
     {
@@ -100,19 +115,15 @@ const adminMenuStructure = [
         icon: Hotel,
         moduleId: 'crm',
         children: [
-            { href: '/crm/guests', label: 'Misafirler', icon: UserCheck },
-            { href: '/crm/conversations', label: 'Mesajlar', icon: MessageCircle },
-            { href: '/crm/requests', label: 'Talepler', icon: MessageSquare },
+            { href: '/crm/guests', label: 'Misafirler', icon: UserCheck, subModuleId: 'crm/guests' },
+            { href: '/crm/conversations', label: 'Mesajlar', icon: MessageCircle, subModuleId: 'crm/conversations' },
+            { href: '/crm/requests', label: 'Talepler', icon: MessageSquare, subModuleId: 'crm/requests' },
             {
                 label: 'Departmanlar',
                 icon: Building,
-                subChildren: [
-                    { href: '/crm/dept/front-desk', label: 'Ön Büro', icon: Hotel },
-                    { href: '/crm/dept/service', label: 'Servis', icon: Utensils },
-                    { href: '/crm/dept/technical', label: 'Teknik', icon: Wrench },
-                    { href: '/crm/dept/housekeeping', label: 'HK', icon: Sparkles },
-                    { href: '/crm/dept/it', label: 'Bilgi İşlem', icon: Laptop },
-                ]
+                subModuleId: 'crm/requests',
+                _dynamic: 'departments', // API'den doldurulacak
+                subChildren: [] // placeholder
             }
         ]
     },
@@ -121,15 +132,8 @@ const adminMenuStructure = [
         label: 'Bar Stok',
         icon: Wine,
         moduleId: 'bar-stock',
-        children: [
-            { href: '/bar/lobby', label: 'Lobby Bar', icon: Coffee },
-            { href: '/bar/servis', label: 'Servis Bar', icon: Utensils },
-            { href: '/bar/vitamin', label: 'Vitamin Bar', icon: Wine },
-            { href: '/bar/havuz', label: 'Havuz Bar', icon: Waves },
-            { href: '/bar/plaj', label: 'Plaj Bar', icon: Umbrella },
-            { href: '/bar/amfi', label: 'Amfi Bar', icon: Music },
-            { href: '/bar/teras', label: 'Teras Bar', icon: Building },
-        ]
+        _dynamic: 'bars', // children API'den doldurulacak
+        children: [] // placeholder
     },
     {
         id: 'guestrelation',
@@ -137,9 +141,9 @@ const adminMenuStructure = [
         icon: Star,
         moduleId: 'guestrelation',
         children: [
-            { href: '/guest/reservations', label: 'A la Carte Rezervasyon', icon: Utensils },
-            { href: '/crm/surveys', label: 'Anketler', icon: ClipboardList },
-            { href: '/guest/reviews', label: 'Yorumlar', icon: Star },
+            { href: '/guest/reservations', label: 'A la Carte Rezervasyon', icon: Utensils, subModuleId: 'guestrelation/reservations' },
+            { href: '/crm/surveys', label: 'Anketler', icon: ClipboardList, subModuleId: 'guestrelation/surveys' },
+            { href: '/guest/reviews', label: 'Yorumlar', icon: Star, subModuleId: 'guestrelation/reviews' },
         ]
     },
 
@@ -162,24 +166,66 @@ const adminMenuStructure = [
 
 const customerNavItems = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, moduleId: 'dashboard' },
-    { href: '/tickets', label: 'Servis Talepleri', icon: Ticket, moduleId: 'it-consulting' },
-    { href: '/assets', label: 'Varlıklarım', icon: Server, moduleId: 'it-consulting' },
-    { href: '/proposals', label: 'Teklifler', icon: FileText, moduleId: 'it-consulting' },
-    { href: '/service-forms', label: 'Servis Formları', icon: FileSignature, moduleId: 'it-consulting' },
+    { href: '/tickets', label: 'Servis Talepleri', icon: Ticket, moduleId: 'it-consulting', subModuleId: 'it-consulting/tickets' },
+    { href: '/crm/requests', label: 'Hizmet Taleplerim', icon: MessageSquare, moduleId: 'guest-services' },
+    { href: '/assets', label: 'Varlıklarım', icon: Server, moduleId: 'it-consulting', subModuleId: 'it-consulting/assets' },
+    { href: '/proposals', label: 'Teklifler', icon: FileText, moduleId: 'it-consulting', subModuleId: 'it-consulting/proposals' },
+    { href: '/service-forms', label: 'Servis Formları', icon: FileSignature, moduleId: 'it-consulting', subModuleId: 'it-consulting/service-forms' },
+    {
+        id: 'guestrelation',
+        label: 'İmkanlar',
+        icon: Star,
+        moduleId: 'guestrelation',
+        children: [
+            { href: '/guest/reservations', label: 'A la Carte Rezervasyon', icon: Utensils, subModuleId: 'guestrelation/reservations' },
+            { href: '/crm/surveys', label: 'Anketler', icon: ClipboardList, subModuleId: 'guestrelation/surveys' },
+            { href: '/guest/reviews', label: 'Yorum Bırak', icon: Star, subModuleId: 'guestrelation/reviews' },
+        ]
+    },
     { href: '/settings', label: 'Ayarlar', icon: Settings, moduleId: 'settings' },
 ];
 
 const technicianMenuStructure = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, moduleId: 'dashboard' },
-    { href: '/tickets', label: 'İş Emirleri', icon: Ticket, moduleId: 'it-consulting' },
-    { href: '/service-forms', label: 'Servis Formları', icon: FileSignature, moduleId: 'it-consulting' },
-    { href: '/settings', label: 'Ayarlar', icon: Settings, moduleId: 'settings' },
+    { href: '/tickets', label: 'İş Emirleri', icon: Ticket, moduleId: 'it-consulting', subModuleId: 'it-consulting/tickets' },
+    {
+        id: 'crm',
+        label: 'CRM',
+        icon: Hotel,
+        moduleId: 'crm',
+        children: [
+            { href: '/crm/guests', label: 'Misafirler', icon: UserCheck, subModuleId: 'crm/guests' },
+            { href: '/crm/conversations', label: 'Mesajlar', icon: MessageCircle, subModuleId: 'crm/conversations' },
+            { href: '/crm/requests', label: 'Talepler', icon: MessageSquare, subModuleId: 'crm/requests' },
+        ]
+    },
+    { href: '/crm/requests', label: 'Talep Listesi', icon: MessageSquare, moduleId: 'guest-services' },
+    { href: '/service-forms', label: 'Servis Formları', icon: FileSignature, moduleId: 'it-consulting', subModuleId: 'it-consulting/service-forms' },
+    {
+        id: 'bar-stock',
+        label: 'Bar Stok',
+        icon: Wine,
+        moduleId: 'bar-stock',
+        _dynamic: 'bars',
+        children: []
+    },
+    {
+        id: 'guestrelation',
+        label: 'Guestrelation',
+        icon: Star,
+        moduleId: 'guestrelation',
+        children: [
+            { href: '/guest/reservations', label: 'A la Carte Rezervasyon', icon: Utensils, subModuleId: 'guestrelation/reservations' },
+            { href: '/crm/surveys', label: 'Anketler', icon: ClipboardList, subModuleId: 'guestrelation/surveys' },
+            { href: '/guest/reviews', label: 'Yorumlar', icon: Star, subModuleId: 'guestrelation/reviews' },
+        ]
+    },
 ];
 
-// Helper to filter items based on user role AND activeModules
-const getFilteredMenu = (user, activeModules, isSuperAdmin) => {
+// Helper to filter items based on user role, activeModules AND user-level allowedModules
+const getFilteredMenu = (user, activeModules, isSuperAdmin, allowedModules) => {
     let menuBasis = [];
-    if (user?.role === 'admin') {
+    if (user?.role === 'admin' || user?.role === 'super_admin') {
         menuBasis = adminMenuStructure;
     } else if (user?.role === 'technician') {
         menuBasis = technicianMenuStructure;
@@ -187,23 +233,45 @@ const getFilteredMenu = (user, activeModules, isSuperAdmin) => {
         menuBasis = customerNavItems;
     }
 
+    // Super admin her şeyi görsün — filtreleme yapma
     if (isSuperAdmin) {
-        return menuBasis; // Super admin her şeyi görsün
+        return menuBasis;
     }
 
-    return menuBasis.filter(item => {
-        if (!item.moduleId) return true; // Eğer modüle bağlı değilse hep göster (örn. Dashboard, Ayarlar)
-        if (item.moduleId === 'settings') return true; // Ayarlar modülü her zaman gösterilsin
+    // Kullanıcı bazında override varsa onu kullan, yoksa otel modüllerini kullan
+    const effectiveModules = allowedModules || activeModules;
 
-        return activeModules.includes(item.moduleId);
+    // Alt sayfa girişi var mı kontrol et (örn: 'crm/guests')
+    const hasSubs = (parentId) => effectiveModules.some(m => m.startsWith(parentId + '/'));
+
+    return menuBasis.filter(item => {
+        if (!item.moduleId) return true;
+        if (item.moduleId === 'settings') return true;
+        if (item.moduleId === 'dashboard') return true;
+
+        if (!effectiveModules.includes(item.moduleId)) return false;
+
+        // Düz öğeler için sub-module kontrolü
+        if (item.subModuleId && hasSubs(item.moduleId)) {
+            return effectiveModules.includes(item.subModuleId);
+        }
+
+        return true;
     }).map(item => {
-        // Alt menü elemanlarında modül spesifik filtreler varsa (Opsiyonel ilerletilebilir)
         if (item.children) {
+            const parentModuleId = item.moduleId;
+            const parentHasSubs = parentModuleId ? hasSubs(parentModuleId) : false;
+
             const filteredChildren = item.children.filter(child => {
-                // Eğer alt öğenin kendi moduleId'i varsa onu kontrol et, yoksa ana öğenin moduleId'ini kullan
-                const childModuleId = child.moduleId || item.moduleId;
+                // superAdminOnly olan alt öğeleri sadece super_admin görsün
+                if (child.superAdminOnly && !isSuperAdmin) return false;
+                // Alt modül kontrolü: granüler giriş varsa ona bak
+                if (parentHasSubs && child.subModuleId) {
+                    return effectiveModules.includes(child.subModuleId);
+                }
+                const childModuleId = child.moduleId || parentModuleId;
                 if (!childModuleId) return true;
-                return activeModules.includes(childModuleId);
+                return effectiveModules.includes(childModuleId);
             });
             return { ...item, children: filteredChildren };
         }
@@ -212,19 +280,182 @@ const getFilteredMenu = (user, activeModules, isSuperAdmin) => {
 };
 
 export function Layout({ children }) {
-    const { user, logout, isAdmin, isSuperAdmin, isTechnician, activeCompanyId, setCompanyContext, activeModules } = useAuth();
-    const { theme, setTheme } = useTheme();
+    const { user, logout, isAdmin, isSuperAdmin, isTechnician, activeCompanyId, setCompanyContext, activeModules, allowedModules } = useAuth();
     const location = useLocation();
     const navigate = useNavigate();
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('sidebarCollapsed') === 'true');
-    const [expandedMenus, setExpandedMenus] = useState(['crm', 'bar-stock']);
+    // Mevcut sayfaya göre hangi menü grubunun açık başlayacağını belirle
+    const [expandedMenus, setExpandedMenus] = useState(() => {
+        const path = window.location.pathname;
+        const initial = [];
+        // Check static menus + dynamic path patterns
+        const allMenus = [...adminMenuStructure, ...technicianMenuStructure];
+        for (const menu of allMenus) {
+            if (!menu.children || !menu.id) continue;
+            const isActive = menu.children.some(child => {
+                if (child.href && path.startsWith(child.href)) return true;
+                if (child.subChildren) return child.subChildren.some(sub => path.startsWith(sub.href));
+                return false;
+            });
+            if (isActive && !initial.includes(menu.id)) {
+                initial.push(menu.id);
+            }
+        }
+        // Also check dynamic patterns
+        if (path.startsWith('/crm/dept/') && !initial.includes('crm')) initial.push('crm');
+        if (path.startsWith('/bar/') && !initial.includes('bar-stock')) initial.push('bar-stock');
+        return initial;
+    });
     const [notifications, setNotifications] = useState([]);
     const [companies, setCompanies] = useState([]);
+    const [hotelPickerOpen, setHotelPickerOpen] = useState(false);
+    const [showDemoHotels, setShowDemoHotels] = useState(false);
     const { playNotificationSound } = useNotificationSound();
 
-    // Active menu items derived from role and company permissions
-    const activeMenuItems = getFilteredMenu(user, activeModules, isSuperAdmin);
+    // Dynamic sidebar data from API
+    const { departments, bars, refetch: refetchSidebar } = useSidebarConfig();
+
+    // Sidebar management state
+    const [sidebarDialog, setSidebarDialog] = useState({ open: false, type: null, mode: 'add', item: null });
+    const [sidebarFormName, setSidebarFormName] = useState('');
+    const [sidebarFormIcon, setSidebarFormIcon] = useState('Building');
+    const [sidebarSaving, setSidebarSaving] = useState(false);
+
+    // Available icons for picker
+    const SIDEBAR_ICON_OPTIONS = [
+        { name: 'Hotel', icon: Hotel },
+        { name: 'Building', icon: Building },
+        { name: 'Coffee', icon: Coffee },
+        { name: 'Utensils', icon: Utensils },
+        { name: 'Wine', icon: Wine },
+        { name: 'Wrench', icon: Wrench },
+        { name: 'Sparkles', icon: Sparkles },
+        { name: 'Laptop', icon: Laptop },
+        { name: 'Star', icon: Star },
+        { name: 'Waves', icon: Waves },
+        { name: 'Umbrella', icon: Umbrella },
+        { name: 'Music', icon: Music },
+        { name: 'Server', icon: Server },
+        { name: 'Monitor', icon: Monitor },
+        { name: 'UserCheck', icon: UserCheck },
+        { name: 'MessageSquare', icon: MessageSquare },
+        { name: 'Package', icon: Package },
+        { name: 'ClipboardList', icon: ClipboardList },
+        { name: 'Ticket', icon: Ticket },
+        { name: 'BarChart3', icon: BarChart3 },
+    ];
+
+    const openSidebarAdd = (type) => {
+        setSidebarDialog({ open: true, type, mode: 'add', item: null });
+        setSidebarFormName('');
+        setSidebarFormIcon(type === 'bar' ? 'Wine' : 'Building');
+    };
+    const openSidebarEdit = (type, item) => {
+        setSidebarDialog({ open: true, type, mode: 'edit', item });
+        setSidebarFormName(item.name);
+        setSidebarFormIcon(item.icon || 'Building');
+    };
+    const closeSidebarDialog = () => {
+        setSidebarDialog({ open: false, type: null, mode: 'add', item: null });
+        setSidebarFormName('');
+        setSidebarFormIcon('Building');
+    };
+
+    const handleSidebarSave = async () => {
+        if (!sidebarFormName.trim()) return;
+        setSidebarSaving(true);
+        try {
+            const { type, mode, item } = sidebarDialog;
+            if (type === 'department') {
+                if (mode === 'add') {
+                    await departmentsAPI.create({ name: sidebarFormName.trim(), icon: sidebarFormIcon });
+                    toast.success('Departman eklendi');
+                } else {
+                    await departmentsAPI.update(item.id, { name: sidebarFormName.trim(), icon: sidebarFormIcon });
+                    toast.success('Departman güncellendi');
+                }
+            } else if (type === 'bar') {
+                if (mode === 'add') {
+                    await barStockAPI.createBar({ name: sidebarFormName.trim(), icon: sidebarFormIcon });
+                    toast.success('Bar eklendi');
+                } else {
+                    await barStockAPI.updateBar(item.id, { name: sidebarFormName.trim(), icon: sidebarFormIcon });
+                    toast.success('Bar güncellendi');
+                }
+            }
+            closeSidebarDialog();
+            refetchSidebar();
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'İşlem başarısız');
+        } finally {
+            setSidebarSaving(false);
+        }
+    };
+
+    const handleSidebarDelete = async (type, item) => {
+        if (!confirm(`"${item.name}" silinecek. Emin misiniz?`)) return;
+        try {
+            if (type === 'department') {
+                await departmentsAPI.delete(item.id);
+                toast.success('Departman silindi');
+            } else {
+                await barStockAPI.deleteBar(item.id);
+                toast.success('Bar silindi');
+            }
+            refetchSidebar();
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Silme başarısız');
+        }
+    };
+
+    // Inject dynamic data (departments/bars) into menu structure
+    const injectDynamicData = useCallback((menuItems) => {
+        return menuItems.map(item => {
+            // Bar Stok: inject bars as children
+            if (item._dynamic === 'bars') {
+                return {
+                    ...item,
+                    _dynamicType: 'bar',
+                    children: bars.map(bar => ({
+                        href: `/bar/${bar.slug}`,
+                        label: bar.name,
+                        icon: resolveIcon(bar.icon),
+                        subModuleId: `bar-stock/${bar.slug}`,
+                        _dynamicItem: bar,
+                    })),
+                };
+            }
+            // CRM: inject departments into subChildren
+            if (item.children) {
+                return {
+                    ...item,
+                    children: item.children.map(child => {
+                        if (child._dynamic === 'departments') {
+                            return {
+                                ...child,
+                                _dynamicType: 'department',
+                                subChildren: departments.map(dept => ({
+                                    href: `/crm/dept/${dept.slug}`,
+                                    label: dept.name,
+                                    icon: resolveIcon(dept.icon),
+                                    _dynamicItem: dept,
+                                })),
+                            };
+                        }
+                        return child;
+                    }),
+                };
+            }
+            return item;
+        });
+    }, [departments, bars]);
+
+    // Active menu items derived from role, company permissions, user-level overrides, and dynamic data
+    const activeMenuItems = useMemo(() => {
+        const filtered = getFilteredMenu(user, activeModules, isSuperAdmin, allowedModules);
+        return injectDynamicData(filtered);
+    }, [user, activeModules, isSuperAdmin, allowedModules, injectDynamicData]);
 
     React.useEffect(() => {
         if (user) {
@@ -255,11 +486,33 @@ export function Layout({ children }) {
 
     const loadCompanies = async () => {
         try {
-            const res = await companiesAPI.getAll();
+            const res = await companiesAPI.getAll(true); // always include demo, filter in UI
             setCompanies(res.data || []);
         } catch (error) {
             console.error('Companies load error', error);
         }
+    };
+
+    // Derive active company object and filtered lists for hotel picker
+    const activeCompany = useMemo(() => {
+        if (!activeCompanyId) return null;
+        return companies.find(c => c.id === activeCompanyId) || null;
+    }, [activeCompanyId, companies]);
+
+    const realHotels = useMemo(() => companies.filter(c => !c.isDemo), [companies]);
+    const demoHotels = useMemo(() => companies.filter(c => c.isDemo), [companies]);
+
+    const handleHotelSwitch = (companyId) => {
+        const newId = companyId === 'all' ? null : companyId;
+        setCompanyContext(newId);
+        setHotelPickerOpen(false);
+        const target = companyId === 'all' ? null : companies.find(c => c.id === companyId);
+        toast.success(
+            companyId === 'all'
+                ? 'Tüm otellerin verileri yükleniyor'
+                : `${target?.name || 'Otel'} seçildi`,
+            { icon: <Loader2 className="w-4 h-4 animate-spin" />, duration: 2000 }
+        );
     };
 
     const loadNotifications = async () => {
@@ -310,11 +563,11 @@ export function Layout({ children }) {
         return false;
     };
 
-    // Admin için kategorili menü
-    const renderAdminMenu = () => (
+    // Sidebar öğelerini işle (Hem düz hem kategorili yapıları destekler)
+    const renderNavItems = () => (
         <nav className="px-3 space-y-1">
-            {adminMenuStructure.map((item) => (
-                <div key={item.id}>
+            {activeMenuItems.map((item) => (
+                <div key={item.id || item.href}>
                     {item.href ? (
                         // Tek sayfa linki (Dashboard gibi)
                         <Link
@@ -355,18 +608,38 @@ export function Layout({ children }) {
                                     {item.children.map((child, idx) => (
                                         <div key={idx}>
                                             {child.href ? (
-                                                <Link
-                                                    to={child.href}
-                                                    onClick={() => setSidebarOpen(false)}
-                                                    data-testid={`nav-${child.href.replace(/\//g, '-')}`}
-                                                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-all ${isPathActive(child.href)
-                                                        ? 'bg-white/10 text-white'
-                                                        : 'text-white/60 hover:bg-white/5 hover:text-white'
-                                                        }`}
-                                                >
-                                                    <child.icon className="w-4 h-4" />
-                                                    <span>{child.label}</span>
-                                                </Link>
+                                                <div className="group/item relative flex items-center">
+                                                    <Link
+                                                        to={child.href}
+                                                        onClick={() => setSidebarOpen(false)}
+                                                        data-testid={`nav-${child.href.replace(/\//g, '-')}`}
+                                                        className={`flex-1 flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-all ${isPathActive(child.href)
+                                                            ? 'bg-white/10 text-white'
+                                                            : 'text-white/60 hover:bg-white/5 hover:text-white'
+                                                            }`}
+                                                    >
+                                                        <child.icon className="w-4 h-4" />
+                                                        <span>{child.label}</span>
+                                                    </Link>
+                                                    {isAdmin && child._dynamicItem && (
+                                                        <div className="absolute right-1 hidden group-hover/item:flex items-center gap-0.5">
+                                                            <button
+                                                                onClick={(e) => { e.stopPropagation(); openSidebarEdit(item._dynamicType, child._dynamicItem); }}
+                                                                className="p-1 rounded hover:bg-white/20 text-white/40 hover:text-white"
+                                                                title="Düzenle"
+                                                            >
+                                                                <Pencil className="w-3 h-3" />
+                                                            </button>
+                                                            <button
+                                                                onClick={(e) => { e.stopPropagation(); handleSidebarDelete(item._dynamicType, child._dynamicItem); }}
+                                                                className="p-1 rounded hover:bg-red-500/30 text-white/40 hover:text-red-300"
+                                                                title="Sil"
+                                                            >
+                                                                <Trash2 className="w-3 h-3" />
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
                                             ) : child.subChildren ? (
                                                 // Departmanlar gibi iç içe menü
                                                 <div>
@@ -376,25 +649,64 @@ export function Layout({ children }) {
                                                     </div>
                                                     <div className="ml-4 space-y-1">
                                                         {child.subChildren.map((sub, subIdx) => (
-                                                            <Link
-                                                                key={subIdx}
-                                                                to={sub.href}
-                                                                onClick={() => setSidebarOpen(false)}
-                                                                data-testid={`nav-${sub.href.replace(/\//g, '-')}`}
-                                                                className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs transition-all ${isPathActive(sub.href)
-                                                                    ? 'bg-white/10 text-white'
-                                                                    : 'text-white/50 hover:bg-white/5 hover:text-white'
-                                                                    }`}
-                                                            >
-                                                                <sub.icon className="w-3 h-3" />
-                                                                <span>{sub.label}</span>
-                                                            </Link>
+                                                            <div key={subIdx} className="group/item relative flex items-center">
+                                                                <Link
+                                                                    to={sub.href}
+                                                                    onClick={() => setSidebarOpen(false)}
+                                                                    data-testid={`nav-${sub.href.replace(/\//g, '-')}`}
+                                                                    className={`flex-1 flex items-center gap-2 px-3 py-1.5 rounded-md text-xs transition-all ${isPathActive(sub.href)
+                                                                        ? 'bg-white/10 text-white'
+                                                                        : 'text-white/50 hover:bg-white/5 hover:text-white'
+                                                                        }`}
+                                                                >
+                                                                    <sub.icon className="w-3 h-3" />
+                                                                    <span>{sub.label}</span>
+                                                                </Link>
+                                                                {isAdmin && sub._dynamicItem && (
+                                                                    <div className="absolute right-1 hidden group-hover/item:flex items-center gap-0.5">
+                                                                        <button
+                                                                            onClick={(e) => { e.stopPropagation(); openSidebarEdit(child._dynamicType, sub._dynamicItem); }}
+                                                                            className="p-1 rounded hover:bg-white/20 text-white/40 hover:text-white"
+                                                                            title="Düzenle"
+                                                                        >
+                                                                            <Pencil className="w-3 h-3" />
+                                                                        </button>
+                                                                        <button
+                                                                            onClick={(e) => { e.stopPropagation(); handleSidebarDelete(child._dynamicType, sub._dynamicItem); }}
+                                                                            className="p-1 rounded hover:bg-red-500/30 text-white/40 hover:text-red-300"
+                                                                            title="Sil"
+                                                                        >
+                                                                            <Trash2 className="w-3 h-3" />
+                                                                        </button>
+                                                                    </div>
+                                                                )}
+                                                            </div>
                                                         ))}
+                                                        {/* + Ekle butonu (departman) */}
+                                                        {isAdmin && child._dynamicType && (
+                                                            <button
+                                                                onClick={() => openSidebarAdd(child._dynamicType)}
+                                                                className="flex items-center gap-2 px-3 py-1.5 rounded-md text-xs text-white/30 hover:text-white/60 border border-dashed border-white/20 hover:border-white/40 transition-all w-full mt-1"
+                                                            >
+                                                                <Plus className="w-3 h-3" />
+                                                                <span>Ekle</span>
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 </div>
                                             ) : null}
                                         </div>
                                     ))}
+                                    {/* + Ekle butonu (bar-stock children seviyesinde) */}
+                                    {isAdmin && item._dynamicType && (
+                                        <button
+                                            onClick={() => openSidebarAdd(item._dynamicType)}
+                                            className="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-white/30 hover:text-white/60 border border-dashed border-white/20 hover:border-white/40 transition-all w-full mt-1"
+                                        >
+                                            <Plus className="w-3.5 h-3.5" />
+                                            <span>Ekle</span>
+                                        </button>
+                                    )}
                                 </div>
                             )}
                         </>
@@ -404,27 +716,6 @@ export function Layout({ children }) {
         </nav>
     );
 
-    // Müşteri/Teknisyen için düz menü
-    const renderSimpleMenu = (items) => (
-        <nav className="px-3 space-y-1">
-            {items.map((item) => (
-                <Link
-                    key={item.href}
-                    to={item.href}
-                    onClick={() => setSidebarOpen(false)}
-                    data-testid={`nav-${item.href.replace('/', '')}`}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${isPathActive(item.href)
-                        ? 'bg-white/15 text-white'
-                        : 'text-white/70 hover:bg-white/10 hover:text-white'
-                        }`}
-                >
-                    <item.icon className="w-5 h-5 flex-shrink-0" />
-                    <span className="font-medium">{item.label}</span>
-                    {isPathActive(item.href) && <ChevronRight className="w-4 h-4 ml-auto" />}
-                </Link>
-            ))}
-        </nav>
-    );
 
     // Sayfa başlığını bul
     const getPageTitle = () => {
@@ -446,7 +737,7 @@ export function Layout({ children }) {
         }
 
         // Müşteri/teknisyen menüsünde ara
-        const simpleItems = isTechnician ? technicianNavItems : customerNavItems;
+        const simpleItems = isTechnician ? technicianMenuStructure : customerNavItems;
         const found = simpleItems.find(i => path.startsWith(i.href));
         if (found) return found.label;
 
@@ -454,7 +745,8 @@ export function Layout({ children }) {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 flex">
+        <TooltipProvider>
+            <div className="min-h-screen bg-slate-50 flex">
             {/* Mobile Overlay */}
             {sidebarOpen && (
                 <div
@@ -508,7 +800,7 @@ export function Layout({ children }) {
                             })}
                         </nav>
                     ) : (
-                        isAdmin ? renderAdminMenu() : renderSimpleMenu(isTechnician ? technicianNavItems : customerNavItems)
+                        renderNavItems()
                     )}
                 </ScrollArea>
 
@@ -557,8 +849,8 @@ export function Layout({ children }) {
             {/* Main Content */}
             <div className="flex-1 flex flex-col min-w-0">
                 {/* Header */}
-                <header className="h-16 bg-white border-b border-slate-200 flex items-center px-4 md:px-6 justify-between sticky top-0 z-30 shadow-sm">
-                    <div className="flex items-center gap-4 flex-1">
+                <header className="h-16 bg-white border-b border-slate-200 flex items-center px-4 md:px-6 justify-between sticky top-0 z-30 shadow-sm overflow-x-hidden">
+                    <div className="flex items-center gap-4 flex-1 min-w-0 overflow-hidden">
                         <Button
                             variant="ghost"
                             size="icon"
@@ -583,50 +875,17 @@ export function Layout({ children }) {
                             </h1>
                         </div>
 
-                        {/* Company Selector for Admin */}
-                        {isSuperAdmin && (
-                            <div className="ml-4 md:ml-8 flex items-center gap-2">
-                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] hidden lg:block">Otel Filtresi:</span>
-                                <Select
-                                    value={activeCompanyId || "all"}
-                                    onValueChange={(val) => {
-                                        const newId = val === "all" ? null : val;
-                                        setCompanyContext(newId);
-                                        toast.success(val === "all" ? 'Tüm otellerin verileri yükleniyor' : 'Otel verileri güncelleniyor...', {
-                                            icon: <Loader2 className="w-4 h-4 animate-spin" />,
-                                            duration: 2000
-                                        });
-                                    }}
-                                >
-                                    <SelectTrigger className="w-[180px] bg-slate-50 border-slate-200 text-xs font-semibold h-9 rounded-xl focus:ring-orwion-green/20">
-                                        <SelectValue placeholder="Otel Seçin" />
-                                    </SelectTrigger>
-                                    <SelectContent className="rounded-xl border-slate-100 shadow-xl">
-                                        <SelectItem value="all" className="text-xs font-medium">Tüm Oteller</SelectItem>
-                                        {companies.map(c => (
-                                            <SelectItem key={c.id} value={c.id} className="text-xs font-medium">
-                                                {c.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        )}
+                        {/* Spacer */}
+                        <div className="flex-1" />
                     </div>
 
-                    <div className="flex items-center gap-3">
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                            className="text-slate-600 dark:text-slate-400"
-                        >
-                            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-                        </Button>
+                    <div className="flex items-center gap-2 flex-shrink-0">
                         <Badge variant="outline" className="hidden sm:flex gap-1 items-center">
                             {isAdmin ? <ShieldCheck className="w-3 h-3" /> : <Briefcase className="w-3 h-3" />}
                             {isAdmin ? 'Admin' : isTechnician ? 'Teknisyen' : 'Müşteri'}
                         </Badge>
+
+                        {/* Notifications Bell */}
                         <Popover>
                             <PopoverTrigger asChild>
                                 <Button variant="ghost" size="icon" className="relative" data-testid="notifications-btn">
@@ -686,6 +945,140 @@ export function Layout({ children }) {
                                 </Link>
                             </PopoverContent>
                         </Popover>
+
+                        {/* Hotel Picker — rightmost in header */}
+                        {isSuperAdmin && (
+                            <Popover open={hotelPickerOpen} onOpenChange={setHotelPickerOpen}>
+                                <PopoverTrigger asChild>
+                                    <button
+                                        data-testid="hotel-picker-trigger"
+                                        className="flex items-center gap-2 px-2 py-1.5 rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all duration-200 cursor-pointer group"
+                                    >
+                                        <div className="w-8 h-8 rounded-lg overflow-hidden bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center flex-shrink-0 shadow-sm">
+                                            {activeCompany?.logoUrl ? (
+                                                <img src={activeCompany.logoUrl} alt={activeCompany.name} className="w-full h-full object-cover" />
+                                            ) : (
+                                                <Hotel className="w-4 h-4 text-white" />
+                                            )}
+                                        </div>
+                                        <div className="hidden sm:flex flex-col items-start min-w-0">
+                                            <span className="text-[10px] font-medium text-slate-400 leading-tight">Aktif Otel</span>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <span className="text-xs font-semibold text-slate-700 truncate max-w-[120px] leading-tight">
+                                                        {activeCompany?.name || 'Tüm Oteller'}
+                                                    </span>
+                                                </TooltipTrigger>
+                                                <TooltipContent side="bottom" className="max-w-[300px] break-words">
+                                                    {activeCompany?.name || 'Tüm Oteller'}
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        </div>
+                                        <ChevronsUpDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 transition-colors flex-shrink-0" />
+                                    </button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-80 p-0 rounded-xl shadow-2xl border-slate-100 overflow-hidden" align="end" sideOffset={8}>
+                                    <div className="px-4 py-3 border-b border-slate-100">
+                                        <h3 className="text-sm font-semibold text-slate-800">Otel Seçimi</h3>
+                                        <p className="text-[11px] text-slate-400 mt-0.5">Gösterilecek oteli değiştirin</p>
+                                    </div>
+                                    <div className="max-h-[320px] overflow-y-auto">
+                                        <div className="p-1.5">
+                                            <button
+                                                onClick={() => handleHotelSwitch('all')}
+                                                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-150 text-left ${!activeCompanyId ? 'bg-emerald-50 border border-emerald-200 shadow-sm' : 'hover:bg-slate-50 border border-transparent'}`}
+                                            >
+                                                <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${!activeCompanyId ? 'bg-gradient-to-br from-emerald-400 to-teal-600 shadow-md shadow-emerald-200' : 'bg-slate-100'}`}>
+                                                    <Building2 className={`w-4 h-4 ${!activeCompanyId ? 'text-white' : 'text-slate-500'}`} />
+                                                </div>
+                                                <div className="flex-1 min-w-0 overflow-hidden">
+                                                    <span className={`text-sm font-medium block truncate ${!activeCompanyId ? 'text-emerald-700' : 'text-slate-700'}`}>Tüm Oteller</span>
+                                                    <span className="text-[11px] text-slate-400">Genel görünüm</span>
+                                                </div>
+                                                {!activeCompanyId && <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />}
+                                            </button>
+                                        </div>
+                                        <div className="px-4 py-1.5">
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Oteller</span>
+                                                <div className="flex-1 h-px bg-slate-100" />
+                                            </div>
+                                        </div>
+                                        <TooltipProvider delayDuration={300}>
+                                            <div className="p-1.5 pt-0 space-y-0.5">
+                                                {realHotels.map(hotel => (
+                                                    <button key={hotel.id} onClick={() => handleHotelSwitch(hotel.id)}
+                                                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-150 text-left overflow-hidden ${activeCompanyId === hotel.id ? 'bg-emerald-50 border border-emerald-200 shadow-sm' : 'hover:bg-slate-50 border border-transparent'}`}
+                                                    >
+                                                        <div className={`w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 ${activeCompanyId === hotel.id ? 'bg-gradient-to-br from-emerald-400 to-teal-600 shadow-md shadow-emerald-200' : 'bg-slate-100'}`}>
+                                                            {hotel.logoUrl ? <img src={hotel.logoUrl} alt={hotel.name} className="w-full h-full object-cover" /> : <Hotel className={`w-4 h-4 ${activeCompanyId === hotel.id ? 'text-white' : 'text-slate-500'}`} />}
+                                                        </div>
+                                                        <div className="flex-1 min-w-0 overflow-hidden">
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <span className={`text-sm font-medium block truncate ${activeCompanyId === hotel.id ? 'text-emerald-700' : 'text-slate-700'}`}>{hotel.name}</span>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent side="right" className="max-w-[300px] break-words">
+                                                                    {hotel.name}
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                            <span className="text-[11px] text-slate-400">{hotel.type === 'hotel' ? 'Otel' : hotel.type}</span>
+                                                        </div>
+                                                        {activeCompanyId === hotel.id && <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />}
+                                                    </button>
+                                                ))}
+                                            </div>
+
+                                            {showDemoHotels && demoHotels.length > 0 && (
+                                                <>
+                                                    <div className="px-4 py-1.5">
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="text-[10px] font-bold text-amber-500 uppercase tracking-widest">Demo Oteller</span>
+                                                            <div className="flex-1 h-px bg-amber-100" />
+                                                        </div>
+                                                    </div>
+                                                    <div className="p-1.5 pt-0 space-y-0.5">
+                                                        {demoHotels.map(hotel => (
+                                                            <button key={hotel.id} onClick={() => handleHotelSwitch(hotel.id)}
+                                                                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-150 text-left overflow-hidden ${activeCompanyId === hotel.id ? 'bg-amber-50 border border-amber-200 shadow-sm' : 'hover:bg-slate-50 border border-transparent'}`}
+                                                            >
+                                                                <div className={`w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 ${activeCompanyId === hotel.id ? 'bg-gradient-to-br from-amber-400 to-orange-500 shadow-md shadow-amber-200' : 'bg-amber-50'}`}>
+                                                                    {hotel.logoUrl ? <img src={hotel.logoUrl} alt={hotel.name} className="w-full h-full object-cover" /> : <Hotel className={`w-4 h-4 ${activeCompanyId === hotel.id ? 'text-white' : 'text-amber-500'}`} />}
+                                                                </div>
+                                                                <div className="flex-1 min-w-0 overflow-hidden">
+                                                                    <Tooltip>
+                                                                        <TooltipTrigger asChild>
+                                                                            <span className={`text-sm font-medium block truncate ${activeCompanyId === hotel.id ? 'text-amber-700' : 'text-slate-700'}`}>{hotel.name}</span>
+                                                                        </TooltipTrigger>
+                                                                        <TooltipContent side="right" className="max-w-[300px] break-words">
+                                                                            {hotel.name}
+                                                                        </TooltipContent>
+                                                                    </Tooltip>
+                                                                    <span className="text-[11px] text-amber-500">Demo</span>
+                                                                </div>
+                                                                {activeCompanyId === hotel.id && <Check className="w-4 h-4 text-amber-600 flex-shrink-0" />}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </>
+                                            )}
+                                        </TooltipProvider>
+                                    </div>
+                                    {demoHotels.length > 0 && (
+                                        <div className="px-4 py-2.5 border-t border-slate-100 bg-slate-50/50">
+                                            <label className="flex items-center justify-between cursor-pointer">
+                                                <span className="text-[11px] font-medium text-slate-500">Demo otelleri göster</span>
+                                                <Switch
+                                                    checked={showDemoHotels}
+                                                    onCheckedChange={setShowDemoHotels}
+                                                    className="scale-75"
+                                                />
+                                            </label>
+                                        </div>
+                                    )}
+                                </PopoverContent>
+                            </Popover>
+                        )}
                     </div>
                 </header>
 
@@ -696,7 +1089,61 @@ export function Layout({ children }) {
                     </div>
                 </main>
             </div>
+
+            {/* Sidebar Quick Add/Edit Dialog */}
+            <Dialog open={sidebarDialog.open} onOpenChange={(open) => !open && closeSidebarDialog()}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>
+                            {sidebarDialog.mode === 'add'
+                                ? (sidebarDialog.type === 'department' ? 'Yeni Departman' : 'Yeni Bar')
+                                : (sidebarDialog.type === 'department' ? 'Departman Düzenle' : 'Bar Düzenle')
+                            }
+                        </DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <div>
+                            <label className="text-sm font-medium mb-1.5 block">İsim</label>
+                            <Input
+                                placeholder={sidebarDialog.type === 'department' ? 'Departman adı...' : 'Bar adı...'}
+                                value={sidebarFormName}
+                                onChange={(e) => setSidebarFormName(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleSidebarSave()}
+                                autoFocus
+                            />
+                        </div>
+                        <div>
+                            <label className="text-sm font-medium mb-1.5 block">İkon</label>
+                            <div className="grid grid-cols-5 gap-2">
+                                {SIDEBAR_ICON_OPTIONS.map(({ name, icon: IconComp }) => (
+                                    <button
+                                        key={name}
+                                        type="button"
+                                        onClick={() => setSidebarFormIcon(name)}
+                                        className={`flex flex-col items-center gap-1 p-2 rounded-lg border transition-all text-xs
+                                            ${sidebarFormIcon === name
+                                                ? 'border-primary bg-primary/10 text-primary ring-2 ring-primary/30'
+                                                : 'border-border hover:border-primary/50 hover:bg-muted text-muted-foreground'
+                                            }`}
+                                        title={name}
+                                    >
+                                        <IconComp className="w-5 h-5" />
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={closeSidebarDialog}>İptal</Button>
+                        <Button onClick={handleSidebarSave} disabled={sidebarSaving || !sidebarFormName.trim()}>
+                            {sidebarSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                            {sidebarDialog.mode === 'add' ? 'Ekle' : 'Kaydet'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
+        </TooltipProvider>
     );
 }
 

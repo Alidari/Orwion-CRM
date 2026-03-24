@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBarDto } from './dto/create-bar.dto';
 import { CreateBarStockDto } from './dto/create-bar-stock.dto';
@@ -10,21 +10,112 @@ export class BarStockService {
 
     // Bar management
     async createBar(dto: CreateBarDto, user: any) {
+        const companyId = user.effectiveCompanyId || user.companyId;
+        const slug = dto.slug || this.slugify(dto.name);
+
+        // Check unique slug per company
+        const existing = await this.prisma.bar.findUnique({
+            where: { companyId_slug: { companyId, slug } },
+        });
+        if (existing) {
+            throw new ConflictException(`Bu slug zaten mevcut: ${slug}`);
+        }
+
+        // Get next order
+        const maxOrder = await this.prisma.bar.aggregate({
+            where: { companyId },
+            _max: { order: true },
+        });
+        const nextOrder = dto.order ?? ((maxOrder._max.order ?? -1) + 1);
+
         return this.prisma.bar.create({
             data: {
-                ...dto,
-                companyId: user.companyId
+                name: dto.name,
+                slug,
+                icon: dto.icon || 'Wine',
+                order: nextOrder,
+                location: dto.location || null,
+                companyId,
             },
         });
     }
 
-    async findAllBars(user: any) {
+    async findAllBars(user: any, includeInactive = false) {
         const where: any = {};
         TenantHelper.applyCompanyFilter(where, user);
+        if (!includeInactive) {
+            where.isActive = true;
+        }
         return this.prisma.bar.findMany({
             where,
-            orderBy: { name: 'asc' },
+            orderBy: { order: 'asc' },
         });
+    }
+
+    private slugify(text: string): string {
+        return text
+            .toLowerCase()
+            .replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ı/g, 'i')
+            .replace(/ğ/g, 'g').replace(/ş/g, 's').replace(/ç/g, 'c')
+            .replace(/&/g, 'and')
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
+    }
+
+    async updateBar(id: string, dto: any, user: any) {
+        const bar = await this.prisma.bar.findUnique({ where: { id } });
+        if (!bar) throw new NotFoundException('Bar bulunamadı');
+        if (user.role !== 'super_admin' && bar.companyId !== user.companyId) {
+            throw new NotFoundException('Bar bulunamadı');
+        }
+
+        // If name changed but no explicit slug given, auto-regenerate slug
+        let newSlug = dto.slug;
+        if (dto.name && dto.name !== bar.name && !dto.slug) {
+            newSlug = this.slugify(dto.name);
+        }
+
+        // If slug changing, check uniqueness
+        if (newSlug && newSlug !== bar.slug) {
+            const existing = await this.prisma.bar.findUnique({
+                where: { companyId_slug: { companyId: bar.companyId, slug: newSlug } },
+            });
+            if (existing) throw new ConflictException(`Bu slug zaten mevcut: ${newSlug}`);
+        }
+
+        return this.prisma.bar.update({
+            where: { id },
+            data: {
+                ...(dto.name !== undefined && { name: dto.name }),
+                ...(newSlug !== undefined && { slug: newSlug }),
+                ...(dto.icon !== undefined && { icon: dto.icon }),
+                ...(dto.isActive !== undefined && { isActive: dto.isActive }),
+                ...(dto.order !== undefined && { order: dto.order }),
+                ...(dto.location !== undefined && { location: dto.location }),
+            },
+        });
+    }
+
+    async deleteBar(id: string, user: any) {
+        const bar = await this.prisma.bar.findUnique({ where: { id } });
+        if (!bar) throw new NotFoundException('Bar bulunamadı');
+        if (user.role !== 'super_admin' && bar.companyId !== user.companyId) {
+            throw new NotFoundException('Bar bulunamadı');
+        }
+        // Check if bar has stocks
+        const stockCount = await this.prisma.barStock.count({ where: { barId: id } });
+        if (stockCount > 0) {
+            // Soft delete instead — set isActive false
+            return this.prisma.bar.update({ where: { id }, data: { isActive: false } });
+        }
+        return this.prisma.bar.delete({ where: { id } });
+    }
+
+    async reorderBars(ids: string[], user: any) {
+        const updates = ids.map((id, index) =>
+            this.prisma.bar.update({ where: { id }, data: { order: index } })
+        );
+        return this.prisma.$transaction(updates);
     }
 
     /**

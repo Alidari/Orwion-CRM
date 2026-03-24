@@ -1,8 +1,12 @@
+// Sentry SDK MUST be imported before everything else
+import './instrument';
+
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { Logger } from 'nestjs-pino';
 import helmet from 'helmet';
 
 async function bootstrap() {
@@ -10,8 +14,12 @@ async function bootstrap() {
     // bodyParser'ı devre dışı bırak — aşağıda manuel olarak ekliyoruz
     // Twilio imza doğrulaması için raw body'nin bozulmadan kalması gerekiyor
     bodyParser: false,
-    logger: ['log', 'warn', 'error', 'debug', 'verbose'],
+    // Pino loglarının NestJS bootstrap sırasında da yakalanması için
+    bufferLogs: true,
   });
+
+  // Pino'yu global logger olarak ayarla
+  app.useLogger(app.get(Logger));
 
   // ─── Güvenlik: HTTP Başlıkları (XSS, Clickjacking, MIME Sniffing koruması) ───
   app.use(helmet({
@@ -57,7 +65,10 @@ async function bootstrap() {
 
   const port = process.env.PORT || 3001;
   await app.listen(port);
-  console.log(`Application is running on: http://localhost:${port}`);
-  console.log(`Swagger documentation: http://localhost:${port}/docs`);
+
+  const logger = app.get(Logger);
+  logger.log(`🚀 Application is running on: http://localhost:${port}`);
+  logger.log(`📚 Swagger documentation: http://localhost:${port}/docs`);
 }
 bootstrap();
+

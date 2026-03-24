@@ -12,12 +12,13 @@ export class CompanyController {
     constructor(private readonly companyService: CompanyService) { }
 
     @Post()
-    @Roles('admin')
+    @Roles('super_admin')
     create(@Body() createCompanyDto: CreateCompanyDto) {
         return this.companyService.create(createCompanyDto);
     }
 
     @Get()
+    @Roles('super_admin')
     async findAll(@Query('includeDemo') includeDemo?: string) {
         const companies = await this.companyService.findAll(includeDemo === 'true');
         // Attach remainingDays for demo companies so frontend can display countdown
@@ -30,18 +31,19 @@ export class CompanyController {
     }
 
     @Get(':id')
+    @Roles('super_admin')
     findOne(@Param('id') id: string) {
         return this.companyService.findOne(id);
     }
 
     @Patch(':id')
-    @Roles('admin')
+    @Roles('super_admin')
     update(@Param('id') id: string, @Body() updateCompanyDto: UpdateCompanyDto) {
         return this.companyService.update(id, updateCompanyDto);
     }
 
     @Delete(':id')
-    @Roles('admin')
+    @Roles('super_admin')
     remove(@Param('id') id: string) {
         return this.companyService.remove(id);
     }

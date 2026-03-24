@@ -3,11 +3,14 @@ import { InventoryService } from './inventory.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { Modules } from '../auth/decorators/modules.decorator';
+import { ModulesGuard } from '../auth/guards/modules.guard';
 import { CreateInventoryDto } from './dto/create-inventory.dto';
 import { UpdateInventoryDto } from './dto/update-inventory.dto';
 
 @Controller('inventory')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, ModulesGuard)
+@Modules('it-consulting')
 export class InventoryController {
     constructor(private readonly inventoryService: InventoryService) { }
 

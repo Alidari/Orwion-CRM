@@ -1,12 +1,18 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards, Res, StreamableFile } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Res, StreamableFile } from '@nestjs/common';
 import { BarStockService } from './bar-stock.service';
 import { CreateBarDto } from './dto/create-bar.dto';
 import { CreateBarStockDto } from './dto/create-bar-stock.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { User } from '@prisma/client';
+import { Modules } from '../auth/decorators/modules.decorator';
+import { ModulesGuard } from '../auth/guards/modules.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
 
 @Controller('bar-stock')
+@UseGuards(JwtAuthGuard, ModulesGuard)
+@Modules('bar-stock')
 export class BarStockController {
     constructor(private readonly barStockService: BarStockService) { }
 
@@ -18,8 +24,29 @@ export class BarStockController {
 
     @Get('bars')
     @UseGuards(JwtAuthGuard)
-    findAllBars(@CurrentUser() user: User) {
-        return this.barStockService.findAllBars(user);
+    findAllBars(@CurrentUser() user: User, @Query('includeInactive') includeInactive?: string) {
+        return this.barStockService.findAllBars(user, includeInactive === 'true');
+    }
+
+    @Patch('bars/reorder')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles('admin', 'super_admin')
+    reorderBars(@Body() body: { ids: string[] }, @CurrentUser() user: User) {
+        return this.barStockService.reorderBars(body.ids, user);
+    }
+
+    @Patch('bars/:id')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles('admin', 'super_admin')
+    updateBar(@Param('id') id: string, @Body() dto: any, @CurrentUser() user: User) {
+        return this.barStockService.updateBar(id, dto, user);
+    }
+
+    @Delete('bars/:id')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles('admin', 'super_admin')
+    deleteBar(@Param('id') id: string, @CurrentUser() user: User) {
+        return this.barStockService.deleteBar(id, user);
     }
 
     @Get(':barId')

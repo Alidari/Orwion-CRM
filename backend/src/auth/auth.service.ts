@@ -33,13 +33,14 @@ export class AuthService {
             }
         }
 
-        const payload = { email: user.email, sub: user.id, role: user.role, companyId: user.companyId };
+        const payload = { email: user.email, sub: user.id, role: user.role, companyId: user.companyId, allowedModules: user.allowedModules || null };
         return {
             access_token: this.jwtService.sign(payload),
             user: {
                 ...user,
                 company_id: user.companyId,
                 activeModules: user.company?.activeModules ? JSON.parse(user.company.activeModules) : [],
+                allowedModules: user.allowedModules ? JSON.parse(user.allowedModules) : null,
             },
         };
     }
@@ -58,5 +59,20 @@ export class AuthService {
         const user = await this.userService.create(userData);
         const { password, ...result } = user;
         return this.login(result);
+    }
+
+    async getMe(userId: string) {
+        const user = await this.prisma.user.findUnique({
+            where: { id: userId },
+            include: { company: true },
+        });
+        if (!user) return null;
+        const { password, ...result } = user;
+        return {
+            ...result,
+            company_id: user.companyId,
+            activeModules: user.company?.activeModules ? JSON.parse(user.company.activeModules) : [],
+            allowedModules: user.allowedModules ? JSON.parse(user.allowedModules) : null,
+        };
     }
 }

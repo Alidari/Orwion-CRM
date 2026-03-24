@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { Request, Response } from 'express';
+import * as Sentry from '@sentry/nestjs';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -63,6 +64,25 @@ export class HttpExceptionFilter implements ExceptionFilter {
                 `${request.method} ${request.url} ${status} - ${message}`,
                 exception.stack,
             );
+
+            // ─── Sentry: 5XX hatalarını raporla ───
+            Sentry.withScope((scope) => {
+                scope.setTag('status_code', status.toString());
+                scope.setExtra('url', request.url);
+                scope.setExtra('method', request.method);
+                scope.setExtra('body', request.body);
+                // User bilgisi varsa ekle
+                const user = (request as any).user;
+                if (user) {
+                    scope.setUser({
+                        id: user.sub,
+                        email: user.email,
+                        username: user.name,
+                    });
+                    scope.setTag('companyId', user.companyId);
+                }
+                Sentry.captureException(exception);
+            });
         } else {
             this.logger.warn(
                 `${request.method} ${request.url} ${status} - ${message}`,

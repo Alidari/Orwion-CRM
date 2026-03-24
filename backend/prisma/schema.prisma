@@ -15,6 +15,7 @@ model User {
   role                  String         @default("customer")
   phone                 String?
   companyId             String?
+  allowedModules        String?        // JSON array — null = rol varsayılanı, örn: '["dashboard","crm"]'
   createdAt             DateTime       @default(now())
   updatedAt             DateTime       @updatedAt
   assignedGuestRequests GuestRequest[]
@@ -60,6 +61,7 @@ model Company {
   assets            Asset[]
   bars              Bar[]
   guests            Guest[]
+  guestReservations GuestReservation[]
   guestRequests     GuestRequest[]
   inventoryItems    InventoryItem[]
   menuItems         MenuItem[]
@@ -76,6 +78,8 @@ model Company {
   whatsappMessages  WhatsappMessage[]
   whatsappConversations WhatsappConversation[]
   auditLogs         AuditLog[]
+  departments       Department[]
+  whatsappWorkflows WhatsappWorkflow[]
 
   @@index([isDemo])
 }
@@ -231,6 +235,10 @@ model InventoryItem {
 model Bar {
   id        String     @id @default(uuid())
   name      String
+  slug      String     @default("")
+  icon      String     @default("Wine")
+  isActive  Boolean    @default(true)
+  order     Int        @default(0)
   location  String?
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
@@ -238,6 +246,25 @@ model Bar {
   company   Company    @relation(fields: [companyId], references: [id])
   stocks    BarStock[]
 
+
+  @@unique([companyId, slug])
+  @@index([companyId])
+}
+
+model Department {
+  id        String   @id @default(uuid())
+  companyId String
+  name      String
+  slug      String
+  icon      String   @default("Building")
+  color     String   @default("bg-blue-500")
+  isActive  Boolean  @default(true)
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  company   Company  @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, slug])
   @@index([companyId])
 }
 
@@ -319,22 +346,40 @@ model MenuItem {
 model Guest {
   id              String           @id @default(uuid())
   name            String
-  roomNumber      String
   phone           String?
   email           String?
-  checkInDate     DateTime
-  checkOutDate    DateTime?
-  notes           String?
-  welcomeSent     Boolean          @default(false)
+  language        String           @default("tr")
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   companyId       String
   company         Company          @relation(fields: [companyId], references: [id])
+  reservations    GuestReservation[]
   surveyResponses SurveyResponse[]
   whatsappMessages WhatsappMessage[]
   whatsappConversations WhatsappConversation[]
 
   @@index([companyId])
+  @@index([phone])
+}
+
+model GuestReservation {
+  id              String           @id @default(uuid())
+  guestId         String
+  roomNumber      String
+  checkInDate     DateTime
+  checkOutDate    DateTime?
+  notes           String?
+  welcomeSent     Boolean          @default(false)
+  status          String           @default("active")
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  companyId       String
+  company         Company          @relation(fields: [companyId], references: [id])
+  guest           Guest            @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@index([guestId])
+  @@index([companyId])
+  @@index([roomNumber])
 }
 
 model Survey {
@@ -506,4 +551,34 @@ model AuditLog {
   @@index([entity])
   @@index([userId])
   @@index([createdAt])
+}
+
+model WhatsappWorkflow {
+  id           String   @id @default(uuid())
+  companyId    String?
+  name         String
+  description  String?
+  triggerEvent String
+  isActive     Boolean  @default(true)
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  company      Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  steps        WhatsappWorkflowStep[]
+
+  @@index([companyId])
+  @@index([triggerEvent])
+}
+
+model WhatsappWorkflowStep {
+  id         String @id @default(uuid())
+  workflowId String
+  stepOrder  Int
+  type       String   // condition, delay, send_template, send_notification
+  config     String   @db.Text  // JSON config
+
+  workflow   WhatsappWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@index([workflowId])
 }

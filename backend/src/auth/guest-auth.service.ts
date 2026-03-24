@@ -13,27 +13,32 @@ export class GuestAuthService {
     async login(loginDto: GuestLoginDto) {
         const { roomNumber, lastName } = loginDto;
 
-        // Find a guest with matching room number
-        // We check if any guest in that room has the last name
-        const guests = await this.prisma.guest.findMany({
+        // Find active reservations matching the room number, then check last name
+        const reservations = await this.prisma.guestReservation.findMany({
             where: {
                 roomNumber: roomNumber,
+                status: 'active',
+            },
+            include: {
+                guest: true,
             },
         });
 
-        const guest = guests.find(g => {
-            const parts = g.name.split(' ');
+        const match = reservations.find(r => {
+            const parts = r.guest.name.split(' ');
             const gLastName = parts[parts.length - 1].toLowerCase();
             return gLastName === lastName.toLowerCase();
         });
 
-        if (!guest) {
+        if (!match) {
             throw new UnauthorizedException('Geçersiz oda numarası veya soyisim.');
         }
 
+        const guest = match.guest;
+
         const payload = {
             sub: guest.id,
-            roomNumber: guest.roomNumber,
+            roomNumber: match.roomNumber,
             name: guest.name,
             companyId: guest.companyId,
             role: 'guest',
@@ -44,8 +49,7 @@ export class GuestAuthService {
             guest: {
                 id: guest.id,
                 name: guest.name,
-                roomNumber: guest.roomNumber,
-                // @ts-ignore
+                roomNumber: match.roomNumber,
                 companyId: guest.companyId,
             },
         };

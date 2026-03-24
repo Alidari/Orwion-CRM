@@ -5,6 +5,7 @@ import { ClsService } from 'nestjs-cls';
 // Maps Prisma model name → human-readable Turkish name
 const ENTITY_LABELS: Record<string, string> = {
     guest: 'Misafir',
+    guestReservation: 'Misafir Rezervasyonu',
     guestRequest: 'Misafir İsteği',
     ticket: 'Servis Talebi',
     reservation: 'Rezervasyon',
@@ -22,7 +23,10 @@ const ENTITY_LABELS: Record<string, string> = {
     review: 'Yorum',
     whatsappTemplate: 'WhatsApp Şablonu',
     whatsappRule: 'WhatsApp Kuralı',
+    whatsappWorkflow: 'WhatsApp Akışı',
+    whatsappWorkflowStep: 'WhatsApp Akış Adımı',
     notification: 'Bildirim',
+    department: 'Departman',
 };
 
 const ACTION_LABELS: Record<string, string> = {

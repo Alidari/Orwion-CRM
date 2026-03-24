@@ -61,12 +61,20 @@ describe('WhatsApp Webhooks (E2E)', () => {
             data: {
                 name: 'Test Misafir',
                 phone: TEST_PHONE_DIGITS,
-                roomNumber: '101',
-                checkInDate: new Date(),
                 companyId,
             },
         });
         guestId = guest.id;
+
+        await prisma.guestReservation.create({
+            data: {
+                guestId,
+                roomNumber: '101',
+                checkInDate: new Date(),
+                status: 'active',
+                companyId,
+            },
+        });
 
         // Create a WhatsappMessage with a known SID for status callback tests
         testMessageSid = `SM_e2e_test_${Date.now()}`;
@@ -101,6 +109,7 @@ describe('WhatsApp Webhooks (E2E)', () => {
             await prisma.whatsappMessage.deleteMany({ where: { companyId } });
             await prisma.whatsappConversation.deleteMany({ where: { companyId } });
             await prisma.guestRequest.deleteMany({ where: { companyId } });
+            await prisma.guestReservation.deleteMany({ where: { companyId } });
             await prisma.guest.deleteMany({ where: { companyId } });
             await prisma.company.delete({ where: { id: companyId } });
         }

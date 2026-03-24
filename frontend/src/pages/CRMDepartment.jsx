@@ -24,16 +24,22 @@ import {
     AlertCircle,
     Send
 } from 'lucide-react';
-import api, { crmAPI } from '../lib/api';
+import api, { crmAPI, departmentsAPI } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 
-// key değerleri DB'ye AI işlemcisinin yazdığı Türkçe departman adlarıyla birebir eşleşmeli
-const DEPT_CONFIG = {
-    'front-desk': { name: 'Ön Büro', key: 'Ön Büro', icon: Hotel, color: 'bg-green-500' },
-    'service': { name: 'Servis (F&B)', key: 'F&B', icon: Utensils, color: 'bg-orange-500' },
-    'technical': { name: 'Teknik', key: 'Teknik Servis', icon: Wrench, color: 'bg-blue-500' },
-    'housekeeping': { name: 'Housekeeping', key: 'Housekeeping', icon: Sparkles, color: 'bg-purple-500' },
-    'it': { name: 'Bilgi İşlem', key: 'Bilgi', icon: Laptop, color: 'bg-slate-600' },
+// Lucide icon string → component map
+const ICON_MAP = {
+    Hotel, Utensils, Wrench, Sparkles, Laptop, Clock, CheckCircle,
+    RefreshCw, MessageSquare, Phone, User, Home, AlertCircle, Send,
+};
+const resolveIcon = (iconName) => ICON_MAP[iconName] || Hotel;
+
+// Fallback for legacy slug patterns (backward compatibility with old URLs)
+const LEGACY_SLUG_MAP = {
+    'front-desk': 'on-buro',
+    'service': 'fb',
+    'technical': 'teknik',
+    'it': 'bilgi-islem',
 };
 
 const PRIORITIES = {
@@ -58,18 +64,51 @@ export function CRMDepartment() {
     const [resolveDialogOpen, setResolveDialogOpen] = useState(false);
     const [selectedRequest, setSelectedRequest] = useState(null);
     const [resolutionNotes, setResolutionNotes] = useState('');
+    const [deptInfo, setDeptInfo] = useState(null);
 
-    const deptConfig = DEPT_CONFIG[deptId] || DEPT_CONFIG['front-desk'];
+    // Fetch department info from API
+    useEffect(() => {
+        const effectiveSlug = LEGACY_SLUG_MAP[deptId] || deptId;
+        departmentsAPI.getAll().then(res => {
+            const dept = (res.data || []).find(d => d.slug === effectiveSlug);
+            if (dept) {
+                setDeptInfo({
+                    name: dept.name,
+                    key: dept.name,  // Use department name directly as filter key
+                    icon: resolveIcon(dept.icon),
+                    color: dept.color || 'bg-blue-500',
+                });
+            } else {
+                // Not found — use slug as-is
+                setDeptInfo({
+                    name: deptId,
+                    key: deptId,
+                    icon: Hotel,
+                    color: 'bg-blue-500',
+                });
+            }
+        }).catch(() => {
+            setDeptInfo({
+                name: deptId,
+                key: deptId,
+                icon: Hotel,
+                color: 'bg-blue-500',
+            });
+        });
+    }, [deptId]);
+
+    const deptConfig = deptInfo || { name: deptId, key: deptId, icon: Hotel, color: 'bg-blue-500' };
     const DeptIcon = deptConfig.icon;
 
     useEffect(() => {
         fetchRequests();
-    }, [deptId, activeCompanyId]);
+    }, [deptId, activeCompanyId, deptInfo]);
 
     const fetchRequests = async () => {
+        if (!deptConfig.key) return;
         try {
             setLoading(true);
-            // Departman bazlı filtrele
+            // Departman bazlı filtrele — use department name
             const res = await crmAPI.getRequests({ department: deptConfig.key });
             setRequests(res.data);
         } catch (error) {

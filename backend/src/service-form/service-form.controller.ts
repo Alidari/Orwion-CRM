@@ -2,9 +2,12 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, Re
 import { ServiceFormService } from './service-form.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { Modules } from '../auth/decorators/modules.decorator';
+import { ModulesGuard } from '../auth/guards/modules.guard';
 
 @Controller('service-forms')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, ModulesGuard)
+@Modules('it-consulting')
 export class ServiceFormController {
     constructor(private readonly serviceFormService: ServiceFormService) { }
 

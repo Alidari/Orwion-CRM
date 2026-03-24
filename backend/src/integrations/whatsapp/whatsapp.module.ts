@@ -12,6 +12,8 @@ import { BullModule } from '@nestjs/bull';
 import { WhatsappTranslationProcessor } from './whatsapp-translation.processor';
 import { WhatsappOutboundProcessor } from './whatsapp-outbound.processor';
 import { WhatsappAiProcessor } from './whatsapp-ai.processor';
+import { WorkflowService } from './workflow.service';
+import { WorkflowController } from './workflow.controller';
 import { LlmModule } from '../llm/llm.module';
 
 @Global()
@@ -25,7 +27,7 @@ import { LlmModule } from '../llm/llm.module';
         ),
         LlmModule,
     ],
-    controllers: [WhatsappTemplateController, WhatsappWebhookController, WhatsappConversationsController],
+    controllers: [WhatsappTemplateController, WhatsappWebhookController, WhatsappConversationsController, WorkflowController],
     providers: [
         WhatsappService,
         WhatsappTemplateService,
@@ -34,7 +36,8 @@ import { LlmModule } from '../llm/llm.module';
         WhatsappAiProcessor,
         WhatsappConversationsService,
         WhatsappGateway,
+        WorkflowService,
     ],
-    exports: [WhatsappService, WhatsappTemplateService, WhatsappConversationsService, WhatsappGateway],
+    exports: [WhatsappService, WhatsappTemplateService, WhatsappConversationsService, WhatsappGateway, WorkflowService],
 })
 export class WhatsappModule { }

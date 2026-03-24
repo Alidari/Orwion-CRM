@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { crmAPI, usersAPI, guestsAPI } from '../lib/api';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { crmAPI, usersAPI, guestsAPI, departmentsAPI } from '../lib/api';
+import { useSidebarConfig } from '../hooks/useSidebarConfig';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
 import { Button } from '../components/ui/button';
@@ -11,7 +12,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../components/ui/dialog';
 import { Textarea } from '../components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
-import { ScrollArea } from '../components/ui/scroll-area';
 import {
     Plus,
     Hotel,
@@ -26,7 +26,6 @@ import {
     ChefHat,
     Sparkles,
     Building2,
-    Filter,
     RefreshCw,
     BarChart3,
     Languages,
@@ -35,15 +34,42 @@ import {
     Search,
     X,
     Pencil,
-    Trash2
+    Trash2,
+    Coffee,
+    Utensils,
+    Laptop,
+    Building,
+    Wine,
+    Star,
+    Monitor,
+    Server,
+    Package,
+    Umbrella,
+    Music,
+    Waves,
+    ClipboardList,
+    Ticket,
+    ArrowUpDown,
+    ArrowUp,
+    ArrowDown,
+    ChevronLeft,
+    ChevronRight,
+    ChevronsLeft,
+    ChevronsRight,
 } from 'lucide-react';
 import { CRMConversations } from '../components/crm/CRMConversations';
 
-const DEPARTMENTS = [
-    { value: 'Teknik Servis', label: 'Teknik', icon: Wrench, color: 'bg-blue-500' },
-    { value: 'Ön Büro', label: 'Resepsiyon', icon: Hotel, color: 'bg-green-500' },
-    { value: 'F&B', label: 'Mutfak / F&B', icon: ChefHat, color: 'bg-orange-500' },
-    { value: 'Housekeeping', label: 'Housekeeping', icon: Sparkles, color: 'bg-purple-500' },
+// Icon string → component resolver
+const ICON_MAP = {
+    Hotel, Building, Coffee, Utensils, Wine, Wrench, Sparkles, Laptop,
+    Star, Waves, Umbrella, Music, Server, Monitor, UserCheck, MessageSquare,
+    Package, ClipboardList, Ticket, BarChart3, AlertCircle, Users, Building2,
+    ChefHat,
+};
+const resolveIcon = (iconName) => ICON_MAP[iconName] || Building;
+
+// Non-department request categories (always shown)
+const EXTRA_CATEGORIES = [
     { value: 'Rezervasyon', label: 'Rezervasyon', icon: Building2, color: 'bg-indigo-500' },
     { value: 'Şikayet', label: 'Şikayet', icon: AlertCircle, color: 'bg-red-500' },
     { value: 'Genel', label: 'Genel', icon: Users, color: 'bg-gray-500' },
@@ -68,16 +94,72 @@ const SOURCES = [
     { value: 'whatsapp', label: 'WhatsApp', icon: MessageSquare },
     { value: 'phone', label: 'Telefon', icon: Phone },
     { value: 'email', label: 'E-posta', icon: Mail },
+    { value: 'guest_portal', label: 'Misafir Portalı', icon: Users },
 ];
 
+const ROLE_LABELS = {
+    admin: 'Yönetici',
+    superadmin: 'Süper Admin',
+    technician: 'Teknisyen',
+    staff: 'Personel',
+    manager: 'Müdür',
+    receptionist: 'Resepsiyonist',
+};
+
 export function CRM() {
-    const { activeCompanyId } = useAuth();
+    const { activeCompanyId, isSuperAdmin } = useAuth();
+    const { departments: apiDepartments } = useSidebarConfig();
+
+    // All departments fetched from all companies (for superadmin multi-hotel view)
+    const [allDepartmentsRaw, setAllDepartmentsRaw] = useState([]);
+
+    // Build dynamic department list from API + static categories (for filters & forms)
+    const allDepartments = useMemo(() => {
+        const source = isSuperAdmin && !activeCompanyId ? allDepartmentsRaw : apiDepartments;
+        const fromApi = source.map(d => ({
+            value: d.name,
+            label: d.name,
+            icon: resolveIcon(d.icon),
+            color: d.color || 'bg-blue-500',
+            companyId: d.companyId,
+        }));
+        // Deduplicate by name
+        const seen = new Set();
+        const unique = fromApi.filter(d => {
+            if (seen.has(d.value)) return false;
+            seen.add(d.value);
+            return true;
+        });
+        return [...unique, ...EXTRA_CATEGORIES];
+    }, [apiDepartments, allDepartmentsRaw, isSuperAdmin, activeCompanyId]);
+
+    // Get departments for a specific company (used in per-row select)
+    const getDepartmentsForCompany = (companyId) => {
+        if (!companyId) return allDepartments;
+        const companyDepts = allDepartmentsRaw
+            .filter(d => d.companyId === companyId)
+            .map(d => ({
+                value: d.name,
+                label: d.name,
+                icon: resolveIcon(d.icon),
+                color: d.color || 'bg-blue-500',
+            }));
+        return [...companyDepts, ...EXTRA_CATEGORIES];
+    };
+
+    // Get users for a specific company (used in per-row assignment)
+    const getUsersForCompany = (companyId) => {
+        const staffUsers = users.filter(u => u.role !== 'customer' && u.role !== 'guest');
+        if (!companyId) return staffUsers;
+        return staffUsers.filter(u => u.companyId === companyId);
+    };
     const [requests, setRequests] = useState([]);
     const [stats, setStats] = useState(null);
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingRequest, setEditingRequest] = useState(null);
+    const [viewingRequest, setViewingRequest] = useState(null);
     const [filters, setFilters] = useState({
         status: '',
         department: '',
@@ -86,12 +168,18 @@ export function CRM() {
     const [statsPeriod, setStatsPeriod] = useState('daily');
     const [translating, setTranslating] = useState(false);
 
+    // Pagination, sorting, search
+    const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 0 });
+    const [sorting, setSorting] = useState({ field: 'createdAt', direction: 'desc' });
+    const [searchQuery, setSearchQuery] = useState('');
+    const searchTimerRef = useRef(null);
+
     const [formData, setFormData] = useState({
         guestName: '',
         roomNumber: '',
         guestPhone: '',
         originalMessage: '',
-        department: 'Ön Büro',
+        department: '',
         priority: 'medium',
         source: 'manual',
         notes: '',
@@ -118,27 +206,54 @@ export function CRM() {
 
     useEffect(() => {
         fetchData();
-    }, [filters, activeCompanyId]);
+    }, [filters, activeCompanyId, pagination.page, pagination.limit, sorting]);
 
     useEffect(() => {
         fetchStats();
     }, [statsPeriod, activeCompanyId]);
 
-    const fetchData = async () => {
+    // Debounced search
+    const handleSearchChange = (value) => {
+        setSearchQuery(value);
+        if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+        searchTimerRef.current = setTimeout(() => {
+            setPagination(p => ({ ...p, page: 1 }));
+            fetchData(value);
+        }, 400);
+    };
+
+    const fetchData = async (searchOverride) => {
         try {
             setLoading(true);
-            const params = {};
+            const params = {
+                page: pagination.page,
+                limit: pagination.limit,
+                sortBy: sorting.field,
+                sortOrder: sorting.direction,
+            };
             if (filters.status) params.status = filters.status;
             if (filters.department) params.department = filters.department;
             if (filters.priority) params.priority = filters.priority;
+            const sq = searchOverride !== undefined ? searchOverride : searchQuery;
+            if (sq) params.search = sq;
 
-            const [requestsRes, usersRes] = await Promise.all([
+            const [requestsRes, usersRes, deptsRes] = await Promise.all([
                 crmAPI.getRequests(params),
-                usersAPI.getAll().catch(() => ({ data: [] }))
+                usersAPI.getAll().catch(() => ({ data: [] })),
+                departmentsAPI.getAllAdmin().catch(() => ({ data: [] })),
             ]);
 
-            setRequests(requestsRes.data);
+            const resData = requestsRes.data;
+            // Backend returns { data, total, page, limit, totalPages }
+            setRequests(resData.data || []);
+            setPagination(p => ({
+                ...p,
+                total: resData.total || 0,
+                totalPages: resData.totalPages || 0,
+                page: resData.page || 1,
+            }));
             setUsers(usersRes.data);
+            setAllDepartmentsRaw(deptsRes.data || []);
         } catch (error) {
             toast.error('Veriler yüklenirken hata oluştu');
         } finally {
@@ -195,6 +310,17 @@ export function CRM() {
         }
     };
 
+    const handleDepartmentChange = async (requestId, newDept) => {
+        try {
+            await crmAPI.update(requestId, { department: newDept });
+            toast.success('Departman güncellendi');
+            fetchData();
+        } catch (error) {
+            toast.error('Güncelleme başarısız');
+        }
+    };
+
+
     const handleDelete = async (requestId) => {
         if (!window.confirm('Bu talebi silmek istediğinize emin misiniz?')) return;
         try {
@@ -231,7 +357,7 @@ export function CRM() {
             roomNumber: '',
             guestPhone: '',
             originalMessage: '',
-            department: 'Ön Büro',
+            department: '',
             priority: 'medium',
             source: 'manual',
             notes: '',
@@ -245,7 +371,7 @@ export function CRM() {
         setDialogOpen(true);
     };
 
-    const getDeptInfo = (dept) => DEPARTMENTS.find(d => d.value === dept) || DEPARTMENTS[5];
+    const getDeptInfo = (dept) => allDepartments.find(d => d.value === dept) || { value: dept, label: dept, icon: Building, color: 'bg-gray-400' };
     const getPriorityInfo = (prio) => PRIORITIES.find(p => p.value === prio) || PRIORITIES[1];
     const getStatusInfo = (status) => STATUSES.find(s => s.value === status) || STATUSES[0];
     const getSourceInfo = (source) => SOURCES.find(s => s.value === source) || SOURCES[0];
@@ -255,7 +381,7 @@ export function CRM() {
             {/* Header */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-heading font-bold text-slate-800">Hotel CRM</h1>
+                    <h1 className="text-2xl font-heading font-bold text-slate-800">Talepler</h1>
                     <p className="text-slate-500 mt-1">Misafir talep yönetimi ve departman yönlendirme</p>
                 </div>
                 <Button onClick={openNewDialog} data-testid="new-request-btn" className="bg-orwion-green hover:bg-orwion-green/90">
@@ -264,340 +390,689 @@ export function CRM() {
                 </Button>
             </div>
 
-            {/* Stats Cards */}
+            {/* Stats Row */}
             {stats && (
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <Card className="border-l-4 border-l-yellow-500">
-                        <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <p className="text-sm text-slate-500">Beklemede</p>
-                                    <p className="text-2xl font-bold text-yellow-600">{stats.pendingRequests}</p>
-                                </div>
-                                <Clock className="w-8 h-8 text-yellow-500 opacity-50" />
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {[
+                        { label: 'Beklemede', value: stats.pendingRequests, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200' },
+                        { label: 'İşlemde', value: stats.inProgressRequests, icon: RefreshCw, color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-200' },
+                        { label: 'Çözüldü', value: stats.resolvedRequests, icon: CheckCircle, color: 'text-green-600', bg: 'bg-green-50', border: 'border-green-200' },
+                        { label: 'Ort. Çözüm', value: stats.avgResolutionTimeHours ? `${stats.avgResolutionTimeHours}s` : '-', icon: BarChart3, color: 'text-slate-600', bg: 'bg-slate-50', border: 'border-slate-200' },
+                    ].map(({ label, value, icon: Icon, color, bg, border }) => (
+                        <div key={label} className={`flex items-center gap-3 px-4 py-3 rounded-lg border ${border} ${bg}`}>
+                            <Icon className={`w-5 h-5 ${color} shrink-0`} />
+                            <div>
+                                <p className="text-xs text-slate-500">{label}</p>
+                                <p className={`text-lg font-bold ${color}`}>{value}</p>
                             </div>
-                        </CardContent>
-                    </Card>
-                    <Card className="border-l-4 border-l-blue-500">
-                        <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <p className="text-sm text-slate-500">İşlemde</p>
-                                    <p className="text-2xl font-bold text-blue-600">{stats.inProgressRequests}</p>
-                                </div>
-                                <RefreshCw className="w-8 h-8 text-blue-500 opacity-50" />
-                            </div>
-                        </CardContent>
-                    </Card>
-                    <Card className="border-l-4 border-l-green-500">
-                        <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <p className="text-sm text-slate-500">Çözüldü</p>
-                                    <p className="text-2xl font-bold text-green-600">{stats.resolvedRequests}</p>
-                                </div>
-                                <CheckCircle className="w-8 h-8 text-green-500 opacity-50" />
-                            </div>
-                        </CardContent>
-                    </Card>
-                    <Card className="border-l-4 border-l-slate-500">
-                        <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <p className="text-sm text-slate-500">Ort. Çözüm Süresi</p>
-                                    <p className="text-2xl font-bold text-slate-600">{stats.avgResolutionTimeHours}s</p>
-                                </div>
-                                <BarChart3 className="w-8 h-8 text-slate-500 opacity-50" />
-                            </div>
-                        </CardContent>
-                    </Card>
+                        </div>
+                    ))}
                 </div>
             )}
 
             <Tabs defaultValue="requests" className="space-y-4">
-                <TabsList className="grid w-full grid-cols-2 lg:w-[400px]">
-                    <TabsTrigger value="requests" data-testid="tab-requests">
+                <TabsList className="grid w-full grid-cols-2 lg:w-[300px]">
+                    <TabsTrigger value="requests">
                         <MessageSquare className="w-4 h-4 mr-2" />
                         Talepler
                     </TabsTrigger>
-                    <TabsTrigger value="reports" data-testid="tab-reports">
+                    <TabsTrigger value="reports">
                         <BarChart3 className="w-4 h-4 mr-2" />
                         Raporlar
                     </TabsTrigger>
                 </TabsList>
 
-                {/* Requests Tab */}
                 <TabsContent value="requests" className="space-y-4">
-                    {/* Filters */}
-                    <Card>
-                        <CardContent className="p-4">
-                            <div className="flex flex-wrap gap-4 items-center">
-                                <div className="flex items-center gap-2">
-                                    <Filter className="w-4 h-4 text-slate-400" />
-                                    <span className="text-sm font-medium text-slate-600">Filtreler:</span>
-                                </div>
-                                <Select value={filters.status || 'all'} onValueChange={(v) => setFilters(f => ({ ...f, status: v === 'all' ? '' : v }))}>
-                                    <SelectTrigger className="w-[150px]" data-testid="filter-status">
-                                        <SelectValue placeholder="Durum" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">Tümü</SelectItem>
-                                        {STATUSES.map(s => (
-                                            <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <Select value={filters.department || 'all'} onValueChange={(v) => setFilters(f => ({ ...f, department: v === 'all' ? '' : v }))}>
-                                    <SelectTrigger className="w-[150px]" data-testid="filter-department">
-                                        <SelectValue placeholder="Departman" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">Tümü</SelectItem>
-                                        {DEPARTMENTS.map(d => (
-                                            <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <Select value={filters.priority || 'all'} onValueChange={(v) => setFilters(f => ({ ...f, priority: v === 'all' ? '' : v }))}>
-                                    <SelectTrigger className="w-[150px]" data-testid="filter-priority">
-                                        <SelectValue placeholder="Öncelik" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">Tümü</SelectItem>
-                                        {PRIORITIES.map(p => (
-                                            <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                {(filters.status || filters.department || filters.priority) && (
-                                    <Button variant="ghost" size="sm" onClick={() => setFilters({ status: '', department: '', priority: '' })}>
-                                        <X className="w-4 h-4 mr-1" />
-                                        Temizle
-                                    </Button>
-                                )}
-                            </div>
-                        </CardContent>
-                    </Card>
+            {/* Filters + Search Row */}
+            <Card>
+                <CardContent className="p-3">
+                    <div className="flex flex-wrap gap-2 items-center">
+                        <div className="relative flex-1 min-w-[200px] max-w-xs">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                            <Input
+                                value={searchQuery}
+                                onChange={(e) => handleSearchChange(e.target.value)}
+                                placeholder="Misafir, oda veya mesaj ara..."
+                                className="pl-9 h-9 text-sm"
+                                data-testid="search-requests"
+                            />
+                            {searchQuery && (
+                                <button onClick={() => { setSearchQuery(''); handleSearchChange(''); }} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                                    <X className="w-3.5 h-3.5" />
+                                </button>
+                            )}
+                        </div>
+                        <Select value={filters.status || 'all'} onValueChange={(v) => { setFilters(f => ({ ...f, status: v === 'all' ? '' : v })); setPagination(p => ({ ...p, page: 1 })); }}>
+                            <SelectTrigger className="w-[130px] h-9 text-sm" data-testid="filter-status">
+                                <SelectValue placeholder="Durum" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">Tüm Durumlar</SelectItem>
+                                {STATUSES.map(s => (
+                                    <SelectItem key={s.value} value={s.value}>
+                                        <div className="flex items-center gap-2">
+                                            <span className={`w-2 h-2 rounded-full ${s.color}`} />
+                                            {s.label}
+                                        </div>
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <Select value={filters.department || 'all'} onValueChange={(v) => { setFilters(f => ({ ...f, department: v === 'all' ? '' : v })); setPagination(p => ({ ...p, page: 1 })); }}>
+                            <SelectTrigger className="w-[140px] h-9 text-sm" data-testid="filter-department">
+                                <SelectValue placeholder="Departman" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">Tüm Departmanlar</SelectItem>
+                                {allDepartments.map(d => (
+                                    <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <Select value={filters.priority || 'all'} onValueChange={(v) => { setFilters(f => ({ ...f, priority: v === 'all' ? '' : v })); setPagination(p => ({ ...p, page: 1 })); }}>
+                            <SelectTrigger className="w-[120px] h-9 text-sm" data-testid="filter-priority">
+                                <SelectValue placeholder="Öncelik" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">Tüm Öncelikler</SelectItem>
+                                {PRIORITIES.map(p => (
+                                    <SelectItem key={p.value} value={p.value}>
+                                        <div className="flex items-center gap-2">
+                                            <span className={`w-2 h-2 rounded-full ${p.color}`} />
+                                            {p.label}
+                                        </div>
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        {(filters.status || filters.department || filters.priority || searchQuery) && (
+                            <Button variant="ghost" size="sm" className="h-9 text-xs" onClick={() => { setFilters({ status: '', department: '', priority: '' }); setSearchQuery(''); setPagination(p => ({ ...p, page: 1 })); }}>
+                                <X className="w-3 h-3 mr-1" />
+                                Temizle
+                            </Button>
+                        )}
+                    </div>
+                </CardContent>
+            </Card>
 
-                    {/* Request List */}
+            {/* Request Table */}
+            <Card>
+                <CardContent className="p-0">
                     {loading ? (
-                        <div className="flex items-center justify-center py-12">
+                        <div className="flex items-center justify-center py-16">
                             <Loader2 className="w-8 h-8 animate-spin text-orwion-green" />
                         </div>
                     ) : requests.length === 0 ? (
-                        <Card>
-                            <CardContent className="p-12 text-center">
-                                <MessageSquare className="w-12 h-12 mx-auto text-slate-300 mb-4" />
-                                <h3 className="text-lg font-medium text-slate-600">Henüz talep yok</h3>
-                                <p className="text-slate-400 mt-1">Yeni bir misafir talebi oluşturun</p>
-                            </CardContent>
-                        </Card>
+                        <div className="text-center py-16">
+                            <MessageSquare className="w-12 h-12 mx-auto text-slate-200 mb-3" />
+                            <h3 className="text-base font-medium text-slate-500">Henüz talep yok</h3>
+                            <p className="text-sm text-slate-400 mt-1">Yeni bir misafir talebi oluşturun</p>
+                        </div>
                     ) : (
-                        <div className="grid gap-4">
-                            {requests.map((request) => {
-                                const dept = getDeptInfo(request.department);
-                                const priority = getPriorityInfo(request.priority);
-                                const status = getStatusInfo(request.status);
-                                const source = getSourceInfo(request.source);
-                                const DeptIcon = dept.icon;
-                                const SourceIcon = source.icon;
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+                                <thead>
+                                    <tr className="border-b bg-slate-50/80">
+                                        {[
+                                            { key: 'guestName', label: 'Misafir', align: 'text-left', sortable: true },
+                                            { key: 'message', label: 'Talep', align: 'text-left', sortable: false },
+                                            { key: 'department', label: 'Departman', align: 'text-center', sortable: true },
+                                            { key: 'priority', label: 'Öncelik', align: 'text-center', sortable: true },
+                                            { key: 'status', label: 'Durum', align: 'text-center', sortable: true },
+                                            { key: 'assignedTo', label: 'Görevli', align: 'text-center', sortable: false },
+                                            { key: 'createdAt', label: 'Tarih', align: 'text-center', sortable: true },
+                                            { key: 'actions', label: '', align: 'text-right', sortable: false, className: 'w-[80px]' },
+                                        ].map(col => (
+                                            <th
+                                                key={col.key}
+                                                className={`${col.align} px-4 py-3 font-medium text-slate-500 text-xs uppercase tracking-wider ${col.sortable ? 'cursor-pointer select-none hover:text-slate-700 transition-colors' : ''} ${col.className || ''}`}
+                                                onClick={col.sortable ? () => {
+                                                    setSorting(s => ({
+                                                        field: col.key,
+                                                        direction: s.field === col.key && s.direction === 'asc' ? 'desc' : 'asc',
+                                                    }));
+                                                    setPagination(p => ({ ...p, page: 1 }));
+                                                } : undefined}
+                                            >
+                                                <span className="inline-flex items-center gap-1">
+                                                    {col.label}
+                                                    {col.sortable && (
+                                                        sorting.field === col.key
+                                                            ? (sorting.direction === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />)
+                                                            : col.label && <ArrowUpDown className="w-3 h-3 opacity-30" />
+                                                    )}
+                                                </span>
+                                            </th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {requests.map((request) => {
+                                        const dept = getDeptInfo(request.department);
+                                        const priority = getPriorityInfo(request.priority);
+                                        const status = getStatusInfo(request.status);
+                                        const source = getSourceInfo(request.source);
+                                        const DeptIcon = dept.icon;
+                                        const SourceIcon = source.icon;
 
-                                return (
-                                    <Card key={request.id} className="overflow-hidden" data-testid={`request-${request.id}`}>
-                                        <div className={`h-1 ${dept.color}`} />
-                                        <CardContent className="p-4">
-                                            <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                                                <div className="flex-1 space-y-3">
-                                                    <div className="flex items-start gap-3">
-                                                        <div className={`p-2 rounded-lg ${dept.color} text-white`}>
-                                                            <DeptIcon className="w-5 h-5" />
+                                        return (
+                                            <tr
+                                                key={request.id}
+                                                className="hover:bg-slate-50/50 transition-colors cursor-pointer"
+                                                data-testid={`request-${request.id}`}
+                                                onClick={(e) => {
+                                                    // Don't open detail if clicking on select/button
+                                                    if (e.target.closest('[role="combobox"], button, [data-radix-collection-item]')) return;
+                                                    setViewingRequest(request);
+                                                }}
+                                            >
+                                                {/* Guest */}
+                                                <td className="px-4 py-3">
+                                                    <div className="flex items-center gap-2.5">
+                                                        <div className="w-8 h-8 rounded-full bg-orwion-green/10 flex items-center justify-center text-orwion-green font-semibold text-xs shrink-0">
+                                                            {request.guestName?.charAt(0)}
                                                         </div>
-                                                        <div className="flex-1">
-                                                            <div className="flex items-center gap-2 flex-wrap">
-                                                                <h3 className="font-semibold text-slate-800">{request.guestName}</h3>
-                                                                <Badge variant="outline" className="text-xs">
-                                                                    Oda {request.roomNumber}
-                                                                </Badge>
-                                                                {request.guestPhone && (
-                                                                    <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200">
-                                                                        <Phone className="w-3 h-3 mr-1" />
-                                                                        {request.guestPhone}
-                                                                    </Badge>
-                                                                )}
-                                                                {request.whatsappSent && (
-                                                                    <Badge className="bg-green-500 text-white text-xs">
-                                                                        <MessageSquare className="w-3 h-3 mr-1" />
-                                                                        WhatsApp Gönderildi
-                                                                    </Badge>
-                                                                )}
-                                                                <Badge className={`${priority.color} text-white text-xs`}>
-                                                                    {priority.label}
-                                                                </Badge>
-                                                                <Badge className={`${status.color} text-white text-xs`}>
-                                                                    {status.label}
-                                                                </Badge>
-                                                                {!activeCompanyId && request.company?.name && (
-                                                                    <Badge variant="outline" className="text-[10px] bg-slate-100/50 text-slate-600 border-slate-200">
-                                                                        <Hotel className="w-3 h-3 mr-1" />
-                                                                        {request.company.name}
-                                                                    </Badge>
-                                                                )}
-                                                            </div>
-                                                            <p className="text-slate-600 mt-2">{request.originalMessage}</p>
-                                                            {request.translatedMessage && request.detectedLanguage && request.detectedLanguage !== 'Turkish' && request.detectedLanguage !== 'Türkçe' && request.translatedMessage !== request.originalMessage && (
-                                                                <div className="mt-2 p-2 bg-blue-50 rounded-lg border border-blue-100">
-                                                                    <div className="flex items-center gap-1 text-xs text-blue-600 mb-1">
-                                                                        <Languages className="w-3 h-3" />
-                                                                        <span>Çeviri ({request.detectedLanguage})</span>
-                                                                    </div>
-                                                                    <p className="text-sm text-blue-800">{request.translatedMessage}</p>
-                                                                </div>
-                                                            )}
+                                                        <div className="min-w-0">
+                                                            <p className="font-medium text-slate-800 text-sm truncate max-w-[140px]">{request.guestName}</p>
+                                                            <p className="text-[11px] text-slate-400">Oda {request.roomNumber}</p>
                                                         </div>
                                                     </div>
-                                                    <div className="flex items-center gap-4 text-sm text-slate-500">
-                                                        <span className="flex items-center gap-1">
+                                                </td>
+                                                {/* Message */}
+                                                <td className="px-4 py-3 max-w-[250px]">
+                                                    <p className="text-slate-600 text-sm truncate">{request.originalMessage}</p>
+                                                    {request.translatedMessage && request.detectedLanguage && request.detectedLanguage !== 'Turkish' && request.detectedLanguage !== 'Türkçe' && request.translatedMessage !== request.originalMessage && (
+                                                        <p className="text-[11px] text-blue-500 truncate mt-0.5 flex items-center gap-1">
+                                                            <Languages className="w-3 h-3 shrink-0" />
+                                                            {request.translatedMessage}
+                                                        </p>
+                                                    )}
+                                                    <div className="flex items-center gap-2 mt-1">
+                                                        <span className="text-[10px] text-slate-400 flex items-center gap-0.5">
                                                             <SourceIcon className="w-3 h-3" />
                                                             {source.label}
                                                         </span>
-                                                        <span className="flex items-center gap-1">
-                                                            <Clock className="w-3 h-3" />
-                                                            {new Date(request.createdAt).toLocaleString('tr-TR')}
-                                                        </span>
-                                                        {request.assignedTo?.name && (
-                                                            <span className="flex items-center gap-1">
-                                                                <UserCheck className="w-3 h-3" />
-                                                                {request.assignedTo.name}
-                                                            </span>
+                                                        {!activeCompanyId && request.company?.name && (
+                                                            <Badge variant="outline" className="text-[9px] h-4 px-1 border-slate-200 text-slate-400">
+                                                                {request.company.name}
+                                                            </Badge>
                                                         )}
                                                     </div>
-                                                </div>
-                                                <div className="flex items-center gap-2">
+                                                </td>
+                                                {/* Department */}
+                                                <td className="px-4 py-3 text-center" onClick={e => e.stopPropagation()}>
+                                                    <Select
+                                                        value={request.department}
+                                                        onValueChange={(v) => handleDepartmentChange(request.id, v)}
+                                                    >
+                                                        <SelectTrigger className="h-7 w-[130px] mx-auto text-xs border-dashed" data-testid={`dept-select-${request.id}`}>
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {getDepartmentsForCompany(request.companyId).map(d => {
+                                                                const DI = d.icon;
+                                                                return (
+                                                                    <SelectItem key={d.value} value={d.value}>
+                                                                        <div className="flex items-center gap-2">
+                                                                            <DI className="w-3.5 h-3.5" />
+                                                                            {d.label}
+                                                                        </div>
+                                                                    </SelectItem>
+                                                                );
+                                                            })}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </td>
+                                                {/* Priority */}
+                                                <td className="px-4 py-3 text-center">
+                                                    <span className="inline-flex items-center gap-1.5 text-xs">
+                                                        <span className={`w-2 h-2 rounded-full ${priority.color}`} />
+                                                        {priority.label}
+                                                    </span>
+                                                </td>
+                                                {/* Status */}
+                                                <td className="px-4 py-3 text-center" onClick={e => e.stopPropagation()}>
                                                     <Select
                                                         value={request.status}
                                                         onValueChange={(v) => handleStatusChange(request.id, v)}
                                                     >
-                                                        <SelectTrigger className="w-[130px]" data-testid={`status-select-${request.id}`}>
-                                                            <SelectValue />
+                                                        <SelectTrigger className="h-7 w-[110px] mx-auto text-xs border-dashed" data-testid={`status-select-${request.id}`}>
+                                                            <div className="flex items-center gap-1.5">
+                                                                <span className={`w-1.5 h-1.5 rounded-full ${status.color}`} />
+                                                                <span>{status.label}</span>
+                                                            </div>
                                                         </SelectTrigger>
                                                         <SelectContent>
                                                             {STATUSES.map(s => (
-                                                                <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                                                                <SelectItem key={s.value} value={s.value}>
+                                                                    <div className="flex items-center gap-2">
+                                                                        <span className={`w-2 h-2 rounded-full ${s.color}`} />
+                                                                        {s.label}
+                                                                    </div>
+                                                                </SelectItem>
                                                             ))}
                                                         </SelectContent>
                                                     </Select>
+                                                </td>
+                                                {/* Assigned */}
+                                                <td className="px-4 py-3 text-center" onClick={e => e.stopPropagation()}>
                                                     <Select
-                                                        value={request.assignedToId || ''}
-                                                        onValueChange={(v) => handleAssign(request.id, v)}
+                                                        value={request.assignedToId || 'unassigned'}
+                                                        onValueChange={(v) => v !== 'unassigned' && handleAssign(request.id, v)}
                                                     >
-                                                        <SelectTrigger className="w-[150px]" data-testid={`assign-select-${request.id}`}>
+                                                        <SelectTrigger className="h-7 w-[130px] mx-auto text-xs border-dashed" data-testid={`assign-select-${request.id}`}>
                                                             <SelectValue placeholder="Ata..." />
                                                         </SelectTrigger>
                                                         <SelectContent>
-                                                            {users.filter(u => u.role !== 'customer').map(u => (
-                                                                <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                                                            <SelectItem value="unassigned" disabled>Atanmadı</SelectItem>
+                                                            {getUsersForCompany(request.companyId).map(u => (
+                                                                <SelectItem key={u.id} value={u.id}>
+                                                                    <div className="flex items-center justify-between w-full gap-2">
+                                                                        <span>{u.name}</span>
+                                                                        <span className="text-[10px] text-slate-400">{ROLE_LABELS[u.role] || u.role}</span>
+                                                                    </div>
+                                                                </SelectItem>
                                                             ))}
                                                         </SelectContent>
                                                     </Select>
-                                                    <Button variant="ghost" size="icon" onClick={() => handleEdit(request)} data-testid={`edit-${request.id}`}>
-                                                        <Pencil className="w-4 h-4" />
-                                                    </Button>
-                                                    <Button variant="ghost" size="icon" onClick={() => handleDelete(request.id)} className="text-red-500 hover:text-red-600" data-testid={`delete-${request.id}`}>
-                                                        <Trash2 className="w-4 h-4" />
-                                                    </Button>
-                                                </div>
-                                            </div>
+                                                </td>
+                                                {/* Date */}
+                                                <td className="px-4 py-3 text-center">
+                                                    <div className="text-xs text-slate-500">
+                                                        {new Date(request.createdAt).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' })}
+                                                    </div>
+                                                    <div className="text-[10px] text-slate-400">
+                                                        {new Date(request.createdAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
+                                                    </div>
+                                                </td>
+                                                {/* Actions */}
+                                                <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
+                                                    <div className="flex items-center justify-end gap-1">
+                                                        <Button variant="ghost" size="icon" className="w-7 h-7" onClick={() => handleEdit(request)} data-testid={`edit-${request.id}`}>
+                                                            <Pencil className="w-3.5 h-3.5 text-slate-400" />
+                                                        </Button>
+                                                        <Button variant="ghost" size="icon" className="w-7 h-7" onClick={() => handleDelete(request.id)} data-testid={`delete-${request.id}`}>
+                                                            <Trash2 className="w-3.5 h-3.5 text-red-400" />
+                                                        </Button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </CardContent>
+
+                {/* Pagination Footer */}
+                {!loading && requests.length > 0 && (
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t bg-slate-50/50">
+                        <div className="text-xs text-slate-500">
+                            {((pagination.page - 1) * pagination.limit) + 1}–{Math.min(pagination.page * pagination.limit, pagination.total)} arası
+                            <span className="ml-1">(toplam {pagination.total})</span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                            <Select value={String(pagination.limit)} onValueChange={(v) => setPagination(p => ({ ...p, limit: parseInt(v), page: 1 }))}>
+                                <SelectTrigger className="h-8 w-[70px] text-xs">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="10">10</SelectItem>
+                                    <SelectItem value="20">20</SelectItem>
+                                    <SelectItem value="50">50</SelectItem>
+                                </SelectContent>
+                            </Select>
+
+                            <div className="flex items-center gap-1">
+                                <Button variant="outline" size="icon" className="w-8 h-8" disabled={pagination.page <= 1} onClick={() => setPagination(p => ({ ...p, page: 1 }))}>
+                                    <ChevronsLeft className="w-3.5 h-3.5" />
+                                </Button>
+                                <Button variant="outline" size="icon" className="w-8 h-8" disabled={pagination.page <= 1} onClick={() => setPagination(p => ({ ...p, page: p.page - 1 }))}>
+                                    <ChevronLeft className="w-3.5 h-3.5" />
+                                </Button>
+                                <span className="text-xs text-slate-600 px-2 min-w-[60px] text-center">
+                                    {pagination.page} / {pagination.totalPages}
+                                </span>
+                                <Button variant="outline" size="icon" className="w-8 h-8" disabled={pagination.page >= pagination.totalPages} onClick={() => setPagination(p => ({ ...p, page: p.page + 1 }))}>
+                                    <ChevronRight className="w-3.5 h-3.5" />
+                                </Button>
+                                <Button variant="outline" size="icon" className="w-8 h-8" disabled={pagination.page >= pagination.totalPages} onClick={() => setPagination(p => ({ ...p, page: p.totalPages }))}>
+                                    <ChevronsRight className="w-3.5 h-3.5" />
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </Card>
+                </TabsContent>
+
+                <TabsContent value="reports" className="space-y-4">
+                    {/* Period Selector */}
+                    <div className="flex items-center justify-between">
+                        <p className="text-sm text-slate-500">Seçilen dönem içindeki talep istatistikleri</p>
+                        <Select value={statsPeriod} onValueChange={setStatsPeriod}>
+                            <SelectTrigger className="w-[130px] h-9 text-sm" data-testid="stats-period">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="daily">Bugün</SelectItem>
+                                <SelectItem value="weekly">Son 7 Gün</SelectItem>
+                                <SelectItem value="monthly">Son 30 Gün</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    {stats ? (
+                        <>
+                            {/* KPI Cards */}
+                            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                                {[
+                                    { label: 'Toplam Talep', value: stats.totalRequests, color: 'text-slate-800', bg: 'bg-white' },
+                                    { label: 'Beklemede', value: stats.pendingRequests, color: 'text-amber-600', bg: 'bg-amber-50' },
+                                    { label: 'İşlemde', value: stats.inProgressRequests, color: 'text-blue-600', bg: 'bg-blue-50' },
+                                    { label: 'Çözüldü', value: stats.resolvedRequests, color: 'text-green-600', bg: 'bg-green-50' },
+                                    { label: 'Ort. Çözüm', value: stats.avgResolutionTimeHours ? `${stats.avgResolutionTimeHours} saat` : '-', color: 'text-violet-600', bg: 'bg-violet-50' },
+                                ].map(kpi => (
+                                    <Card key={kpi.label} className={`${kpi.bg} border`}>
+                                        <CardContent className="p-4 text-center">
+                                            <p className="text-xs text-slate-500 mb-1">{kpi.label}</p>
+                                            <p className={`text-2xl font-bold ${kpi.color}`}>{kpi.value}</p>
                                         </CardContent>
                                     </Card>
-                                );
-                            })}
+                                ))}
+                            </div>
+
+                            {/* Status Distribution Bar */}
+                            {stats.totalRequests > 0 && (
+                                <Card>
+                                    <CardContent className="p-4">
+                                        <h4 className="text-sm font-semibold text-slate-700 mb-3">Durum Dağılımı</h4>
+                                        <div className="flex h-4 rounded-full overflow-hidden bg-slate-100">
+                                            {stats.pendingRequests > 0 && (
+                                                <div
+                                                    className="bg-amber-400 transition-all"
+                                                    style={{ width: `${(stats.pendingRequests / stats.totalRequests) * 100}%` }}
+                                                    title={`Beklemede: ${stats.pendingRequests}`}
+                                                />
+                                            )}
+                                            {stats.inProgressRequests > 0 && (
+                                                <div
+                                                    className="bg-blue-400 transition-all"
+                                                    style={{ width: `${(stats.inProgressRequests / stats.totalRequests) * 100}%` }}
+                                                    title={`İşlemde: ${stats.inProgressRequests}`}
+                                                />
+                                            )}
+                                            {stats.resolvedRequests > 0 && (
+                                                <div
+                                                    className="bg-green-400 transition-all"
+                                                    style={{ width: `${(stats.resolvedRequests / stats.totalRequests) * 100}%` }}
+                                                    title={`Çözüldü: ${stats.resolvedRequests}`}
+                                                />
+                                            )}
+                                        </div>
+                                        <div className="flex items-center gap-4 mt-2.5">
+                                            {[
+                                                { label: 'Beklemede', count: stats.pendingRequests, color: 'bg-amber-400' },
+                                                { label: 'İşlemde', count: stats.inProgressRequests, color: 'bg-blue-400' },
+                                                { label: 'Çözüldü', count: stats.resolvedRequests, color: 'bg-green-400' },
+                                            ].map(s => (
+                                                <span key={s.label} className="flex items-center gap-1.5 text-xs text-slate-500">
+                                                    <span className={`w-2.5 h-2.5 rounded-full ${s.color}`} />
+                                                    {s.label} ({s.count})
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            )}
+
+                            {/* Department & Priority Grids */}
+                            <div className="grid md:grid-cols-2 gap-4">
+                                {/* Department Distribution */}
+                                <Card>
+                                    <CardHeader className="pb-2">
+                                        <CardTitle className="text-sm">Departman Dağılımı</CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="pt-0">
+                                        {(() => {
+                                            const deptEntries = allDepartments
+                                                .map(d => ({ ...d, count: stats.byDepartment[d.value] || 0 }))
+                                                .filter(d => d.count > 0)
+                                                .sort((a, b) => b.count - a.count);
+
+                                            if (deptEntries.length === 0) {
+                                                return <p className="text-sm text-slate-400 py-4 text-center">Veri yok</p>;
+                                            }
+
+                                            const maxCount = Math.max(...deptEntries.map(d => d.count));
+
+                                            return (
+                                                <div className="space-y-3">
+                                                    {deptEntries.map(dept => {
+                                                        const DIcon = dept.icon;
+                                                        const pct = Math.round((dept.count / stats.totalRequests) * 100);
+                                                        return (
+                                                            <div key={dept.value} className="group">
+                                                                <div className="flex items-center justify-between mb-1">
+                                                                    <div className="flex items-center gap-2">
+                                                                        <div className={`p-1 rounded ${dept.color} text-white`}>
+                                                                            <DIcon className="w-3 h-3" />
+                                                                        </div>
+                                                                        <span className="text-xs font-medium text-slate-700">{dept.label}</span>
+                                                                    </div>
+                                                                    <span className="text-xs text-slate-500">{dept.count} <span className="text-slate-400">({pct}%)</span></span>
+                                                                </div>
+                                                                <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                                                                    <div
+                                                                        className={`h-full ${dept.color} rounded-full transition-all duration-500`}
+                                                                        style={{ width: `${(dept.count / maxCount) * 100}%` }}
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            );
+                                        })()}
+                                    </CardContent>
+                                </Card>
+
+                                {/* Priority Distribution */}
+                                <Card>
+                                    <CardHeader className="pb-2">
+                                        <CardTitle className="text-sm">Öncelik Dağılımı</CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="pt-0">
+                                        {(() => {
+                                            const prioEntries = PRIORITIES
+                                                .map(p => ({ ...p, count: stats.byPriority[p.value] || 0 }))
+                                                .filter(p => p.count > 0);
+
+                                            if (prioEntries.length === 0) {
+                                                return <p className="text-sm text-slate-400 py-4 text-center">Veri yok</p>;
+                                            }
+
+                                            return (
+                                                <div className="space-y-3">
+                                                    {prioEntries.map(prio => {
+                                                        const pct = Math.round((prio.count / stats.totalRequests) * 100);
+                                                        return (
+                                                            <div key={prio.value}>
+                                                                <div className="flex items-center justify-between mb-1">
+                                                                    <div className="flex items-center gap-2">
+                                                                        <span className={`w-3 h-3 rounded-full ${prio.color}`} />
+                                                                        <span className="text-xs font-medium text-slate-700">{prio.label}</span>
+                                                                    </div>
+                                                                    <span className="text-xs text-slate-500">{prio.count} <span className="text-slate-400">({pct}%)</span></span>
+                                                                </div>
+                                                                <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                                                                    <div
+                                                                        className={`h-full ${prio.color} rounded-full transition-all duration-500`}
+                                                                        style={{ width: `${pct}%` }}
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            );
+                                        })()}
+                                    </CardContent>
+                                </Card>
+                            </div>
+
+                            {/* Resolution Rate */}
+                            {stats.totalRequests > 0 && (
+                                <Card>
+                                    <CardContent className="p-4">
+                                        <div className="flex items-center justify-between">
+                                            <div>
+                                                <h4 className="text-sm font-semibold text-slate-700">Çözüm Oranı</h4>
+                                                <p className="text-xs text-slate-400 mt-0.5">Toplam taleplerin ne kadarı çözüldü</p>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className="text-3xl font-bold text-green-600">
+                                                    %{Math.round((stats.resolvedRequests / stats.totalRequests) * 100)}
+                                                </p>
+                                                <p className="text-xs text-slate-400">{stats.resolvedRequests} / {stats.totalRequests}</p>
+                                            </div>
+                                        </div>
+                                        <div className="mt-3 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                            <div
+                                                className="h-full bg-green-500 rounded-full transition-all duration-500"
+                                                style={{ width: `${(stats.resolvedRequests / stats.totalRequests) * 100}%` }}
+                                            />
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            )}
+                        </>
+                    ) : (
+                        <div className="flex items-center justify-center py-16">
+                            <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
                         </div>
                     )}
                 </TabsContent>
-
-                {/* Reports Tab */}
-                <TabsContent value="reports" className="space-y-4">
-                    <Card>
-                        <CardHeader>
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <CardTitle>Rapor Özeti</CardTitle>
-                                    <CardDescription>Dönem bazlı talep istatistikleri</CardDescription>
-                                </div>
-                                <Select value={statsPeriod} onValueChange={setStatsPeriod}>
-                                    <SelectTrigger className="w-[150px]" data-testid="stats-period">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="daily">Günlük</SelectItem>
-                                        <SelectItem value="weekly">Haftalık</SelectItem>
-                                        <SelectItem value="monthly">Aylık</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </CardHeader>
-                        <CardContent>
-                            {stats ? (
-                                <div className="grid md:grid-cols-2 gap-6">
-                                    {/* Department Distribution */}
-                                    <div>
-                                        <h4 className="font-semibold text-slate-700 mb-4">Departman Dağılımı</h4>
-                                        <div className="space-y-3">
-                                            {DEPARTMENTS.map(dept => {
-                                                const count = stats.byDepartment[dept.value] || 0;
-                                                const total = stats.totalRequests || 1;
-                                                const percentage = Math.round((count / total) * 100);
-                                                const DeptIcon = dept.icon;
-
-                                                return (
-                                                    <div key={dept.value} className="flex items-center gap-3">
-                                                        <div className={`p-1.5 rounded ${dept.color} text-white`}>
-                                                            <DeptIcon className="w-4 h-4" />
-                                                        </div>
-                                                        <span className="flex-1 text-sm text-slate-600">{dept.label}</span>
-                                                        <div className="w-32 h-2 bg-slate-100 rounded-full overflow-hidden">
-                                                            <div className={`h-full ${dept.color}`} style={{ width: `${percentage}%` }} />
-                                                        </div>
-                                                        <span className="text-sm font-medium w-12 text-right">{count}</span>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-
-                                    {/* Priority Distribution */}
-                                    <div>
-                                        <h4 className="font-semibold text-slate-700 mb-4">Öncelik Dağılımı</h4>
-                                        <div className="space-y-3">
-                                            {PRIORITIES.map(prio => {
-                                                const count = stats.byPriority[prio.value] || 0;
-                                                const total = stats.totalRequests || 1;
-                                                const percentage = Math.round((count / total) * 100);
-
-                                                return (
-                                                    <div key={prio.value} className="flex items-center gap-3">
-                                                        <div className={`w-3 h-3 rounded-full ${prio.color}`} />
-                                                        <span className="flex-1 text-sm text-slate-600">{prio.label}</span>
-                                                        <div className="w-32 h-2 bg-slate-100 rounded-full overflow-hidden">
-                                                            <div className={`h-full ${prio.color}`} style={{ width: `${percentage}%` }} />
-                                                        </div>
-                                                        <span className="text-sm font-medium w-12 text-right">{count}</span>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="flex items-center justify-center py-8">
-                                    <Loader2 className="w-6 h-6 animate-spin text-slate-400" />
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-
             </Tabs>
+
+            {/* Detail View Dialog */}
+            <Dialog open={!!viewingRequest} onOpenChange={(open) => !open && setViewingRequest(null)}>
+                <DialogContent className="max-w-lg">
+                    {viewingRequest && (() => {
+                        const vDept = getDeptInfo(viewingRequest.department);
+                        const vPriority = getPriorityInfo(viewingRequest.priority);
+                        const vStatus = getStatusInfo(viewingRequest.status);
+                        const vSource = getSourceInfo(viewingRequest.source);
+                        const VDeptIcon = vDept.icon;
+                        const VSourceIcon = vSource.icon;
+
+                        return (
+                            <>
+                                <DialogHeader>
+                                    <DialogTitle className="flex items-center gap-3">
+                                        <div className="w-10 h-10 rounded-full bg-orwion-green/10 flex items-center justify-center text-orwion-green font-bold text-sm">
+                                            {viewingRequest.guestName?.charAt(0)}
+                                        </div>
+                                        <div>
+                                            <span>{viewingRequest.guestName}</span>
+                                            <p className="text-xs font-normal text-slate-400 mt-0.5">Oda {viewingRequest.roomNumber}{viewingRequest.guestPhone ? ` · ${viewingRequest.guestPhone}` : ''}</p>
+                                        </div>
+                                    </DialogTitle>
+                                </DialogHeader>
+
+                                <div className="space-y-4">
+                                    {/* Badges Row */}
+                                    <div className="flex flex-wrap gap-2">
+                                        <Badge variant="outline" className="gap-1.5 text-xs">
+                                            <VDeptIcon className="w-3 h-3" />
+                                            {vDept.label}
+                                        </Badge>
+                                        <Badge className={`${vPriority.color} text-white text-xs`}>
+                                            {vPriority.label}
+                                        </Badge>
+                                        <Badge className={`${vStatus.color} text-white text-xs`}>
+                                            {vStatus.label}
+                                        </Badge>
+                                        <Badge variant="outline" className="text-xs gap-1">
+                                            <VSourceIcon className="w-3 h-3" />
+                                            {vSource.label}
+                                        </Badge>
+                                    </div>
+
+                                    {/* Message */}
+                                    <div className="bg-slate-50 rounded-lg p-3 border border-slate-100">
+                                        <p className="text-sm text-slate-700 whitespace-pre-wrap">{viewingRequest.originalMessage}</p>
+                                    </div>
+
+                                    {/* Translation */}
+                                    {viewingRequest.translatedMessage && viewingRequest.detectedLanguage && viewingRequest.detectedLanguage !== 'Turkish' && viewingRequest.detectedLanguage !== 'Türkçe' && viewingRequest.translatedMessage !== viewingRequest.originalMessage && (
+                                        <div className="bg-blue-50 rounded-lg p-3 border border-blue-100">
+                                            <div className="flex items-center gap-1 text-xs text-blue-600 mb-1">
+                                                <Languages className="w-3 h-3" />
+                                                <span>Çeviri ({viewingRequest.detectedLanguage})</span>
+                                            </div>
+                                            <p className="text-sm text-blue-800 whitespace-pre-wrap">{viewingRequest.translatedMessage}</p>
+                                        </div>
+                                    )}
+
+                                    {/* Notes */}
+                                    {viewingRequest.notes && (
+                                        <div>
+                                            <p className="text-xs font-medium text-slate-500 mb-1">Notlar</p>
+                                            <p className="text-sm text-slate-600">{viewingRequest.notes}</p>
+                                        </div>
+                                    )}
+
+                                    {/* Meta */}
+                                    <div className="grid grid-cols-2 gap-3 text-xs text-slate-500 border-t pt-3">
+                                        <div className="flex items-center gap-1.5">
+                                            <Clock className="w-3.5 h-3.5" />
+                                            <span>Oluşturulma: {new Date(viewingRequest.createdAt).toLocaleString('tr-TR')}</span>
+                                        </div>
+                                        {viewingRequest.assignedTo?.name && (
+                                            <div className="flex items-center gap-1.5">
+                                                <UserCheck className="w-3.5 h-3.5" />
+                                                <span>Görevli: {viewingRequest.assignedTo.name}</span>
+                                            </div>
+                                        )}
+                                        {viewingRequest.resolvedAt && (
+                                            <div className="flex items-center gap-1.5">
+                                                <CheckCircle className="w-3.5 h-3.5 text-green-500" />
+                                                <span>Çözüm: {new Date(viewingRequest.resolvedAt).toLocaleString('tr-TR')}</span>
+                                            </div>
+                                        )}
+                                        {viewingRequest.whatsappSent && (
+                                            <div className="flex items-center gap-1.5 text-green-600">
+                                                <MessageSquare className="w-3.5 h-3.5" />
+                                                <span>WhatsApp gönderildi</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <DialogFooter>
+                                    <Button variant="outline" size="sm" onClick={() => setViewingRequest(null)}>
+                                        Kapat
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        className="bg-orwion-green hover:bg-orwion-green/90"
+                                        onClick={() => {
+                                            setViewingRequest(null);
+                                            handleEdit(viewingRequest);
+                                        }}
+                                    >
+                                        <Pencil className="w-3.5 h-3.5 mr-1.5" />
+                                        Düzenle
+                                    </Button>
+                                </DialogFooter>
+                            </>
+                        );
+                    })()}
+                </DialogContent>
+            </Dialog>
 
             {/* Create/Edit Dialog */}
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -742,7 +1217,7 @@ export function CRM() {
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {DEPARTMENTS.map(d => (
+                                        {allDepartments.map(d => (
                                             <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
                                         ))}
                                     </SelectContent>

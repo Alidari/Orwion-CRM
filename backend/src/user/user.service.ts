@@ -22,6 +22,23 @@ export class UserService {
         });
     }
 
+    async findOneById(id: string, currentUser: any): Promise<any> {
+        const where: any = { id };
+        TenantHelper.applyCompanyFilter(where, currentUser);
+
+        const user = await this.prisma.user.findFirst({
+            where,
+            include: { company: true },
+        });
+        if (!user) throw new Error('User not found or unauthorized');
+        const { password, ...result } = user;
+        return {
+            ...result,
+            company_id: user.companyId,
+            allowedModules: user.allowedModules ? JSON.parse(user.allowedModules) : null,
+        };
+    }
+
     async create(data: any, user?: any): Promise<User> {
         const hashedPassword = await bcrypt.hash(data.password, 10);
         const { company_id, ...userData } = data;
@@ -45,16 +62,25 @@ export class UserService {
         const check = await this.prisma.user.findFirst({ where: checkWhere });
         if (!check) throw new Error('User not found or unauthorized');
 
-        if (data.password && typeof data.password === 'string') {
+        if (data.password && typeof data.password === 'string' && data.password.trim()) {
             data.password = await bcrypt.hash(data.password, 10);
+        } else {
+            delete data.password;
         }
 
-        const { company_id, ...userData } = data;
+        const { company_id, allowedModules, ...userData } = data;
+
+        // allowedModules: array → JSON string, null → null
+        const modulesValue = allowedModules !== undefined
+            ? (Array.isArray(allowedModules) ? JSON.stringify(allowedModules) : allowedModules)
+            : undefined;
+
         return this.prisma.user.update({
             where: { id },
             data: {
                 ...userData,
                 companyId: company_id || userData.companyId,
+                ...(modulesValue !== undefined ? { allowedModules: modulesValue } : {}),
             },
         });
     }
@@ -72,6 +98,7 @@ export class UserService {
             return {
                 ...result,
                 company_id: user.companyId,
+                allowedModules: user.allowedModules ? JSON.parse(user.allowedModules) : null,
             };
         });
     }

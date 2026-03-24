@@ -29,8 +29,7 @@ export class GuestJwtStrategy extends PassportStrategy(Strategy, 'guest-jwt') {
         return {
             id: guest.id,
             name: guest.name,
-            roomNumber: guest.roomNumber,
-            // @ts-ignore
+            roomNumber: payload.roomNumber || '-',
             companyId: guest.companyId,
             role: 'guest',
         };

@@ -64,8 +64,10 @@ export const companiesAPI = {
 
 export const usersAPI = {
     getAll: () => api.get('/users'),
+    getOne: (id) => api.get(`/users/${id}`),
     getTechnicians: () => api.get('/users/technicians'),
     create: (data) => api.post('/users/create', data),
+    update: (id, data) => api.patch(`/users/${id}`, data),
     delete: (id) => api.delete(`/users/${id}`),
 };
 
@@ -151,6 +153,20 @@ export const barStockAPI = {
     get: (barId, params) => api.get(`/bar-stock/${barId}`, { params }),
     save: (barId, data) => api.post(`/bar-stock/${barId}`, data),
     export: (barId, params) => api.get(`/bar-stock/${barId}/export`, { params, responseType: 'blob' }),
+    getBars: (includeInactive) => api.get('/bar-stock/bars', { params: includeInactive ? { includeInactive: 'true' } : {} }),
+    createBar: (data) => api.post('/bar-stock/bars', data),
+    updateBar: (id, data) => api.patch(`/bar-stock/bars/${id}`, data),
+    deleteBar: (id) => api.delete(`/bar-stock/bars/${id}`),
+    reorderBars: (ids) => api.patch('/bar-stock/bars/reorder', { ids }),
+};
+
+export const departmentsAPI = {
+    getAll: () => api.get('/departments'),
+    getAllAdmin: () => api.get('/departments/all'),
+    create: (data) => api.post('/departments', data),
+    update: (id, data) => api.patch(`/departments/${id}`, data),
+    delete: (id) => api.delete(`/departments/${id}`),
+    reorder: (ids) => api.patch('/departments/reorder', { ids }),
 };
 
 export const reservationsAPI = {
@@ -198,11 +214,15 @@ export const whatsappAPI = {
     addTranslation: (templateId, data, companyId) => api.post(`/integrations/whatsapp/templates/${templateId}/translations`, data, { headers: companyId ? { 'x-company-id': companyId } : {} }),
     syncTranslationStatus: (templateId, id, companyId) => api.get(`/integrations/whatsapp/templates/${templateId}/translations/${id}/sync`, { headers: companyId ? { 'x-company-id': companyId } : {} }),
     translateBulk: (templateId, data, companyId) => api.post(`/integrations/whatsapp/templates/${templateId}/translate-bulk`, data, { headers: companyId ? { 'x-company-id': companyId } : {} }),
-    getRules: (companyId) => api.get('/integrations/whatsapp/templates/rules', { headers: companyId ? { 'x-company-id': companyId } : {} }),
-    createRule: (data, companyId) => api.post('/integrations/whatsapp/templates/rules', data, { headers: companyId ? { 'x-company-id': companyId } : {} }),
-    updateRule: (id, data, companyId) => api.patch(`/integrations/whatsapp/templates/rules/${id}`, data, { headers: companyId ? { 'x-company-id': companyId } : {} }),
-    deleteRule: (id, companyId) => api.delete(`/integrations/whatsapp/templates/rules/${id}`, { headers: companyId ? { 'x-company-id': companyId } : {} }),
-    previewRule: (data, companyId) => api.post('/integrations/whatsapp/templates/rules/preview', data, { headers: companyId ? { 'x-company-id': companyId } : {} }),
+};
+
+export const workflowAPI = {
+    getAll: (companyId) => api.get('/integrations/whatsapp/workflows', { params: companyId ? { companyId } : {} }),
+    getDefaults: () => api.get('/integrations/whatsapp/workflows/defaults'),
+    create: (data) => api.post('/integrations/whatsapp/workflows', data),
+    update: (id, data) => api.put(`/integrations/whatsapp/workflows/${id}`, data),
+    delete: (id) => api.delete(`/integrations/whatsapp/workflows/${id}`),
+    test: (id, mockData) => api.post(`/integrations/whatsapp/workflows/${id}/test`, { mockData }),
 };
 
 export const guestsAPI = {

@@ -31,7 +31,8 @@ export class AuthController {
     @SkipThrottle()
     @UseGuards(JwtAuthGuard)
     @Get('me')
-    getProfile(@Request() req) {
-        return req.user;
+    async getProfile(@Request() req) {
+        const user = await this.authService.getMe(req.user.sub || req.user.id);
+        return user;
     }
 }

@@ -98,7 +98,7 @@ export function GuestRequests() {
                                         )}
 
                                         <div className="flex items-center gap-2 pt-2 text-xs text-slate-400">
-                                            <span className="capitalize">{req.department === 'housekeeping' ? 'Kat Hizmetleri' : req.department}</span>
+                                            <span className="capitalize">{req.department}</span>
                                             <span>•</span>
                                             <span>İşlem No: #{req.id.slice(0, 4)}</span>
                                         </div>

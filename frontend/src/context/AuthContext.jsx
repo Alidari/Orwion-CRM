@@ -133,6 +133,7 @@ export function AuthProvider({ children }) {
             isInitialized,
             setIsInitialized,
             activeModules: user?.activeModules || [],
+            allowedModules: user?.allowedModules || null,
         }}>
             {children}
         </AuthContext.Provider>

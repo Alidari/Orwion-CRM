@@ -40,16 +40,24 @@ describe('Guest Portal (e2e)', () => {
             data: {
                 id: uuidv4(),
                 name: 'E2E Guest',
-                roomNumber: '999',
                 companyId: company.id,
+            }
+        });
+
+        await prisma.guestReservation.create({
+            data: {
+                guestId: guest.id,
+                roomNumber: '999',
                 checkInDate: new Date(),
-                welcomeSent: false
+                status: 'active',
+                companyId: company.id,
             }
         });
     });
 
     afterAll(async () => {
         await prisma.guestRequest.deleteMany({ where: { roomNumber: '999' } });
+        await prisma.guestReservation.deleteMany({ where: { guestId: guest.id } });
         await prisma.guest.delete({ where: { id: guest.id } });
         await prisma.company.delete({ where: { id: company.id } });
         await app.close();

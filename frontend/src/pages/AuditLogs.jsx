@@ -22,6 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 // --- Human-readable Turkish labels ---
 const ENTITY_LABELS = {
     Guest: 'Misafir',
+    GuestReservation: 'Misafir Rezervasyonu',
     GuestRequest: 'Misafir İsteği',
     Ticket: 'Servis Talebi',
     Reservation: 'Rezervasyon',
@@ -39,6 +40,9 @@ const ENTITY_LABELS = {
     SurveyQuestion: 'Anket Sorusu',
     WhatsappTemplate: 'WhatsApp Şablonu',
     WhatsappRule: 'WhatsApp Kuralı',
+    WhatsappWorkflow: 'WhatsApp Akışı',
+    WhatsappWorkflowStep: 'WhatsApp Akış Adımı',
+    Department: 'Departman',
 };
 
 const ACTION_CONFIG = {

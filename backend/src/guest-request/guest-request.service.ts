@@ -8,6 +8,7 @@ import { NotificationService } from '../notification/notification.service';
 import { TenantHelper } from '../common/utils/tenant-helper';
 import { WhatsappService } from '../integrations/whatsapp/whatsapp.service';
 import { TranslationService } from '../integrations/llm/translation.service';
+import { WorkflowService } from '../integrations/whatsapp/workflow.service';
 
 @Injectable()
 export class GuestRequestService {
@@ -17,6 +18,7 @@ export class GuestRequestService {
         private whatsappService: WhatsappService,
         private translationService: TranslationService,
         private configService: ConfigService,
+        private workflowService: WorkflowService,
     ) { }
 
     async create(data: any, user: any): Promise<GuestRequest> {
@@ -55,6 +57,26 @@ export class GuestRequestService {
             );
         }
 
+        // 3. Trigger REQUEST_CREATED workflow
+        try {
+            await this.workflowService.executeForEvent(
+                request.companyId,
+                'REQUEST_CREATED',
+                {
+                    guestName: request.guestName,
+                    roomNumber: request.roomNumber,
+                    department: request.department,
+                    priority: request.priority,
+                    message: request.originalMessage || '',
+                    source: request.source || 'manual',
+                },
+                request.guestPhone || undefined,
+                request.id,
+            );
+        } catch (error) {
+            console.error('Workflow execution failed for REQUEST_CREATED:', error);
+        }
+
         if (request.assignedToId) {
             await this.notificationService.create({
                 userId: request.assignedToId,
@@ -67,8 +89,8 @@ export class GuestRequestService {
         return DataMapper.mapToFrontend(request);
     }
 
-    async findAll(query: any, user: any): Promise<any[]> {
-        const { status, department, priority } = query;
+    async findAll(query: any, user: any): Promise<any> {
+        const { status, department, priority, search, page, limit, sortBy, sortOrder } = query;
         const where: Prisma.GuestRequestWhereInput = {};
 
         // Multi-tenancy isolation
@@ -83,7 +105,7 @@ export class GuestRequestService {
             if (user.roomNumber) {
                 where.roomNumber = user.roomNumber;
             } else {
-                return []; // Guests MUST have room number
+                return []; // Guests MUST have room number — flat array for backward compat
             }
         }
 
@@ -97,13 +119,44 @@ export class GuestRequestService {
             where.priority = priority;
         }
 
-        const results = await this.prisma.guestRequest.findMany({
-            where,
-            include: { assignedTo: true, company: { select: { name: true } } },
-            orderBy: { createdAt: 'desc' },
-        });
+        // Search across guest name, room number, and message
+        if (search && search.trim()) {
+            const s = search.trim();
+            where.OR = [
+                { guestName: { contains: s, mode: 'insensitive' } },
+                { roomNumber: { contains: s, mode: 'insensitive' } },
+                { originalMessage: { contains: s, mode: 'insensitive' } },
+            ];
+        }
 
-        return DataMapper.mapToFrontend(results);
+        // Sorting
+        const validSortFields = ['createdAt', 'guestName', 'roomNumber', 'department', 'priority', 'status'];
+        const orderField = validSortFields.includes(sortBy) ? sortBy : 'createdAt';
+        const orderDir = sortOrder === 'asc' ? 'asc' : 'desc';
+
+        // Pagination
+        const pageNum = Math.max(1, parseInt(page) || 1);
+        const pageSize = Math.min(100, Math.max(1, parseInt(limit) || 20));
+        const skip = (pageNum - 1) * pageSize;
+
+        const [results, total] = await Promise.all([
+            this.prisma.guestRequest.findMany({
+                where,
+                include: { assignedTo: true, company: { select: { name: true } } },
+                orderBy: { [orderField]: orderDir },
+                skip,
+                take: pageSize,
+            }),
+            this.prisma.guestRequest.count({ where }),
+        ]);
+
+        return {
+            data: DataMapper.mapToFrontend(results),
+            total,
+            page: pageNum,
+            limit: pageSize,
+            totalPages: Math.ceil(total / pageSize),
+        };
     }
 
     /**
@@ -212,6 +265,25 @@ export class GuestRequestService {
                 request.guestPhone,
                 `Sayın ${request.guestName}, talebiniz çözümlenmiştir.${resNote} Detay: ${trackingUrl} İyi tatiller dileriz. 🌟`
             );
+
+            // Trigger REQUEST_RESOLVED workflow
+            try {
+                await this.workflowService.executeForEvent(
+                    request.companyId,
+                    'REQUEST_RESOLVED',
+                    {
+                        guestName: request.guestName,
+                        roomNumber: request.roomNumber,
+                        department: request.department,
+                        resolutionNotes: data.resolutionNotes || '',
+                        trackingUrl,
+                    },
+                    request.guestPhone,
+                    request.id,
+                );
+            } catch (error) {
+                console.error('Workflow execution failed for REQUEST_RESOLVED:', error);
+            }
         }
 
         return request;

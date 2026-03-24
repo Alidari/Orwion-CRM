@@ -3,9 +3,12 @@ import { ProposalService } from './proposal.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import * as Express from 'express';
+import { Modules } from '../auth/decorators/modules.decorator';
+import { ModulesGuard } from '../auth/guards/modules.guard';
 
 @Controller('proposals')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, ModulesGuard)
+@Modules('it-consulting')
 export class ProposalController {
     constructor(private readonly proposalService: ProposalService) { }
 

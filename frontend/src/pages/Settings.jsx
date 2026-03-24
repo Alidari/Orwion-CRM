@@ -7,26 +7,187 @@ import { Label } from '../components/ui/label';
 import { Button } from '../components/ui/button';
 import { Textarea } from '../components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../components/ui/accordion';
+import { Switch } from '../components/ui/switch';
+import { Badge } from '../components/ui/badge';
 import { toast } from 'sonner';
-import { Loader2, Save, Building2, Image as ImageIcon, ShieldCheck, MessageSquare, Upload, XCircle, Info, Sun, Moon, Monitor, Bell, BellOff } from 'lucide-react';
+import { Loader2, Save, Building2, Image as ImageIcon, ShieldCheck, MessageSquare, Upload, XCircle, Info, Sun, Moon, Monitor, Bell, BellOff, ChevronRight, ChevronDown, ArrowLeft, Plus } from 'lucide-react';
 import { companiesAPI, authAPI, uploadAPI } from '../lib/api';
 import WhatsappSettings from '../components/admin/WhatsappSettings';
 import { useTheme } from 'next-themes';
 
-const AVAILABLE_MODULES = [
-    { id: 'tickets', label: 'Servis Talepleri' },
-    { id: 'assets', label: 'Varlık Yönetimi' },
-    { id: 'proposals', label: 'Teklifler' },
-    { id: 'crm', label: 'CRM' },
-    { id: 'inventory', label: 'Envanter' },
-    { id: 'surveys', label: 'Anketler' },
-    { id: 'service-forms', label: 'Servis Formları' },
-    { id: 'menu', label: 'Menü' },
+export const AVAILABLE_MODULES = [
+    { id: 'dashboard', label: 'Dashboard & Raporlar' },
+    {
+        id: 'it-consulting', label: 'IT Danışmanlık',
+        children: [
+            { id: 'tickets', label: 'Servis Talepleri' },
+            { id: 'assets', label: 'Varlık Yönetimi' },
+            { id: 'proposals', label: 'Teklifler' },
+            { id: 'service-forms', label: 'Servis Formları' },
+        ]
+    },
+    {
+        id: 'crm', label: 'CRM (Konaklama & Misafir)',
+        children: [
+            { id: 'crm-guests', label: 'Misafir Profilleri' },
+            { id: 'crm-conversations', label: 'WhatsApp Mesajları' },
+            { id: 'crm-requests', label: 'Talepler & Departmanlar' },
+        ]
+    },
+    { id: 'guest-services', label: 'Hizmet Talepleri' },
     { id: 'bar-stock', label: 'Bar Stok' },
-    { id: 'guestrelation', label: 'Guest Relation' },
+    {
+        id: 'guestrelation', label: 'Guestrelation (Misafir İlişkileri)',
+        children: [
+            { id: 'guestrelation-reservations', label: 'A la Carte Rezervasyon' },
+            { id: 'surveys', label: 'Anketler' },
+            { id: 'guestrelation-reviews', label: 'Yorum Yönetimi' },
+        ]
+    },
+    { id: 'inventory', label: 'Envanter' },
+    { id: 'menu', label: 'Menü' },
     { id: 'management', label: 'Yönetim' },
-    { id: 'it-consulting', label: 'IT Danışmanlık' }
 ];
+
+// ────────── Şirket Modül Drill-down Bileşeni ──────────
+export function CompanyModuleToggles({ activeModules, onToggle }) {
+    const [viewStack, setViewStack] = useState(['root']);
+    const [slideDir, setSlideDir] = useState('none');
+
+    const currentId = viewStack[viewStack.length - 1];
+    const isOn = (id) => activeModules.includes(id);
+
+    const currentModules = currentId === 'root'
+        ? AVAILABLE_MODULES
+        : AVAILABLE_MODULES.find(m => m.id === currentId)?.children || [];
+
+    const currentParent = currentId !== 'root'
+        ? AVAILABLE_MODULES.find(m => m.id === currentId)
+        : null;
+
+    const handleBack = () => {
+        if (viewStack.length <= 1) return;
+        setSlideDir('right');
+        setTimeout(() => {
+            setViewStack(prev => prev.slice(0, -1));
+            setSlideDir('none');
+        }, 20);
+    };
+
+    const handleDrillDown = (modId) => {
+        if (!isOn(modId)) return;
+        setSlideDir('left');
+        setTimeout(() => {
+            setViewStack(prev => [...prev, modId]);
+            setSlideDir('none');
+        }, 20);
+    };
+
+    const handleToggle = (mod, checked) => {
+        onToggle(mod.id, checked);
+        // Alt modülleri olan bir ana modülü kapatınca alt modüllerini de kapat
+        if (!checked && mod.children) {
+            mod.children.forEach(child => {
+                if (isOn(child.id)) onToggle(child.id, false);
+            });
+        }
+        // Açarken, eğer ana modülse ve çocukları varsa, hepsini aç
+        if (checked && mod.children) {
+            mod.children.forEach(child => {
+                if (!isOn(child.id)) onToggle(child.id, true);
+            });
+        }
+    };
+
+    const slideClass = slideDir === 'left'
+        ? 'translate-x-4 opacity-0'
+        : slideDir === 'right'
+        ? '-translate-x-4 opacity-0'
+        : 'translate-x-0 opacity-100';
+
+    return (
+        <div className="relative">
+            {/* Header */}
+            <div className="flex items-center justify-between gap-2 mb-3 min-h-[28px]">
+                <div className="flex items-center gap-2">
+                    {viewStack.length > 1 ? (
+                        <button
+                            type="button"
+                            onClick={handleBack}
+                            className="flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors group"
+                        >
+                            <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
+                            <span>{currentParent?.label || 'Geri'}</span>
+                        </button>
+                    ) : (
+                        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Modüller</span>
+                    )}
+                </div>
+                {viewStack.length === 1 && (
+                    <Badge variant="outline" className="text-[10px] text-slate-400 bg-slate-50/80 border-slate-200">
+                        {activeModules.length} aktif
+                    </Badge>
+                )}
+            </div>
+
+            {/* Liste */}
+            <div
+                className={`transition-all duration-200 ease-out ${slideClass}`}
+                key={currentId}
+            >
+                <div className="space-y-1.5">
+                    {currentModules.map((mod) => {
+                        const isEnabled = isOn(mod.id);
+                        const hasKids = mod.children && mod.children.length > 0;
+
+                        return (
+                            <div
+                                key={mod.id}
+                                className={`flex items-center justify-between py-2.5 px-3 rounded-xl border transition-all
+                                    ${isEnabled
+                                        ? 'border-slate-150 bg-white hover:border-blue-200 hover:shadow-sm'
+                                        : 'border-transparent bg-slate-100/60 opacity-70'}`}
+                            >
+                                {/* Sol — İsim */}
+                                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                    <div className={`w-2 h-2 rounded-full shrink-0 transition-colors ${isEnabled ? 'bg-green-500' : 'bg-slate-300'}`} />
+                                    <span className={`text-[13px] leading-tight ${isEnabled ? 'text-slate-700 font-semibold' : 'text-slate-400'}`}>
+                                        {mod.label}
+                                    </span>
+                                </div>
+
+                                {/* Sağ — Switch + Ok */}
+                                <div className="flex items-center gap-2 shrink-0">
+                                    <Switch
+                                        checked={isEnabled}
+                                        onCheckedChange={(checked) => handleToggle(mod, checked)}
+                                    />
+                                    <div className="w-6 flex items-center justify-center">
+                                        {hasKids ? (
+                                            <button
+                                                type="button"
+                                                disabled={!isEnabled}
+                                                onClick={() => handleDrillDown(mod.id)}
+                                                className={`p-0.5 rounded-md transition-all
+                                                    ${isEnabled
+                                                        ? 'text-blue-500 hover:bg-blue-50 hover:text-blue-600'
+                                                        : 'text-slate-200 cursor-not-allowed'}`}
+                                                title="Alt modülleri ayarla"
+                                            >
+                                                <ChevronRight className="w-4 h-4" />
+                                            </button>
+                                        ) : null}
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        </div>
+    );
+}
 
 export default function Settings() {
     const { user, setCompanyContext, isSuperAdmin } = useAuth();
@@ -93,7 +254,6 @@ export default function Settings() {
         e.preventDefault();
         setLoading(true);
 
-        // Boş stringleri temizle (özellikle email validation hatası almamak için)
         const cleanedData = { ...companyData };
         Object.keys(cleanedData).forEach(key => {
             if (cleanedData[key] === '' && key !== 'name') {
@@ -105,7 +265,6 @@ export default function Settings() {
             await companiesAPI.update(user.companyId, cleanedData);
             toast.success('Ayarlar başarıyla kaydedildi.');
 
-            // Re-fetch user to reflect changes if needed
             authAPI.getMe().then(res => {
                 const userData = res.data;
                 localStorage.setItem('user', JSON.stringify(userData));
@@ -134,7 +293,6 @@ export default function Settings() {
         try {
             await companiesAPI.update(companyId, { activeModules: JSON.stringify(newModules) });
             setAllCompanies(prev => prev.map(c => c.id === companyId ? { ...c, activeModules: JSON.stringify(newModules) } : c));
-            toast.success(`${company.name} yetkileri güncellendi.`);
         } catch (err) {
             toast.error('Yetkiler güncellenirken hata oluştu.');
         }
@@ -143,7 +301,6 @@ export default function Settings() {
     const handleFileUpload = async (file) => {
         if (!file) return;
 
-        // Image validation
         if (!file.type.startsWith('image/')) {
             toast.error('Lütfen sadece resim dosyası yükleyin.');
             return;
@@ -231,70 +388,27 @@ export default function Settings() {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div className="space-y-2">
                                         <Label htmlFor="name">Şirket/Otel Adı <span className="text-red-500">*</span></Label>
-                                        <Input
-                                            id="name"
-                                            name="name"
-                                            value={companyData.name}
-                                            onChange={handleChange}
-                                            required
-                                            className="h-11 bg-slate-50 focus:bg-white transition-colors"
-                                        />
+                                        <Input id="name" name="name" value={companyData.name} onChange={handleChange} required className="h-11 bg-slate-50 focus:bg-white transition-colors" />
                                     </div>
-
                                     <div className="space-y-2">
                                         <Label htmlFor="email">Kurumsal E-posta</Label>
-                                        <Input
-                                            id="email"
-                                            name="email"
-                                            type="email"
-                                            value={companyData.email}
-                                            onChange={handleChange}
-                                            className="h-11 bg-slate-50 focus:bg-white transition-colors"
-                                        />
+                                        <Input id="email" name="email" type="email" value={companyData.email} onChange={handleChange} className="h-11 bg-slate-50 focus:bg-white transition-colors" />
                                     </div>
-
                                     <div className="space-y-2">
                                         <Label htmlFor="phone">Telefon Numarası</Label>
-                                        <Input
-                                            id="phone"
-                                            name="phone"
-                                            type="tel"
-                                            value={companyData.phone}
-                                            onChange={handleChange}
-                                            className="h-11 bg-slate-50 focus:bg-white transition-colors"
-                                        />
+                                        <Input id="phone" name="phone" type="tel" value={companyData.phone} onChange={handleChange} className="h-11 bg-slate-50 focus:bg-white transition-colors" />
                                     </div>
-
                                     <div className="space-y-2">
                                         <Label htmlFor="taxNumber">Vergi Numarası</Label>
-                                        <Input
-                                            id="taxNumber"
-                                            name="taxNumber"
-                                            value={companyData.taxNumber}
-                                            onChange={handleChange}
-                                            className="h-11 bg-slate-50 focus:bg-white transition-colors"
-                                        />
+                                        <Input id="taxNumber" name="taxNumber" value={companyData.taxNumber} onChange={handleChange} className="h-11 bg-slate-50 focus:bg-white transition-colors" />
                                     </div>
-
                                     <div className="space-y-2 md:col-span-2">
                                         <Label htmlFor="address">Açık Adres</Label>
-                                        <Textarea
-                                            id="address"
-                                            name="address"
-                                            rows={3}
-                                            value={companyData.address}
-                                            onChange={handleChange}
-                                            className="resize-none bg-slate-50 focus:bg-white transition-colors"
-                                        />
+                                        <Textarea id="address" name="address" rows={3} value={companyData.address} onChange={handleChange} className="resize-none bg-slate-50 focus:bg-white transition-colors" />
                                     </div>
                                 </div>
-
                                 <div className="flex justify-end pt-4 border-t border-slate-100">
-                                    <Button
-                                        type="submit"
-                                        disabled={loading}
-                                        className="bg-orwion-green hover:bg-orwion-green-hover h-11 px-8"
-                                    >
+                                    <Button type="submit" disabled={loading} className="bg-orwion-green hover:bg-orwion-green-hover h-11 px-8">
                                         {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
                                         Değişiklikleri Kaydet
                                     </Button>
@@ -413,8 +527,7 @@ export default function Settings() {
                                                 : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                                                 }`}
                                         >
-                                            <div className={`p-2 rounded-lg w-fit mb-3 ${theme === value ? 'bg-orwion-green text-white' : 'bg-slate-100 text-slate-500'
-                                                }`}>
+                                            <div className={`p-2 rounded-lg w-fit mb-3 ${theme === value ? 'bg-orwion-green text-white' : 'bg-slate-100 text-slate-500'}`}>
                                                 <Icon className="w-5 h-5" />
                                             </div>
                                             <p className={`font-semibold text-sm ${theme === value ? 'text-orwion-green' : 'text-slate-700'}`}>{label}</p>
@@ -434,8 +547,7 @@ export default function Settings() {
                             <CardContent className="pt-6">
                                 <div className="flex items-center justify-between p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 transition-all">
                                     <div className="flex items-center gap-3">
-                                        <div className={`p-2 rounded-lg ${soundEnabled ? 'bg-orwion-green text-white' : 'bg-slate-100 text-slate-400'
-                                            }`}>
+                                        <div className={`p-2 rounded-lg ${soundEnabled ? 'bg-orwion-green text-white' : 'bg-slate-100 text-slate-400'}`}>
                                             {soundEnabled ? <Bell className="w-5 h-5" /> : <BellOff className="w-5 h-5" />}
                                         </div>
                                         <div>
@@ -453,11 +565,9 @@ export default function Settings() {
                                             localStorage.setItem('notificationSoundEnabled', String(next));
                                             toast.success(next ? 'Bildirim sesi açıldı' : 'Bildirim sesi kapatıldı');
                                         }}
-                                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${soundEnabled ? 'bg-orwion-green' : 'bg-slate-200'
-                                            }`}
+                                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${soundEnabled ? 'bg-orwion-green' : 'bg-slate-200'}`}
                                     >
-                                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${soundEnabled ? 'translate-x-6' : 'translate-x-1'
-                                            }`} />
+                                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${soundEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
                                     </button>
                                 </div>
                             </CardContent>
@@ -465,61 +575,68 @@ export default function Settings() {
                     </div>
                 </TabsContent>
 
-                {
-                    isSuperAdmin && (
-                        <TabsContent value="modules" className="mt-0 outline-none">
-                            <Card className="border-0 shadow-sm ring-1 ring-slate-200/50">
-                                <CardHeader className="pb-4 border-b border-slate-100">
-                                    <CardTitle className="text-lg">Otel Modül Yönetimi</CardTitle>
-                                    <CardDescription>Sisteme kayıtlı şirketlerin hangi modüllere erişebileceğini hızlıca yapılandırın.</CardDescription>
-                                </CardHeader>
-                                <CardContent className="pt-6 space-y-6">
-                                    {allCompanies.length === 0 ? (
-                                        <div className="text-center py-6 text-slate-500">Şirket bulunamadı veya yükleniyor...</div>
-                                    ) : (
-                                        allCompanies.map(company => {
-                                            let activeList = [];
-                                            try {
-                                                activeList = typeof company.activeModules === 'string' ? JSON.parse(company.activeModules) : (company.activeModules || []);
-                                            } catch (e) { }
+                {isSuperAdmin && (
+                    <TabsContent value="modules" className="mt-0 outline-none">
+                        <div className="space-y-6">
+                            {/* Yeni Otel Ekle Button */}
+                            <div className="flex justify-end">
+                                <Button
+                                    onClick={() => window.location.href = '/companies/new'}
+                                    className="bg-orwion-green hover:bg-orwion-green/90 gap-2 h-10"
+                                >
+                                    <Plus className="w-4 h-4" /> Yeni Otel Ekle
+                                </Button>
+                            </div>
+                            {allCompanies.length === 0 ? (
+                                <Card className="border-0 shadow-sm ring-1 ring-slate-200/50">
+                                    <CardContent className="py-12 text-center text-slate-500">
+                                        <Building2 className="w-10 h-10 mx-auto mb-3 text-slate-300" />
+                                        <p className="font-medium">Şirket bulunamadı veya yükleniyor...</p>
+                                    </CardContent>
+                                </Card>
+                            ) : (
+                                allCompanies.map(company => {
+                                    let activeList = [];
+                                    try {
+                                        activeList = typeof company.activeModules === 'string' ? JSON.parse(company.activeModules) : (company.activeModules || []);
+                                    } catch (e) { }
 
-                                            return (
-                                                <div key={company.id} className="border border-slate-200 rounded-lg p-5 bg-slate-50">
-                                                    <div className="flex items-center gap-3 mb-4 border-b border-slate-200 pb-3">
-                                                        <Building2 className="w-5 h-5 text-indigo-500" />
-                                                        <h4 className="font-heading font-semibold text-slate-800">{company.name}</h4>
-                                                        <span className="text-xs px-2 py-1 bg-slate-200 text-slate-600 rounded ml-auto">ID: {company.id.substring(0, 8)}...</span>
+                                    return (
+                                        <Accordion key={company.id} type="single" collapsible>
+                                            <AccordionItem value={company.id} className="border-0 shadow-sm ring-1 ring-slate-200/50 rounded-lg overflow-hidden">
+                                                <AccordionTrigger className="hover:no-underline px-5 py-4 bg-white hover:bg-slate-50/50 transition-colors [&[data-state=open]]:border-b [&[data-state=open]]:border-slate-100">
+                                                    <div className="flex items-center gap-3 flex-1">
+                                                        <div className="p-2 bg-indigo-50 rounded-lg">
+                                                            <Building2 className="w-5 h-5 text-indigo-500" />
+                                                        </div>
+                                                        <div className="text-left">
+                                                            <p className="text-sm font-semibold text-slate-800">{company.name}</p>
+                                                            <p className="text-[11px] text-slate-400 mt-0.5">ID: {company.id.substring(0, 8)}...</p>
+                                                        </div>
+                                                        <Badge variant="outline" className="ml-auto mr-2 text-[10px] text-slate-500 bg-slate-50">
+                                                            {activeList.length} modül aktif
+                                                        </Badge>
                                                     </div>
-                                                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                                                        {AVAILABLE_MODULES.map(mod => {
-                                                            const isChecked = activeList.includes(mod.id);
-                                                            return (
-                                                                <label key={mod.id} className="flex items-center gap-2 cursor-pointer p-2 rounded hover:bg-slate-100 transition-colors">
-                                                                    <input
-                                                                        type="checkbox"
-                                                                        checked={isChecked}
-                                                                        onChange={(e) => toggleCompanyModule(company.id, mod.id, e.target.checked)}
-                                                                        className="w-4 h-4 text-orwion-green rounded border-slate-300 focus:ring-orwion-green"
-                                                                    />
-                                                                    <span className="text-sm text-slate-700">{mod.label}</span>
-                                                                </label>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                </div>
-                                            );
-                                        })
-                                    )}
-                                </CardContent>
-                            </Card>
-                        </TabsContent>
-                    )
-                }
+                                                </AccordionTrigger>
+                                                <AccordionContent className="px-5 pt-4 pb-5">
+                                                    <CompanyModuleToggles
+                                                        activeModules={activeList}
+                                                        onToggle={(moduleId, checked) => toggleCompanyModule(company.id, moduleId, checked)}
+                                                    />
+                                                </AccordionContent>
+                                            </AccordionItem>
+                                        </Accordion>
+                                    );
+                                })
+                            )}
+                        </div>
+                    </TabsContent>
+                )}
 
                 <TabsContent value="whatsapp" className="mt-0 outline-none">
                     <WhatsappSettings />
                 </TabsContent>
-            </Tabs >
-        </div >
+            </Tabs>
+        </div>
     );
 }

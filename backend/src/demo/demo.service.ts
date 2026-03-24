@@ -168,6 +168,7 @@ export class DemoService {
             where: { bar: { companyId } },
         });
         await this.prisma.bar.deleteMany({ where: { companyId } });
+        await this.prisma.department.deleteMany({ where: { companyId } });
         await this.prisma.inventoryItem.deleteMany({ where: { companyId } });
         await this.prisma.asset.deleteMany({ where: { companyId } });
         await this.prisma.menuItem.deleteMany({ where: { companyId } });

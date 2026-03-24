@@ -15,6 +15,7 @@ import Proposals from './pages/Proposals';
 import ProposalForm from './pages/ProposalForm';
 import Companies from './pages/Companies';
 import CompanyForm from './pages/CompanyForm';
+import CompanyWizard from './pages/CompanyWizard';
 import Users from './pages/Users';
 import ServiceForms from './pages/ServiceForms';
 import Notifications from './pages/Notifications';
@@ -60,6 +61,32 @@ function ProtectedRoute({ children }) {
 
     if (isGuest) {
         return <Navigate to="/guest/dashboard" replace />;
+    }
+
+    return <Layout>{children}</Layout>;
+}
+
+function SuperAdminRoute({ children }) {
+    const { isAuthenticated, loading, isSuperAdmin, isGuest } = useAuth();
+
+    if (loading) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-slate-50">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-orwion-green"></div>
+            </div>
+        );
+    }
+
+    if (!isAuthenticated) {
+        return <Navigate to="/login" replace />;
+    }
+
+    if (isGuest) {
+        return <Navigate to="/guest/dashboard" replace />;
+    }
+
+    if (!isSuperAdmin) {
+        return <Navigate to="/dashboard" replace />;
     }
 
     return <Layout>{children}</Layout>;
@@ -148,9 +175,9 @@ function AppRoutes() {
             <Route path="/proposals/new" element={<ProtectedRoute><ProposalForm /></ProtectedRoute>} />
             <Route path="/proposals/:id" element={<ProtectedRoute><ProposalForm /></ProtectedRoute>} />
 
-            <Route path="/companies" element={<ProtectedRoute><Companies /></ProtectedRoute>} />
-            <Route path="/companies/new" element={<ProtectedRoute><CompanyForm /></ProtectedRoute>} />
-            <Route path="/companies/:id" element={<ProtectedRoute><CompanyForm /></ProtectedRoute>} />
+            <Route path="/companies" element={<SuperAdminRoute><Companies /></SuperAdminRoute>} />
+            <Route path="/companies/new" element={<SuperAdminRoute><CompanyWizard /></SuperAdminRoute>} />
+            <Route path="/companies/:id" element={<SuperAdminRoute><CompanyForm /></SuperAdminRoute>} />
 
             <Route path="/users" element={<ProtectedRoute><Users /></ProtectedRoute>} />
 
@@ -197,7 +224,7 @@ function App() {
                 <AuthProvider>
                     <AppRoutes />
                     <PwaInstallPrompt />
-                    <Toaster position="top-right" richColors />
+                    <Toaster position="top-right" richColors closeButton />
                 </AuthProvider>
             </BrowserRouter>
         </ThemeProvider>

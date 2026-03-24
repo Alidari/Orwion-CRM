@@ -21,9 +21,16 @@ async function main() {
             data: {
                 companyId: company.id,
                 name: 'Webhook Test Misafiri',
-                roomNumber: 'W-100',
                 phone: '905551234567',
+            }
+        });
+        await prisma.guestReservation.create({
+            data: {
+                guestId: guest.id,
+                roomNumber: 'W-100',
                 checkInDate: new Date(),
+                status: 'active',
+                companyId: company.id,
             }
         });
         console.log(`Created dummy guest: ${guest.name} (${guest.id})`);

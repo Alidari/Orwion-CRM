@@ -2,9 +2,12 @@ import { Controller, Get, Post, Body, Put, Param, Delete, Query, UseGuards, Requ
 import { ReservationsService } from './reservations.service';
 import { CreateReservationDto, UpdateReservationDto } from './dto/reservation.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { Modules } from '../auth/decorators/modules.decorator';
+import { ModulesGuard } from '../auth/guards/modules.guard';
 
 @Controller('guest/reservations')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, ModulesGuard)
+@Modules('guestrelation')
 export class ReservationsController {
     constructor(private readonly reservationsService: ReservationsService) { }
 

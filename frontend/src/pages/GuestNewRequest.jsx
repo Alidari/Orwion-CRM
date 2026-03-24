@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { crmAPI } from '../lib/api';
+import { crmAPI, departmentsAPI } from '../lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -14,23 +14,57 @@ import {
     Home,
     UtilityPole,
     ConciergeBell,
-    Coffee
+    Coffee,
+    Hotel,
+    Wrench,
+    Sparkles,
+    Laptop,
+    Utensils,
+    Building,
 } from 'lucide-react';
 import { toast } from 'sonner';
+
+const ICON_MAP = {
+    Hotel, Building, Coffee, Utensils, Wrench, Sparkles, Laptop,
+    Home, UtilityPole, ConciergeBell,
+};
+const resolveIcon = (iconName) => ICON_MAP[iconName] || Building;
 
 export function GuestNewRequest() {
     const { user } = useAuth();
     const navigate = useNavigate();
     const [message, setMessage] = useState('');
-    const [department, setDepartment] = useState('housekeeping');
+    const [department, setDepartment] = useState('');
+    const [departments, setDepartments] = useState([]);
     const [loading, setLoading] = useState(false);
 
-    const departments = [
-        { id: 'housekeeping', label: 'Kat Hizmetleri (Havlu, temizlik vb.)', icon: Home, color: 'bg-green-100 text-green-700' },
-        { id: 'technical', label: 'Teknik Servis (Klima, TV, su vb.)', icon: UtilityPole, color: 'bg-blue-100 text-blue-700' },
-        { id: 'front_desk', label: 'Resepsiyon (Bilgi, araç vb.)', icon: ConciergeBell, color: 'bg-purple-100 text-purple-700' },
-        { id: 'other', label: 'Diğer Talepler', icon: Coffee, color: 'bg-slate-100 text-slate-700' }
-    ];
+    // Fetch departments from API
+    useEffect(() => {
+        departmentsAPI.getAll().then(res => {
+            const depts = (res.data || [])
+                .filter(d => d.isActive)
+                .map(d => ({
+                    id: d.name,  // Use name as id since GuestRequest.department stores name
+                    label: d.name,
+                    icon: resolveIcon(d.icon),
+                    color: d.color ? `${d.color.replace('bg-', 'bg-').replace('-500', '-100')} ${d.color.replace('bg-', 'text-').replace('-500', '-700')}` : 'bg-slate-100 text-slate-700',
+                }));
+            // Add "Diğer" as catch-all
+            depts.push({ id: 'Genel', label: 'Diğer Talepler', icon: Coffee, color: 'bg-slate-100 text-slate-700' });
+            setDepartments(depts);
+            if (depts.length > 0) setDepartment(depts[0].id);
+        }).catch(() => {
+            // Fallback to minimal static list
+            const fallback = [
+                { id: 'Housekeeping', label: 'Kat Hizmetleri', icon: Home, color: 'bg-green-100 text-green-700' },
+                { id: 'Teknik Servis', label: 'Teknik Servis', icon: UtilityPole, color: 'bg-blue-100 text-blue-700' },
+                { id: 'Ön Büro', label: 'Resepsiyon', icon: ConciergeBell, color: 'bg-purple-100 text-purple-700' },
+                { id: 'Genel', label: 'Diğer Talepler', icon: Coffee, color: 'bg-slate-100 text-slate-700' },
+            ];
+            setDepartments(fallback);
+            setDepartment(fallback[0].id);
+        });
+    }, []);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
