@@ -2,7 +2,7 @@
 
 > **Mevcut Stack:** NestJS + PostgreSQL + Prisma + Vite + React  
 > **Güncel Durum:** %100 Tamamlandı (Core) · Yol Haritası devam ediyor  
-> **Son Güncelleme:** 2026-03-24 (23:04)
+> **Son Güncelleme:** 2026-03-24 (23:08)
 
 Bu klasör, tek büyük `MIGRATION_PLAN.md` dosyasının **modüler** ve **yönetilebilir** hale getirilmiş versiyonudur.
 
@@ -50,6 +50,7 @@ Bu klasör, tek büyük `MIGRATION_PLAN.md` dosyasının **modüler** ve **yöne
 | 41 | Guest & Reservation Model Refactoring | ✅ Tamamlandı | 2026-03-24 |
 | 42 | Header & Hotel Picker Modernizasyonu | ✅ Tamamlandı | 2026-03-24 |
 | 43 | CRM Talepler — Kanban Board Görünümü | ⏳ Planlandı | — |
+| 44 | Kullanım Kılavuzu & Bilgi Bankası | ⏳ Planlandı | — |
 
 ---
 
@@ -73,6 +74,7 @@ Bu klasör, tek büyük `MIGRATION_PLAN.md` dosyasının **modüler** ve **yöne
 | [41-guest-reservation-refactoring.md](./41-guest-reservation-refactoring.md) | Faz 41: Guest & Reservation Model Refactoring | ✅ Tamamlandı |
 | [42-header-hotel-picker-modernization.md](./42-header-hotel-picker-modernization.md) | Faz 42: Header & Hotel Picker Modernizasyonu | ✅ Tamamlandı |
 | [43-crm-kanban-board.md](./43-crm-kanban-board.md) | Faz 43: CRM Talepler — Kanban Board Görünümü | ⏳ Planlandı |
+| [44-user-manual-guide.md](./44-user-manual-guide.md) | Faz 44: Kullanım Kılavuzu & Bilgi Bankası | ⏳ Planlandı |
 
 ---
 
