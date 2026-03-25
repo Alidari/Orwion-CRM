@@ -7,6 +7,10 @@ WORKDIR /app
 COPY package.json yarn.lock ./
 COPY prisma ./prisma/
 
+# Builder'da devDependencies gerekli (nest, typescript vb.)
+# Coolify NODE_ENV=production inject edebilir, burada override ediyoruz
+ENV NODE_ENV=development
+
 # BÜTÜN paketleri (dev dahil) kur
 RUN yarn install --frozen-lockfile
 
