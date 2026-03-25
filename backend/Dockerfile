@@ -22,6 +22,8 @@ FROM node:22-alpine
 
 WORKDIR /app
 
+ENV NODE_ENV=production
+
 # Sadece çalışmak için gereken (production) paketleri kur
 COPY package.json yarn.lock ./
 COPY prisma ./prisma/
