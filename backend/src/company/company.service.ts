@@ -46,7 +46,7 @@ export class CompanyService {
                 taxNumber: companyData.taxNumber,
                 contactPerson: companyData.contactPerson,
                 logoUrl: companyData.logoUrl,
-                activeModules: companyData.activeModules || '["assets", "tickets", "proposals", "crm", "inventory", "surveys", "service-forms", "menu", "bar-stock"]',
+                activeModules: companyData.activeModules || JSON.stringify(["dashboard", "it-consulting", "tickets", "assets", "proposals", "service-forms", "crm", "crm-guests", "crm-conversations", "crm-requests", "guest-services", "bar-stock", "guestrelation", "guestrelation-reservations", "surveys", "guestrelation-reviews"]),
             },
         });
 

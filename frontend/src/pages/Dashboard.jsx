@@ -50,7 +50,8 @@ export function Dashboard() {
             setRecentTickets(ticketsRes.data.slice(0, 5));
             setExpiringAssets(assetsRes.data.slice(0, 5));
             setPendingProposals(proposalsRes.data.slice(0, 5));
-            setRecentGuestRequests((guestReqRes.data || []).slice(0, 5));
+            const guestData = Array.isArray(guestReqRes.data) ? guestReqRes.data : (guestReqRes.data?.data || []);
+            setRecentGuestRequests(guestData.slice(0, 5));
         } catch (error) {
             console.error('Dashboard data load error:', error);
         } finally {

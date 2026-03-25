@@ -48,7 +48,7 @@ model Company {
   name              String
   type              String             @default("hotel")
   logoUrl           String?
-  activeModules     String             @default("[\"assets\", \"tickets\", \"proposals\", \"crm\", \"inventory\", \"surveys\", \"service-forms\", \"menu\", \"bar-stock\"]")
+  activeModules     String             @default("[\"dashboard\", \"it-consulting\", \"tickets\", \"assets\", \"proposals\", \"service-forms\", \"crm\", \"crm-guests\", \"crm-conversations\", \"crm-requests\", \"guest-services\", \"bar-stock\", \"guestrelation\", \"guestrelation-reservations\", \"surveys\", \"guestrelation-reviews\"]")
   address           String?
   phone             String?
   email             String?

@@ -2,6 +2,7 @@ import React, { useState, useCallback, useMemo } from 'react';
 import { useSidebarConfig } from '../hooks/useSidebarConfig';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { normalizeModules, AVAILABLE_MODULES } from '../pages/Settings';
 import { notificationsAPI, companiesAPI, departmentsAPI, barStockAPI } from '../lib/api';
 import { Button } from './ui/button';
 import { ScrollArea } from './ui/scroll-area';
@@ -93,20 +94,20 @@ const adminMenuStructure = [
         label: 'Raporlar',
         icon: BarChart3,
         href: '/reports',
-        moduleId: 'dashboard', // Dashboard yetkisi olanlar görsün
+        moduleId: 'dashboard',
     },
     {
         id: 'it-consulting',
         label: 'IT Danışmanlık',
         icon: Monitor,
-        moduleId: 'it-consulting', // Ana modül tickets olarak referanslasın (veya ayrı modüller de yapılabilirdi)
+        moduleId: 'it-consulting',
         children: [
-            { href: '/tickets', label: 'Servis Talepleri', icon: Ticket, subModuleId: 'it-consulting/tickets' },
-            { href: '/assets', label: 'Varlık Yönetimi', icon: Server, subModuleId: 'it-consulting/assets' },
-            { href: '/proposals', label: 'Teklifler', icon: FileText, subModuleId: 'it-consulting/proposals' },
-            { href: '/service-forms', label: 'Servis Formları', icon: FileSignature, subModuleId: 'it-consulting/service-forms' },
+            { href: '/tickets', label: 'Servis Talepleri', icon: Ticket, subModuleId: 'tickets' },
+            { href: '/assets', label: 'Varlık Yönetimi', icon: Server, subModuleId: 'assets' },
+            { href: '/proposals', label: 'Teklifler', icon: FileText, subModuleId: 'proposals' },
+            { href: '/service-forms', label: 'Servis Formları', icon: FileSignature, subModuleId: 'service-forms' },
             { href: '/companies', label: 'Şirketler', icon: Building2, superAdminOnly: true },
-            { href: '/users', label: 'Kullanıcılar', icon: Users, subModuleId: 'it-consulting/users' },
+            { href: '/users', label: 'Kullanıcılar', icon: Users },
         ]
     },
     {
@@ -115,92 +116,18 @@ const adminMenuStructure = [
         icon: Hotel,
         moduleId: 'crm',
         children: [
-            { href: '/crm/guests', label: 'Misafirler', icon: UserCheck, subModuleId: 'crm/guests' },
-            { href: '/crm/conversations', label: 'Mesajlar', icon: MessageCircle, subModuleId: 'crm/conversations' },
-            { href: '/crm/requests', label: 'Talepler', icon: MessageSquare, subModuleId: 'crm/requests' },
+            { href: '/crm/guests', label: 'Misafirler', icon: UserCheck, subModuleId: 'crm-guests' },
+            { href: '/crm/conversations', label: 'Mesajlar', icon: MessageCircle, subModuleId: 'crm-conversations' },
+            { href: '/crm/requests', label: 'Talepler', icon: MessageSquare, subModuleId: 'crm-requests' },
             {
                 label: 'Departmanlar',
                 icon: Building,
-                subModuleId: 'crm/requests',
-                _dynamic: 'departments', // API'den doldurulacak
-                subChildren: [] // placeholder
+                subModuleId: 'crm-requests',
+                _dynamic: 'departments',
+                subChildren: []
             }
         ]
     },
-    {
-        id: 'bar-stock',
-        label: 'Bar Stok',
-        icon: Wine,
-        moduleId: 'bar-stock',
-        _dynamic: 'bars', // children API'den doldurulacak
-        children: [] // placeholder
-    },
-    {
-        id: 'guestrelation',
-        label: 'Guestrelation',
-        icon: Star,
-        moduleId: 'guestrelation',
-        children: [
-            { href: '/guest/reservations', label: 'A la Carte Rezervasyon', icon: Utensils, subModuleId: 'guestrelation/reservations' },
-            { href: '/crm/surveys', label: 'Anketler', icon: ClipboardList, subModuleId: 'guestrelation/surveys' },
-            { href: '/guest/reviews', label: 'Yorumlar', icon: Star, subModuleId: 'guestrelation/reviews' },
-        ]
-    },
-
-
-    {
-        id: 'audit-logs',
-        label: 'İşlem Geçmişi',
-        icon: History,
-        href: '/audit-logs',
-        moduleId: 'settings', // admin ve super_admin görür
-    },
-    {
-        id: 'settings',
-        label: 'Ayarlar',
-        icon: Settings,
-        href: '/settings',
-        moduleId: 'settings',
-    }
-];
-
-const customerNavItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, moduleId: 'dashboard' },
-    { href: '/tickets', label: 'Servis Talepleri', icon: Ticket, moduleId: 'it-consulting', subModuleId: 'it-consulting/tickets' },
-    { href: '/crm/requests', label: 'Hizmet Taleplerim', icon: MessageSquare, moduleId: 'guest-services' },
-    { href: '/assets', label: 'Varlıklarım', icon: Server, moduleId: 'it-consulting', subModuleId: 'it-consulting/assets' },
-    { href: '/proposals', label: 'Teklifler', icon: FileText, moduleId: 'it-consulting', subModuleId: 'it-consulting/proposals' },
-    { href: '/service-forms', label: 'Servis Formları', icon: FileSignature, moduleId: 'it-consulting', subModuleId: 'it-consulting/service-forms' },
-    {
-        id: 'guestrelation',
-        label: 'İmkanlar',
-        icon: Star,
-        moduleId: 'guestrelation',
-        children: [
-            { href: '/guest/reservations', label: 'A la Carte Rezervasyon', icon: Utensils, subModuleId: 'guestrelation/reservations' },
-            { href: '/crm/surveys', label: 'Anketler', icon: ClipboardList, subModuleId: 'guestrelation/surveys' },
-            { href: '/guest/reviews', label: 'Yorum Bırak', icon: Star, subModuleId: 'guestrelation/reviews' },
-        ]
-    },
-    { href: '/settings', label: 'Ayarlar', icon: Settings, moduleId: 'settings' },
-];
-
-const technicianMenuStructure = [
-    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, moduleId: 'dashboard' },
-    { href: '/tickets', label: 'İş Emirleri', icon: Ticket, moduleId: 'it-consulting', subModuleId: 'it-consulting/tickets' },
-    {
-        id: 'crm',
-        label: 'CRM',
-        icon: Hotel,
-        moduleId: 'crm',
-        children: [
-            { href: '/crm/guests', label: 'Misafirler', icon: UserCheck, subModuleId: 'crm/guests' },
-            { href: '/crm/conversations', label: 'Mesajlar', icon: MessageCircle, subModuleId: 'crm/conversations' },
-            { href: '/crm/requests', label: 'Talepler', icon: MessageSquare, subModuleId: 'crm/requests' },
-        ]
-    },
-    { href: '/crm/requests', label: 'Talep Listesi', icon: MessageSquare, moduleId: 'guest-services' },
-    { href: '/service-forms', label: 'Servis Formları', icon: FileSignature, moduleId: 'it-consulting', subModuleId: 'it-consulting/service-forms' },
     {
         id: 'bar-stock',
         label: 'Bar Stok',
@@ -215,15 +142,90 @@ const technicianMenuStructure = [
         icon: Star,
         moduleId: 'guestrelation',
         children: [
-            { href: '/guest/reservations', label: 'A la Carte Rezervasyon', icon: Utensils, subModuleId: 'guestrelation/reservations' },
-            { href: '/crm/surveys', label: 'Anketler', icon: ClipboardList, subModuleId: 'guestrelation/surveys' },
-            { href: '/guest/reviews', label: 'Yorumlar', icon: Star, subModuleId: 'guestrelation/reviews' },
+            { href: '/guest/reservations', label: 'A la Carte Rezervasyon', icon: Utensils, subModuleId: 'guestrelation-reservations' },
+            { href: '/crm/surveys', label: 'Anketler', icon: ClipboardList, subModuleId: 'surveys' },
+            { href: '/guest/reviews', label: 'Yorumlar', icon: Star, subModuleId: 'guestrelation-reviews' },
+        ]
+    },
+
+
+    {
+        id: 'audit-logs',
+        label: 'İşlem Geçmişi',
+        icon: History,
+        href: '/audit-logs',
+        moduleId: 'audit-logs',
+    },
+    {
+        id: 'settings',
+        label: 'Ayarlar',
+        icon: Settings,
+        href: '/settings',
+        moduleId: 'settings',
+    }
+];
+
+const customerNavItems = [
+    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, moduleId: 'dashboard' },
+    { href: '/tickets', label: 'Servis Talepleri', icon: Ticket, moduleId: 'it-consulting', subModuleId: 'tickets' },
+    { href: '/crm/requests', label: 'Hizmet Taleplerim', icon: MessageSquare, moduleId: 'guest-services' },
+    { href: '/assets', label: 'Varlıklarım', icon: Server, moduleId: 'it-consulting', subModuleId: 'assets' },
+    { href: '/proposals', label: 'Teklifler', icon: FileText, moduleId: 'it-consulting', subModuleId: 'proposals' },
+    { href: '/service-forms', label: 'Servis Formları', icon: FileSignature, moduleId: 'it-consulting', subModuleId: 'service-forms' },
+    {
+        id: 'guestrelation',
+        label: 'İmkanlar',
+        icon: Star,
+        moduleId: 'guestrelation',
+        children: [
+            { href: '/guest/reservations', label: 'A la Carte Rezervasyon', icon: Utensils, subModuleId: 'guestrelation-reservations' },
+            { href: '/crm/surveys', label: 'Anketler', icon: ClipboardList, subModuleId: 'surveys' },
+            { href: '/guest/reviews', label: 'Yorum Bırak', icon: Star, subModuleId: 'guestrelation-reviews' },
+        ]
+    },
+    { href: '/settings', label: 'Ayarlar', icon: Settings, moduleId: 'settings' },
+];
+
+const technicianMenuStructure = [
+    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, moduleId: 'dashboard' },
+    { href: '/tickets', label: 'İş Emirleri', icon: Ticket, moduleId: 'it-consulting', subModuleId: 'tickets' },
+    {
+        id: 'crm',
+        label: 'CRM',
+        icon: Hotel,
+        moduleId: 'crm',
+        children: [
+            { href: '/crm/guests', label: 'Misafirler', icon: UserCheck, subModuleId: 'crm-guests' },
+            { href: '/crm/conversations', label: 'Mesajlar', icon: MessageCircle, subModuleId: 'crm-conversations' },
+            { href: '/crm/requests', label: 'Talepler', icon: MessageSquare, subModuleId: 'crm-requests' },
+        ]
+    },
+    { href: '/crm/requests', label: 'Talep Listesi', icon: MessageSquare, moduleId: 'guest-services' },
+    { href: '/service-forms', label: 'Servis Formları', icon: FileSignature, moduleId: 'it-consulting', subModuleId: 'service-forms' },
+    {
+        id: 'bar-stock',
+        label: 'Bar Stok',
+        icon: Wine,
+        moduleId: 'bar-stock',
+        _dynamic: 'bars',
+        children: []
+    },
+    {
+        id: 'guestrelation',
+        label: 'Guestrelation',
+        icon: Star,
+        moduleId: 'guestrelation',
+        children: [
+            { href: '/guest/reservations', label: 'A la Carte Rezervasyon', icon: Utensils, subModuleId: 'guestrelation-reservations' },
+            { href: '/crm/surveys', label: 'Anketler', icon: ClipboardList, subModuleId: 'surveys' },
+            { href: '/guest/reviews', label: 'Yorumlar', icon: Star, subModuleId: 'guestrelation-reviews' },
         ]
     },
 ];
 
 // Helper to filter items based on user role, activeModules AND user-level allowedModules
-const getFilteredMenu = (user, activeModules, isSuperAdmin, allowedModules) => {
+// isSuperAdmin: false → modül filtreleme yap | isActualSuperAdmin: true → superAdminOnly öğeleri göster
+const getFilteredMenu = (user, activeModules, isSuperAdmin, allowedModules, isActualSuperAdmin) => {
     let menuBasis = [];
     if (user?.role === 'admin' || user?.role === 'super_admin') {
         menuBasis = adminMenuStructure;
@@ -233,7 +235,9 @@ const getFilteredMenu = (user, activeModules, isSuperAdmin, allowedModules) => {
         menuBasis = customerNavItems;
     }
 
-    // Super admin her şeyi görsün — filtreleme yapma
+    const realSuperAdmin = isActualSuperAdmin ?? isSuperAdmin;
+
+    // Super admin + Tüm Oteller → filtreleme yapma
     if (isSuperAdmin) {
         return menuBasis;
     }
@@ -241,8 +245,12 @@ const getFilteredMenu = (user, activeModules, isSuperAdmin, allowedModules) => {
     // Kullanıcı bazında override varsa onu kullan, yoksa otel modüllerini kullan
     const effectiveModules = allowedModules || activeModules;
 
-    // Alt sayfa girişi var mı kontrol et (örn: 'crm/guests')
-    const hasSubs = (parentId) => effectiveModules.some(m => m.startsWith(parentId + '/'));
+    // Parent'a ait child modül var mı? (AVAILABLE_MODULES'deki eşleşmeyi kullan)
+    const hasSubs = (parentId) => {
+        const parentMod = AVAILABLE_MODULES.find(m => m.id === parentId);
+        if (!parentMod?.children) return false;
+        return parentMod.children.some(c => effectiveModules.includes(c.id));
+    };
 
     return menuBasis.filter(item => {
         if (!item.moduleId) return true;
@@ -263,8 +271,8 @@ const getFilteredMenu = (user, activeModules, isSuperAdmin, allowedModules) => {
             const parentHasSubs = parentModuleId ? hasSubs(parentModuleId) : false;
 
             const filteredChildren = item.children.filter(child => {
-                // superAdminOnly olan alt öğeleri sadece super_admin görsün
-                if (child.superAdminOnly && !isSuperAdmin) return false;
+                // superAdminOnly → gerçek super admin ise göster (simülasyonda da)
+                if (child.superAdminOnly && !realSuperAdmin) return false;
                 // Alt modül kontrolü: granüler giriş varsa ona bak
                 if (parentHasSubs && child.subModuleId) {
                     return effectiveModules.includes(child.subModuleId);
@@ -451,11 +459,6 @@ export function Layout({ children }) {
         });
     }, [departments, bars]);
 
-    // Active menu items derived from role, company permissions, user-level overrides, and dynamic data
-    const activeMenuItems = useMemo(() => {
-        const filtered = getFilteredMenu(user, activeModules, isSuperAdmin, allowedModules);
-        return injectDynamicData(filtered);
-    }, [user, activeModules, isSuperAdmin, allowedModules, injectDynamicData]);
 
     React.useEffect(() => {
         if (user) {
@@ -498,6 +501,26 @@ export function Layout({ children }) {
         if (!activeCompanyId) return null;
         return companies.find(c => c.id === activeCompanyId) || null;
     }, [activeCompanyId, companies]);
+
+    // Super admin + belirli otel seçiliyse → o otelin modüllerine göre filtrele (simülasyon)
+    const selectedHotelModules = useMemo(() => {
+        if (!isSuperAdmin || !activeCompanyId || !activeCompany) return null;
+        try {
+            const raw = typeof activeCompany.activeModules === 'string'
+                ? JSON.parse(activeCompany.activeModules)
+                : (activeCompany.activeModules || []);
+            return normalizeModules(raw);
+        } catch { return null; }
+    }, [isSuperAdmin, activeCompanyId, activeCompany]);
+
+    // Active menu items derived from role, company permissions, user-level overrides, and dynamic data
+    // Super admin + "Tüm Oteller" → tüm modüller | Super admin + belirli otel → o otelin modülleri
+    const activeMenuItems = useMemo(() => {
+        const effectiveSuperAdmin = isSuperAdmin && !selectedHotelModules;
+        const effectiveModules = selectedHotelModules || activeModules;
+        const filtered = getFilteredMenu(user, effectiveModules, effectiveSuperAdmin, allowedModules, isSuperAdmin);
+        return injectDynamicData(filtered);
+    }, [user, activeModules, isSuperAdmin, allowedModules, selectedHotelModules, injectDynamicData]);
 
     const realHotels = useMemo(() => companies.filter(c => !c.isDemo), [companies]);
     const demoHotels = useMemo(() => companies.filter(c => c.isDemo), [companies]);

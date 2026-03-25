@@ -17,7 +17,8 @@ import WhatsappSettings from '../components/admin/WhatsappSettings';
 import { useTheme } from 'next-themes';
 
 export const AVAILABLE_MODULES = [
-    { id: 'dashboard', label: 'Dashboard & Raporlar' },
+    { id: 'dashboard', label: 'Dashboard', alwaysOn: true },
+    { id: 'reports', label: 'Raporlar', alwaysOn: true },
     {
         id: 'it-consulting', label: 'IT Danışmanlık',
         children: [
@@ -35,7 +36,6 @@ export const AVAILABLE_MODULES = [
             { id: 'crm-requests', label: 'Talepler & Departmanlar' },
         ]
     },
-    { id: 'guest-services', label: 'Hizmet Talepleri' },
     { id: 'bar-stock', label: 'Bar Stok' },
     {
         id: 'guestrelation', label: 'Guestrelation (Misafir İlişkileri)',
@@ -45,15 +45,55 @@ export const AVAILABLE_MODULES = [
             { id: 'guestrelation-reviews', label: 'Yorum Yönetimi' },
         ]
     },
-    { id: 'inventory', label: 'Envanter' },
-    { id: 'menu', label: 'Menü' },
-    { id: 'management', label: 'Yönetim' },
+    { id: 'audit-logs', label: 'İşlem Geçmişi', alwaysOn: true },
+    { id: 'settings', label: 'Ayarlar', alwaysOn: true },
 ];
+
+// alwaysOn modül ID'leri — her zaman aktif, kapatılamaz
+const ALWAYS_ON_IDS = new Set(AVAILABLE_MODULES.filter(m => m.alwaysOn).map(m => m.id));
+
+// ────────── Eski veritabanı verilerini normalize et ──────────
+const CHILD_TO_PARENT = {};
+AVAILABLE_MODULES.forEach(mod => {
+    if (mod.children) {
+        mod.children.forEach(child => {
+            CHILD_TO_PARENT[child.id] = mod.id;
+        });
+    }
+});
+
+// Daima aktif olması gereken temel modüller
+const ALWAYS_ACTIVE = [...ALWAYS_ON_IDS];
+
+export function normalizeModules(raw) {
+    const set = new Set(raw);
+
+    // Temel modülleri her zaman ekle
+    ALWAYS_ACTIVE.forEach(id => set.add(id));
+
+    // Eski child ID'lerden parent ID'leri çıkar
+    // Örn: tickets -> it-consulting, surveys -> guestrelation
+    raw.forEach(id => {
+        const parent = CHILD_TO_PARENT[id];
+        if (parent && !set.has(parent)) {
+            set.add(parent);
+        }
+    });
+
+    // 'crm' varsa guest-services de aktif olmalı (bağlantılı modüller)
+    if (set.has('crm') && !set.has('guest-services')) {
+        set.add('guest-services');
+    }
+
+    return Array.from(set);
+}
 
 // ────────── Şirket Modül Drill-down Bileşeni ──────────
 export function CompanyModuleToggles({ activeModules, onToggle }) {
     const [viewStack, setViewStack] = useState(['root']);
-    const [slideDir, setSlideDir] = useState('none');
+    const [animState, setAnimState] = useState('idle'); // idle | exiting | entering
+    const [animDir, setAnimDir] = useState('left'); // left (drill-down) | right (back)
+    const [pendingView, setPendingView] = useState(null);
 
     const currentId = viewStack[viewStack.length - 1];
     const isOn = (id) => activeModules.includes(id);
@@ -66,48 +106,77 @@ export function CompanyModuleToggles({ activeModules, onToggle }) {
         ? AVAILABLE_MODULES.find(m => m.id === currentId)
         : null;
 
-    const handleBack = () => {
-        if (viewStack.length <= 1) return;
-        setSlideDir('right');
+    const STAGGER_MS = 40; // her satır arası gecikme
+    const EXIT_DURATION = 180;
+    const ENTER_DURATION = 220;
+
+    const startTransition = (direction, newStack) => {
+        setAnimDir(direction);
+        setAnimState('exiting');
+        setPendingView(newStack);
+
+        // Exit süresi: tüm satırlar çıkana kadar bekle
+        const exitTotal = EXIT_DURATION + (currentModules.length * STAGGER_MS);
         setTimeout(() => {
-            setViewStack(prev => prev.slice(0, -1));
-            setSlideDir('none');
-        }, 20);
+            setViewStack(newStack);
+            setAnimState('entering');
+            // Enter süresi bittikten sonra idle'a dön
+            setTimeout(() => {
+                setAnimState('idle');
+                setPendingView(null);
+            }, ENTER_DURATION + 300);
+        }, exitTotal);
+    };
+
+    const handleBack = () => {
+        if (viewStack.length <= 1 || animState !== 'idle') return;
+        startTransition('right', viewStack.slice(0, -1));
     };
 
     const handleDrillDown = (modId) => {
-        if (!isOn(modId)) return;
-        setSlideDir('left');
-        setTimeout(() => {
-            setViewStack(prev => [...prev, modId]);
-            setSlideDir('none');
-        }, 20);
+        if (!isOn(modId) || animState !== 'idle') return;
+        startTransition('left', [...viewStack, modId]);
     };
 
     const handleToggle = (mod, checked) => {
         onToggle(mod.id, checked);
-        // Alt modülleri olan bir ana modülü kapatınca alt modüllerini de kapat
-        if (!checked && mod.children) {
-            mod.children.forEach(child => {
-                if (isOn(child.id)) onToggle(child.id, false);
-            });
-        }
-        // Açarken, eğer ana modülse ve çocukları varsa, hepsini aç
-        if (checked && mod.children) {
-            mod.children.forEach(child => {
-                if (!isOn(child.id)) onToggle(child.id, true);
-            });
-        }
     };
 
-    const slideClass = slideDir === 'left'
-        ? 'translate-x-4 opacity-0'
-        : slideDir === 'right'
-        ? '-translate-x-4 opacity-0'
-        : 'translate-x-0 opacity-100';
+    // Animasyon stilleri — her satır index'e göre gecikmeli
+    const getItemStyle = (index) => {
+        if (animState === 'idle') {
+            return { opacity: 1, transform: 'translateX(0)', transition: 'none' };
+        }
+        if (animState === 'exiting') {
+            const delay = index * STAGGER_MS;
+            const translateX = animDir === 'left' ? '-24px' : '24px';
+            return {
+                opacity: 0,
+                transform: `translateX(${translateX})`,
+                transition: `all ${EXIT_DURATION}ms cubic-bezier(0.4, 0, 0.6, 1) ${delay}ms`,
+            };
+        }
+        if (animState === 'entering') {
+            const delay = index * STAGGER_MS;
+            const fromX = animDir === 'left' ? '24px' : '-24px';
+            return {
+                animation: `moduleSlideIn ${ENTER_DURATION}ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms both`,
+                '--from-x': fromX,
+            };
+        }
+        return {};
+    };
 
     return (
-        <div className="relative">
+        <div className="relative overflow-hidden">
+            {/* Keyframes — bir kere inject et */}
+            <style>{`
+                @keyframes moduleSlideIn {
+                    from { opacity: 0; transform: translateX(var(--from-x, 24px)); }
+                    to   { opacity: 1; transform: translateX(0); }
+                }
+            `}</style>
+
             {/* Header */}
             <div className="flex items-center justify-between gap-2 mb-3 min-h-[28px]">
                 <div className="flex items-center gap-2">
@@ -132,19 +201,18 @@ export function CompanyModuleToggles({ activeModules, onToggle }) {
             </div>
 
             {/* Liste */}
-            <div
-                className={`transition-all duration-200 ease-out ${slideClass}`}
-                key={currentId}
-            >
+            <div key={currentId}>
                 <div className="space-y-1.5">
-                    {currentModules.map((mod) => {
-                        const isEnabled = isOn(mod.id);
+                    {currentModules.map((mod, index) => {
+                        const locked = mod.alwaysOn === true;
+                        const isEnabled = locked || isOn(mod.id);
                         const hasKids = mod.children && mod.children.length > 0;
 
                         return (
                             <div
                                 key={mod.id}
-                                className={`flex items-center justify-between py-2.5 px-3 rounded-xl border transition-all
+                                style={getItemStyle(index)}
+                                className={`flex items-center justify-between py-2.5 px-3 rounded-xl border transition-colors
                                     ${isEnabled
                                         ? 'border-slate-150 bg-white hover:border-blue-200 hover:shadow-sm'
                                         : 'border-transparent bg-slate-100/60 opacity-70'}`}
@@ -155,22 +223,31 @@ export function CompanyModuleToggles({ activeModules, onToggle }) {
                                     <span className={`text-[13px] leading-tight ${isEnabled ? 'text-slate-700 font-semibold' : 'text-slate-400'}`}>
                                         {mod.label}
                                     </span>
+                                    {locked && (
+                                        <span className="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-md">Sistem</span>
+                                    )}
                                 </div>
 
-                                {/* Sağ — Switch + Ok */}
+                                {/* Sağ — Switch / Kilit + Ok */}
                                 <div className="flex items-center gap-2 shrink-0">
-                                    <Switch
-                                        checked={isEnabled}
-                                        onCheckedChange={(checked) => handleToggle(mod, checked)}
-                                    />
+                                    {locked ? (
+                                        <div className="w-[36px] flex items-center justify-center" title="Sistem modülü — kapatılamaz">
+                                            <ShieldCheck className="w-4 h-4 text-green-500" />
+                                        </div>
+                                    ) : (
+                                        <Switch
+                                            checked={isEnabled}
+                                            onCheckedChange={(checked) => handleToggle(mod, checked)}
+                                        />
+                                    )}
                                     <div className="w-6 flex items-center justify-center">
                                         {hasKids ? (
                                             <button
                                                 type="button"
-                                                disabled={!isEnabled}
+                                                disabled={!isEnabled || animState !== 'idle'}
                                                 onClick={() => handleDrillDown(mod.id)}
                                                 className={`p-0.5 rounded-md transition-all
-                                                    ${isEnabled
+                                                    ${isEnabled && animState === 'idle'
                                                         ? 'text-blue-500 hover:bg-blue-50 hover:text-blue-600'
                                                         : 'text-slate-200 cursor-not-allowed'}`}
                                                 title="Alt modülleri ayarla"
@@ -285,10 +362,28 @@ export default function Settings() {
 
         let currentModules = [];
         try {
-            currentModules = typeof company.activeModules === 'string' ? JSON.parse(company.activeModules) : (company.activeModules || []);
+            const raw = typeof company.activeModules === 'string' ? JSON.parse(company.activeModules) : (company.activeModules || []);
+            currentModules = normalizeModules(raw);
         } catch (e) { }
 
-        const newModules = checked ? [...currentModules, moduleId] : currentModules.filter(id => id !== moduleId);
+        let newModules = checked ? [...currentModules, moduleId] : currentModules.filter(id => id !== moduleId);
+        // Eğer parent kapatılıyorsa, çocukları da kapat (AVAILABLE_MODULES'den bul)
+        if (!checked) {
+            const parentMod = AVAILABLE_MODULES.find(m => m.id === moduleId);
+            if (parentMod?.children) {
+                const childIds = parentMod.children.map(c => c.id);
+                newModules = newModules.filter(id => !childIds.includes(id));
+            }
+        }
+        // Eğer parent açılıyorsa, çocukları da aç
+        if (checked) {
+            const parentMod = AVAILABLE_MODULES.find(m => m.id === moduleId);
+            if (parentMod?.children) {
+                parentMod.children.forEach(c => {
+                    if (!newModules.includes(c.id)) newModules.push(c.id);
+                });
+            }
+        }
 
         try {
             await companiesAPI.update(companyId, { activeModules: JSON.stringify(newModules) });
@@ -598,7 +693,8 @@ export default function Settings() {
                                 allCompanies.map(company => {
                                     let activeList = [];
                                     try {
-                                        activeList = typeof company.activeModules === 'string' ? JSON.parse(company.activeModules) : (company.activeModules || []);
+                                        const raw = typeof company.activeModules === 'string' ? JSON.parse(company.activeModules) : (company.activeModules || []);
+                                        activeList = normalizeModules(raw);
                                     } catch (e) { }
 
                                     return (

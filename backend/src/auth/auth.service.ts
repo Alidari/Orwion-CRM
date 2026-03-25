@@ -4,6 +4,33 @@ import { PrismaService } from '../prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 
+// ────── Module normalization ──────
+// Old DB entries might lack parent group IDs; infer them from stored child IDs.
+const CHILD_TO_PARENT: Record<string, string> = {
+    tickets: 'it-consulting',
+    assets: 'it-consulting',
+    proposals: 'it-consulting',
+    'service-forms': 'it-consulting',
+    'crm-guests': 'crm',
+    'crm-conversations': 'crm',
+    'crm-requests': 'crm',
+    'guestrelation-reservations': 'guestrelation',
+    surveys: 'guestrelation',
+    'guestrelation-reviews': 'guestrelation',
+};
+const ALWAYS_ACTIVE = ['dashboard', 'reports', 'audit-logs', 'settings'];
+
+function normalizeModules(raw: string[]): string[] {
+    const set = new Set(raw);
+    ALWAYS_ACTIVE.forEach(id => set.add(id));
+    raw.forEach(id => {
+        const parent = CHILD_TO_PARENT[id];
+        if (parent) set.add(parent);
+    });
+    if (set.has('crm') && !set.has('guest-services')) set.add('guest-services');
+    return Array.from(set);
+}
+
 @Injectable()
 export class AuthService {
     constructor(
@@ -39,7 +66,7 @@ export class AuthService {
             user: {
                 ...user,
                 company_id: user.companyId,
-                activeModules: user.company?.activeModules ? JSON.parse(user.company.activeModules) : [],
+                activeModules: normalizeModules(user.company?.activeModules ? JSON.parse(user.company.activeModules) : []),
                 allowedModules: user.allowedModules ? JSON.parse(user.allowedModules) : null,
             },
         };
@@ -71,7 +98,7 @@ export class AuthService {
         return {
             ...result,
             company_id: user.companyId,
-            activeModules: user.company?.activeModules ? JSON.parse(user.company.activeModules) : [],
+            activeModules: normalizeModules(user.company?.activeModules ? JSON.parse(user.company.activeModules) : []),
             allowedModules: user.allowedModules ? JSON.parse(user.allowedModules) : null,
         };
     }

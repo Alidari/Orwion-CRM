@@ -16,6 +16,8 @@ node_modules/
 !.yarn/releases
 !.yarn/versions
 
+/backend/logs/
+
 # Testing
 /coverage
 
