@@ -57,6 +57,9 @@ export default defineConfig({
                         label: 'Orwion CRM Mobile'
                     }
                 ]
+            },
+            workbox: {
+                maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5 MiB
             }
         })
     ],
