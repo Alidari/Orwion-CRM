@@ -58,12 +58,29 @@ import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
         limit: 100,       // Genel API: 60sn'de max 100 istek
       }
     ]),
-    BullModule.forRoot({
-      redis: {
-        host: process.env.REDIS_HOST || 'localhost',
-        port: parseInt(process.env.REDIS_PORT || '6379', 10),
-      },
-    }),
+    BullModule.forRoot((() => {
+      const redisUrl = process.env.REDIS_URL;
+      if (redisUrl) {
+        // Parse full URL: redis://user:password@host:port/db
+        const parsed = new URL(redisUrl);
+        return {
+          redis: {
+            host: parsed.hostname,
+            port: parseInt(parsed.port || '6379', 10),
+            password: parsed.password || undefined,
+            username: parsed.username && parsed.username !== 'default' ? parsed.username : undefined,
+            db: parsed.pathname ? parseInt(parsed.pathname.replace('/', '') || '0', 10) : 0,
+          },
+        };
+      }
+      return {
+        redis: {
+          host: process.env.REDIS_HOST || 'localhost',
+          port: parseInt(process.env.REDIS_PORT || '6379', 10),
+          password: process.env.REDIS_PASSWORD || undefined,
+        },
+      };
+    })()),
     BullBoardModule.forRoot({
       route: '/admin/queues',
       adapter: ExpressAdapter,
