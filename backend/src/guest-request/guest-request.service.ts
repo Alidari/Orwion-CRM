@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { GuestRequest, Prisma } from '@prisma/client';
 import { DataMapper } from '../common/utils/data-mapper';
 import { ConfigService } from '@nestjs/config';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 
 import { NotificationService } from '../notification/notification.service';
 import { TenantHelper } from '../common/utils/tenant-helper';
@@ -12,6 +13,8 @@ import { WorkflowService } from '../integrations/whatsapp/workflow.service';
 
 @Injectable()
 export class GuestRequestService {
+    private genAI: GoogleGenerativeAI | null = null;
+
     constructor(
         private prisma: PrismaService,
         private notificationService: NotificationService,
@@ -19,7 +22,51 @@ export class GuestRequestService {
         private translationService: TranslationService,
         private configService: ConfigService,
         private workflowService: WorkflowService,
-    ) { }
+    ) {
+        const apiKey = this.configService.get<string>('GEMINI_API_KEY');
+        if (apiKey) this.genAI = new GoogleGenerativeAI(apiKey);
+    }
+
+    /**
+     * Generates a status update message in the guest's original language using Gemini.
+     * Falls back to a bilingual TR/EN message if AI is unavailable.
+     */
+    private async generateStatusMessage(
+        status: 'in_progress' | 'resolved',
+        guestName: string,
+        department: string,
+        trackingUrl: string,
+        originalMessage: string,
+        resolutionNotes?: string,
+    ): Promise<string> {
+        const fallbacks = {
+            in_progress: `Sayın ${guestName} / Dear ${guestName},\nTalebinize başlanmıştır. / Your request is now being handled.\nDepartman / Dept: ${department}\n📋 ${trackingUrl}`,
+            resolved: `Sayın ${guestName} / Dear ${guestName},\nTalebiniz çözümlenmiştir. / Your request has been resolved.${resolutionNotes ? `\n${resolutionNotes}` : ''}\n📋 ${trackingUrl} 🌟`,
+        };
+
+        if (!this.genAI) return fallbacks[status];
+
+        try {
+            const model = this.genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+            const statusLabel = status === 'in_progress' ? 'being handled by our team' : 'resolved';
+            const resolvedPart = status === 'resolved' && resolutionNotes ? `Resolution note: ${resolutionNotes}` : '';
+
+            const prompt = `You are a hotel concierge assistant. 
+A guest originally wrote: "${originalMessage}"
+Detect the language of that message and write a short, warm WhatsApp notification in the SAME LANGUAGE.
+The notification should say their hotel request is now ${statusLabel}.
+${resolvedPart}
+Use their name: ${guestName}.
+End with this tracking link on its own line: ${trackingUrl}
+Max 250 characters total. Plain text only, no JSON.`;
+
+            const result = await model.generateContent(prompt);
+            const text = result.response.text().trim();
+            return text || fallbacks[status];
+        } catch (e) {
+            return fallbacks[status];
+        }
+    }
 
     async create(data: any, user: any): Promise<GuestRequest> {
         // 1. Auto-translate
@@ -235,36 +282,85 @@ export class GuestRequestService {
         });
 
         if (data.assignedToId && data.assignedToId !== oldRequest?.assignedToId) {
+            // Uygulama içi bildirim
             await this.notificationService.create({
                 userId: data.assignedToId,
                 title: 'Yeni Misafir Talebi',
                 message: `${request.roomNumber} no'lu odadan yeni bir talep size atandı.`,
                 type: 'guest_request',
             });
+
+            // Atanan kişiye WhatsApp bildirimi
+            const assignedUser = await this.prisma.user.findUnique({
+                where: { id: data.assignedToId },
+                select: { name: true, phone: true },
+            });
+
+            if (assignedUser?.phone) {
+                const shortId = request.id.split('-')[0].toUpperCase();
+                const priorityEmoji = request.priority === 'high' ? '🔴' : request.priority === 'medium' ? '🟡' : '🟢';
+                const msg = [
+                    `📋 *Yeni Talep Atandı* — #${shortId}`,
+                    `👤 ${assignedUser.name || 'Ekip üyesi'}, size yeni bir talep atandı.`,
+                    ``,
+                    `Misafir: ${request.guestName} (Oda ${request.roomNumber})`,
+                    `Departman: ${request.department}`,
+                    `Öncelik: ${priorityEmoji} ${request.priority}`,
+                    `Talep: "${(request.originalMessage || '').substring(0, 100)}"`,
+                ].join('\n');
+
+                await this.whatsappService.sendMessage(assignedUser.phone, msg).catch(() => {
+                    // WhatsApp gönderilemese bile atama işlemi başarılı sayılır
+                });
+            }
         }
 
         const frontendUrl = this.configService.get('FRONTEND_URL') || 'http://localhost:3000';
         const trackingUrl = `${frontendUrl}/track/${request.trackingToken}`;
 
-        // WhatsApp Notification: in_progress
+        // WhatsApp Notification: in_progress — 24h pencere kontrolü ile
         if (data.status === 'in_progress' && oldRequest?.status !== 'in_progress' && request.guestPhone) {
-            const assignedName = data.assignedToId
-                ? (await this.prisma.user.findUnique({ where: { id: data.assignedToId }, select: { name: true } }))?.name
-                : null;
-            const assignedMsg = assignedName ? ` Görevli: ${assignedName}.` : '';
-            await this.whatsappService.sendMessage(
-                request.guestPhone,
-                `Sayın ${request.guestName}, talebinize başlanmıştır. Departman: ${request.department}.${assignedMsg} Durumu takip edin: ${trackingUrl}`
+            const msg = await this.generateStatusMessage(
+                'in_progress',
+                request.guestName,
+                request.department,
+                trackingUrl,
+                oldRequest?.originalMessage || '',
             );
+            // guestId'yi phone'dan bul (24h window kontrolü için)
+            const msgRecord = await this.prisma.whatsappMessage.findFirst({
+                where: { companyId: request.companyId },
+                orderBy: { createdAt: 'desc' },
+                select: { guestId: true },
+            });
+            if (msgRecord?.guestId) {
+                await this.whatsappService.sendMessageSmart(request.guestPhone, msg, request.companyId, msgRecord.guestId);
+            } else {
+                await this.whatsappService.sendMessage(request.guestPhone, msg);
+            }
         }
 
-        // WhatsApp Notification: resolved
+        // WhatsApp Notification: resolved — 24h pencere kontrolü ile
         if (data.status === 'resolved' && oldRequest?.status !== 'resolved' && request.guestPhone) {
-            const resNote = data.resolutionNotes ? ` Çözüm: ${data.resolutionNotes}` : '';
-            await this.whatsappService.sendMessage(
-                request.guestPhone,
-                `Sayın ${request.guestName}, talebiniz çözümlenmiştir.${resNote} Detay: ${trackingUrl} İyi tatiller dileriz. 🌟`
+            const msg = await this.generateStatusMessage(
+                'resolved',
+                request.guestName,
+                request.department,
+                trackingUrl,
+                oldRequest?.originalMessage || '',
+                data.resolutionNotes,
             );
+            const msgRecord = await this.prisma.whatsappMessage.findFirst({
+                where: { companyId: request.companyId },
+                orderBy: { createdAt: 'desc' },
+                select: { guestId: true },
+            });
+            if (msgRecord?.guestId) {
+                await this.whatsappService.sendMessageSmart(request.guestPhone, msg, request.companyId, msgRecord.guestId);
+            } else {
+                await this.whatsappService.sendMessage(request.guestPhone, msg);
+            }
+
 
             // Trigger REQUEST_RESOLVED workflow
             try {

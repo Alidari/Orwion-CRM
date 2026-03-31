@@ -77,6 +77,84 @@ export class WhatsappService {
         }
     }
 
+    /**
+     * Smart send: checks the 24-hour WhatsApp Business window.
+     * - Within 24h of last inbound → free-form sendMessage()
+     * - Beyond 24h               → sendTemplateMessage() with company's default template
+     */
+    async sendMessageSmart(
+        to: string,
+        body: string,
+        companyId: string,
+        guestId: string,
+        templateFallbackVars?: Record<string, string>,
+    ): Promise<string | null> {
+        const WINDOW_MS = 24 * 60 * 60 * 1000;
+
+        // Check last inbound message time
+        const lastInbound = await this.prisma.whatsappMessage.findFirst({
+            where: { guestId, companyId, direction: 'inbound' },
+            orderBy: { createdAt: 'desc' },
+            select: { createdAt: true },
+        });
+
+        const withinWindow = lastInbound
+            ? Date.now() - lastInbound.createdAt.getTime() < WINDOW_MS
+            : false;
+
+        if (withinWindow) {
+            this.logger.log(`[SmartSend] Within 24h window → free-form message to ${to}`);
+            return this.sendMessage(to, body, companyId, guestId);
+        }
+
+        // Outside window → find company's default approved template
+        this.logger.log(`[SmartSend] Outside 24h window → template message to ${to}`);
+        const defaultTemplate = await (this.prisma as any).whatsappTemplate.findFirst({
+            where: { companyId, isDefault: true },
+            include: {
+                translations: {
+                    where: { status: { in: ['APPROVED', 'RECEIVED', 'PENDING'] } },
+                    include: { language: true },
+                    take: 1,
+                },
+            },
+        });
+
+        if (defaultTemplate?.translations?.[0]?.twilioTemplateId) {
+            const t = defaultTemplate.translations[0];
+            const vars = templateFallbackVars || { '1': body.substring(0, 1600) };
+            return this.sendTemplateMessage(to, t.twilioTemplateId, vars, companyId, guestId, body);
+        }
+
+        // No template available — log and skip (can't send outside window without template)
+        this.logger.warn(`[SmartSend] No approved template for company ${companyId}. Cannot send outside 24h window to ${to}`);
+        return null;
+    }
+
+    /**
+     * Save an internal staff note without sending to WhatsApp.
+     * Visible in the conversation panel but flagged as internal.
+     */
+    async saveInternalMessage(
+        companyId: string,
+        guestId: string,
+        content: string,
+        authorName?: string,
+    ): Promise<void> {
+        const conversationId = await this.getOrCreateConversationId(companyId, guestId);
+        await (this.prisma as any).whatsappMessage.create({
+            data: {
+                companyId,
+                guestId,
+                conversationId,
+                direction: 'internal',
+                status: 'sent',
+                isInternal: true,
+                content: authorName ? `[${authorName}]: ${content}` : content,
+            },
+        });
+    }
+
     async sendTemplateMessage(to: string, contentSid: string, variables: Record<string, string>, companyId?: string, guestId?: string, body?: string): Promise<string | null> {
         if (!this.client) {
             this.logger.warn(`Mock sending WhatsApp Template ${contentSid} to ${to} with vars: ${JSON.stringify(variables)}`);

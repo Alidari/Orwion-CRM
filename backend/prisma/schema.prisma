@@ -512,9 +512,10 @@ model WhatsappMessage {
   companyId        String
   guestId          String
   conversationId   String?
-  direction        String   // inbound, outbound
+  direction        String   // inbound, outbound, internal
   status           String   @default("queued") // queued, sent, delivered, read, failed, received
   isReadByStaff    Boolean  @default(false) // inbound mesajlar için personel okuyunca true olur
+  isInternal       Boolean  @default(false) // staff notları — guest'e gönderilmez
   content          String   @db.Text
   templateSid      String?  // If it was a template message
   twilioMessageSid String?  @unique

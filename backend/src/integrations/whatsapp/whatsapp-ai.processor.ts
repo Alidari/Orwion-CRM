@@ -7,37 +7,37 @@ import { ConfigService } from '@nestjs/config';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { NotificationService } from '../../notification/notification.service';
 
-// Keyword fallback for when Gemini is unavailable
+// ─── Keyword fallback: sadece kategori ve öncelik tespiti ─────────────────────
 const KEYWORD_DEPARTMENT_MAP: { keywords: string[]; department: string; priority: string }[] = [
     {
-        keywords: ['klima', 'arıza', 'ariza', 'bozuk', 'çalışmıyor', 'calismiyor', 'elektrik', 'tesisat', 'su', 'sıcak', 'soğuk', 'kapı', 'kilit'],
+        keywords: ['klima', 'arıza', 'ariza', 'bozuk', 'çalışmıyor', 'calismiyor', 'elektrik', 'tesisat', 'su', 'sıcak', 'soğuk', 'kapı', 'kilit', 'fridge', 'broken', 'not working', 'doesnt work', 'heating', 'cooling', 'ac'],
         department: 'Teknik Servis',
         priority: 'high',
     },
     {
-        keywords: ['temizlik', 'temizle', 'havlu', 'çarşaf', 'banyosu', 'oda temizliği', 'housekeeping', 'yatak'],
+        keywords: ['temizlik', 'temizle', 'havlu', 'çarşaf', 'banyosu', 'oda temizliği', 'housekeeping', 'yatak', 'clean', 'towel', 'sheet'],
         department: 'Housekeeping',
         priority: 'medium',
     },
     {
-        keywords: ['yemek', 'menü', 'restoran', 'kahvaltı', 'akşam yemeği', 'oda servisi', 'sipariş', 'içecek'],
+        keywords: ['yemek', 'menü', 'restoran', 'kahvaltı', 'akşam yemeği', 'oda servisi', 'sipariş', 'içecek', 'food', 'menu', 'restaurant', 'breakfast', 'dinner', 'order', 'drink'],
         department: 'F&B',
         priority: 'medium',
     },
     {
-        keywords: ['rezervasyon', 'iptal', 'uzatma', 'check-in', 'check-out', 'çıkış', 'giriş'],
+        keywords: ['rezervasyon', 'iptal', 'uzatma', 'check-in', 'check-out', 'çıkış', 'giriş', 'reservation', 'cancel', 'extend', 'checkout'],
         department: 'Rezervasyon',
         priority: 'medium',
     },
     {
-        keywords: ['şikayet', 'sorun', 'problem', 'rahatsız', 'kötü', 'berbat', 'kabul etmiyorum', 'memnun değilim'],
+        keywords: ['şikayet', 'rahatsız', 'kötü', 'berbat', 'kabul etmiyorum', 'memnun değilim', 'complaint', 'terrible', 'awful', 'unacceptable'],
         department: 'Şikayet',
         priority: 'high',
     },
 ];
 
-const GREETING_KEYWORDS = ['merhaba', 'günaydın', 'iyi akşam', 'iyi günler', 'selam', 'hello', 'hi', 'hey', 'good morning', 'good evening'];
-const REQUEST_TRIGGER_KEYWORDS = ['yardım', 'yardim', 'lazım', 'lazim', 'istiyorum', 'bozuk', 'sorun', 'problem', 'arıza', 'talep', 'rica', 'lütfen', 'lutfen', 'help', 'please', 'need', 'request'];
+const GREETING_KEYWORDS = ['merhaba', 'günaydın', 'iyi akşam', 'iyi günler', 'selam', 'hello', 'hi', 'hey', 'good morning', 'good evening', 'guten tag', 'guten morgen', 'привет', 'добрый'];
+const REQUEST_TRIGGER_KEYWORDS = ['yardım', 'lazım', 'istiyorum', 'sorun', 'problem', 'arıza', 'talep', 'lütfen', 'help', 'please', 'need', 'request', 'issue', 'fix', 'working'];
 
 export interface WhatsappAiJobData {
     messageId: string;
@@ -96,7 +96,7 @@ export class WhatsappAiProcessor {
 
         let analysis: GeminiAnalysis | null = null;
 
-        // 1. Try Gemini AI analysis
+        // 1. Try Gemini full analysis (intent + category + reply in guest's language)
         if (this.genAI) {
             analysis = await this.analyzeWithGemini(content, guestName, roomNumber);
         }
@@ -107,14 +107,14 @@ export class WhatsappAiProcessor {
             analysis = this.analyzeWithKeywords(content);
         }
 
-        this.logger.log(`[AI Processor] Analysis result: intent=${analysis.intent}, category=${analysis.category}, priority=${analysis.priority}`);
+        this.logger.log(`[AI Processor] Analysis: intent=${analysis.intent}, category=${analysis.category}, priority=${analysis.priority}, lang=${analysis.detectedLanguage}`);
 
         // 3. Create GuestRequest if needed
         if (analysis.intent === 'guestRequest' || analysis.intent === 'complaint') {
             await this.createGuestRequest(companyId, guestId, guestName, roomNumber, content, analysis);
         }
 
-        // 4. Auto-reply for greetings
+        // 4. Auto-reply for greetings (Gemini already generated the reply in guest's language)
         if (analysis.intent === 'greeting' && analysis.shouldAutoReply && analysis.suggestedReply) {
             await this.sendAutoReply(guestId, companyId, analysis.suggestedReply);
         }
@@ -123,7 +123,8 @@ export class WhatsappAiProcessor {
     }
 
     /**
-     * Analyze message with Gemini AI — returns structured JSON analysis.
+     * Full Gemini analysis — determines intent, category, priority
+     * AND generates confirmationReply in the guest's own language.
      */
     private async analyzeWithGemini(content: string, guestName: string, roomNumber: string): Promise<GeminiAnalysis | null> {
         try {
@@ -138,43 +139,27 @@ Yanıtın SADECE aşağıdaki JSON formatında olmalıdır, başka hiçbir şey 
   "priority": "high | medium | low",
   "summary": "Talebin kısa Türkçe özeti (max 100 karakter)",
   "shouldAutoReply": true | false,
-  "suggestedReply": "Misafire gönderilebilecek kısa ve kibarca cevap, MİSAFİRİN DİLİNDE (max 200 karakter)",
+  "suggestedReply": "Greeting ise misafirin dilinde kısa karşılama (max 150 karakter), değilse boş string",
   "detectedLanguage": "Mesajın yazıldığı dil (Turkish, English, German, Russian, Arabic, vs.)",
-  "confirmationReply": "Talep alındı onay mesajı — MİSAFİRİN DİLİNDE, kısa ve samimi (max 250 karakter). Örn TR: Sayın X, talebiniz alınmıştır. Ekibimiz en kısa sürede ilgilenecektir. EN: Dear X, your request has been received. Our team will assist you shortly."
+  "confirmationReply": "Talep alındı onay mesajı — MUTLAKA MİSAFİRİN MESAJINDAKİ DİLDE, kısa ve samimi (max 200 karakter). Misafirin adını kullan. Örn TR: Sayın Ali, talebiniz alınmıştır. EN: Dear Ali, your request has been received."
 }
 
 Kurallar:
-- "arıza, bozuk, çalışmıyor, soğuk, sıcak, kırık" → intent: guestRequest, category: Teknik Servis, priority: high
-- "temizlik, havlu, çarşaf, housekeeping" → intent: guestRequest, category: Housekeeping, priority: medium  
-- "yemek, menü, oda servisi, restoran" → intent: guestRequest, category: F&B, priority: medium
-- "şikayet, kötü, berbat, memnun değil" → intent: complaint, category: Şikayet, priority: high
-- "rezervasyon, check-in, check-out, uzatma" → intent: guestRequest, category: Rezervasyon, priority: medium
-- "merhaba, günaydın, selam, iyi akşamlar" → intent: greeting, shouldAutoReply: true, priority: low
-- "teşekkür, görüşürüz, güle güle" → intent: farewell, shouldAutoReply: false, priority: low
-- Acil durumlar (yangın, sağlık, tıbbi) → priority: high, shouldAutoReply: false
-- shouldAutoReply sadece greeting için true olabilir
-- detectedLanguage: mesajın dilini otomatik algıla
-- confirmationReply: intent guestRequest veya complaint ise, misafirin DİLİNDE kibarca "talebiniz alınmıştır" mesajı üret. Misafirin adını kullan.
-- suggestedReply ve confirmationReply mutlaka misafirin mesajını yazdığı dilde olmalıdır!
+- intent guestRequest veya complaint ise confirmationReply ZORUNLU — misafirin mesaj dilinde yaz
+- shouldAutoReply SADECE greeting için true olabilir
+- detectedLanguage: mesajın dilini otomatik algıla, asla tahmin etme
+- confirmationReply ve suggestedReply MUTLAKA misafirin yazdığı dilde olmalı
 
-Misafir bilgileri:
-- Adı: ${guestName}
-- Oda: ${roomNumber}
-
+Misafir: ${guestName} | Oda: ${roomNumber}
 Mesaj: "${content}"`;
 
             const result = await model.generateContent(prompt);
             const responseText = result.response.text().trim();
 
-            // Extract JSON from response (sometimes Gemini wraps in markdown code blocks)
             const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-            if (!jsonMatch) {
-                throw new Error('No JSON found in Gemini response');
-            }
+            if (!jsonMatch) throw new Error('No JSON found in Gemini response');
 
             const parsed = JSON.parse(jsonMatch[0]) as GeminiAnalysis;
-
-            // Validate required fields
             if (!parsed.intent || !parsed.category || !parsed.priority) {
                 throw new Error('Invalid Gemini response structure');
             }
@@ -187,70 +172,79 @@ Mesaj: "${content}"`;
     }
 
     /**
-     * Keyword-based fallback analysis when Gemini is unavailable.
+     * Keyword-based fallback — only determines intent/category/priority.
+     * confirmationReply is left empty; createGuestRequest will call
+     * generateReplyWithGemini() to produce a language-aware reply.
      */
     private analyzeWithKeywords(content: string): GeminiAnalysis {
         const lower = content.toLowerCase();
 
-        // Check greeting
         if (GREETING_KEYWORDS.some(kw => lower.includes(kw))) {
             return {
-                intent: 'greeting',
-                category: 'Genel',
-                priority: 'low',
+                intent: 'greeting', category: 'Genel', priority: 'low',
                 summary: 'Misafir selamlama mesajı gönderdi',
                 shouldAutoReply: true,
                 suggestedReply: 'Merhaba! 😊 Size nasıl yardımcı olabiliriz?',
-                detectedLanguage: 'Turkish',
+                detectedLanguage: 'unknown',
                 confirmationReply: '',
             };
         }
 
-        // Check for specific department keywords
         for (const mapping of KEYWORD_DEPARTMENT_MAP) {
             if (mapping.keywords.some(kw => lower.includes(kw))) {
                 return {
-                    intent: 'guestRequest',
-                    category: mapping.department,
+                    intent: 'guestRequest', category: mapping.department,
                     priority: mapping.priority as 'high' | 'medium' | 'low',
                     summary: `${mapping.department} talebi: ${content.substring(0, 80)}`,
-                    shouldAutoReply: false,
-                    suggestedReply: '',
-                    detectedLanguage: 'Turkish',
-                    confirmationReply: `Sayın misafirimiz, talebiniz alınmıştır. ${mapping.department} ekibimiz en kısa sürede size yardımcı olacaktır. 🙏`,
+                    shouldAutoReply: false, suggestedReply: '',
+                    detectedLanguage: 'unknown', confirmationReply: '',
                 };
             }
         }
 
-        // Generic request trigger keywords
         if (REQUEST_TRIGGER_KEYWORDS.some(kw => lower.includes(kw))) {
             return {
-                intent: 'guestRequest',
-                category: 'Genel',
-                priority: 'medium',
+                intent: 'guestRequest', category: 'Genel', priority: 'medium',
                 summary: `Genel talep: ${content.substring(0, 80)}`,
-                shouldAutoReply: false,
-                suggestedReply: '',
-                detectedLanguage: 'Turkish',
-                confirmationReply: 'Sayın misafirimiz, talebiniz alınmıştır. Ekibimiz en kısa sürede ilgilenecektir. 🙏',
+                shouldAutoReply: false, suggestedReply: '',
+                detectedLanguage: 'unknown', confirmationReply: '',
             };
         }
 
-        // Default: informational / other
         return {
-            intent: 'other',
-            category: 'Genel',
-            priority: 'low',
+            intent: 'other', category: 'Genel', priority: 'low',
             summary: `Misafir mesajı: ${content.substring(0, 80)}`,
-            shouldAutoReply: false,
-            suggestedReply: '',
-            detectedLanguage: 'Turkish',
-            confirmationReply: '',
+            shouldAutoReply: false, suggestedReply: '',
+            detectedLanguage: 'unknown', confirmationReply: '',
         };
     }
 
     /**
-     * Creates a GuestRequest with AI-determined department and priority.
+     * When keyword fallback is used (confirmationReply is empty),
+     * ask Gemini to generate just the reply in the guest's language.
+     * Much simpler prompt, much faster.
+     */
+    private async generateReplyWithGemini(originalMessage: string, guestName: string): Promise<string | null> {
+        if (!this.genAI) return null;
+        try {
+            const model = this.genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+            const prompt = `You are a hotel concierge assistant. A guest sent the following message. 
+Reply ONLY with a short, warm confirmation that their request was received — in the SAME LANGUAGE as their message.
+Use their name. Max 200 characters. No JSON, just plain text.
+
+Guest name: ${guestName}
+Guest message: "${originalMessage}"`;
+
+            const result = await model.generateContent(prompt);
+            return result.response.text().trim();
+        } catch (e) {
+            this.logger.warn(`[AI Processor] generateReply fallback failed: ${e.message}`);
+            return null;
+        }
+    }
+
+    /**
+     * Creates a GuestRequest and sends AI-generated confirmation to the guest.
      */
     private async createGuestRequest(
         companyId: string,
@@ -261,12 +255,10 @@ Mesaj: "${content}"`;
         analysis: GeminiAnalysis,
     ) {
         try {
-            // Check if a recent GuestRequest for same guest was already created (dedup within 5 minutes)
+            // Dedup: skip if same guest created a request within 5 minutes
             const recentRequest = await this.prisma.guestRequest.findFirst({
                 where: {
-                    companyId,
-                    guestName,
-                    roomNumber,
+                    companyId, guestName, roomNumber,
                     source: 'whatsapp',
                     createdAt: { gte: new Date(Date.now() - 5 * 60 * 1000) },
                 },
@@ -274,11 +266,10 @@ Mesaj: "${content}"`;
             });
 
             if (recentRequest) {
-                this.logger.log(`[AI Processor] Skipping duplicate GuestRequest for guest ${guestName} (recent: ${recentRequest.id})`);
+                this.logger.log(`[AI Processor] Skipping duplicate GuestRequest for ${guestName} (recent: ${recentRequest.id})`);
                 return;
             }
 
-            // Fetch guest phone for the request record
             const guest = await this.prisma.guest.findUnique({
                 where: { id: guestId },
                 select: { phone: true },
@@ -286,8 +277,7 @@ Mesaj: "${content}"`;
 
             const guestRequest = await this.prisma.guestRequest.create({
                 data: {
-                    guestName,
-                    roomNumber,
+                    guestName, roomNumber,
                     guestPhone: guest?.phone || null,
                     originalMessage,
                     department: analysis.category,
@@ -299,19 +289,16 @@ Mesaj: "${content}"`;
                 },
             });
 
-            this.logger.log(`[AI Processor] Created GuestRequest ${guestRequest.id} — dept: ${analysis.category}, priority: ${analysis.priority}`);
+            this.logger.log(`[AI Processor] Created GuestRequest ${guestRequest.id} — dept: ${analysis.category}`);
 
-            // ── Şirketin admin/manager kullanıcılarına bildirim gönder ──────
+            // Notify staff
             const staffUsers = await this.prisma.user.findMany({
-                where: {
-                    companyId,
-                    role: { in: ['admin', 'manager', 'superadmin', 'super_admin', 'hotel_manager'] },
-                },
+                where: { companyId, role: { in: ['admin', 'manager', 'superadmin', 'super_admin', 'hotel_manager'] } },
                 select: { id: true },
             });
 
-            const priorityLabel = analysis.priority === 'high' ? '🔴 Yüksek' :
-                analysis.priority === 'medium' ? '🟡 Orta' : '🟢 Düşük';
+            const priorityLabel = analysis.priority === 'high' ? '🔴 Yüksek'
+                : analysis.priority === 'medium' ? '🟡 Orta' : '🟢 Düşük';
 
             await Promise.all(
                 staffUsers.map(u =>
@@ -324,24 +311,28 @@ Mesaj: "${content}"`;
                 )
             );
 
-            this.logger.log(`[AI Processor] Sent notifications to ${staffUsers.length} staff user(s)`);
+            this.logger.log(`[AI Processor] Notified ${staffUsers.length} staff`);
 
-            // ── Misafire WhatsApp onay mesajı gönder (AI'ın dilinde) + tracking link ─────
-            if (analysis.confirmationReply && guest?.phone) {
+            // ── Misafire onay mesajı + tracking linki ─────────────────────
+            if (guest?.phone) {
                 try {
-                    const frontendUrl = this.configService.get('FRONTEND_URL') || 'http://localhost:3000';
-                    const trackingUrl = `${frontendUrl}/track/${guestRequest.trackingToken}`;
-                    const messageWithLink = `${analysis.confirmationReply}\n\n📋 Talebinizi takip edin: ${trackingUrl}`;
+                    // If Gemini did full analysis → use its confirmationReply (already in guest's language)
+                    // If keyword fallback → ask Gemini to generate just the reply
+                    let replyText = analysis.confirmationReply;
+                    if (!replyText) {
+                        replyText = await this.generateReplyWithGemini(originalMessage, guestName) || '';
+                    }
 
-                    await this.whatsappService.sendMessage(
-                        guest.phone,
-                        messageWithLink,
-                        companyId,
-                        guestId,
-                    );
-                    this.logger.log(`[AI Processor] Sent confirmation reply to guest ${guestName} in ${analysis.detectedLanguage || 'unknown'} language`);
+                    if (replyText) {
+                        const frontendUrl = this.configService.get('FRONTEND_URL') || 'http://localhost:3000';
+                        const trackingUrl = `${frontendUrl}/track/${guestRequest.trackingToken}`;
+                        const fullMessage = `${replyText}\n\n📋 ${trackingUrl}`;
+
+                        await this.whatsappService.sendMessage(guest.phone, fullMessage, companyId, guestId);
+                        this.logger.log(`[AI Processor] Confirmation sent to ${guestName} (lang: ${analysis.detectedLanguage})`);
+                    }
                 } catch (replyError) {
-                    this.logger.warn(`[AI Processor] Failed to send confirmation reply: ${replyError.message}`);
+                    this.logger.warn(`[AI Processor] Failed to send confirmation: ${replyError.message}`);
                 }
             }
         } catch (error) {

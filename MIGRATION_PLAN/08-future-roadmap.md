@@ -460,3 +460,49 @@ Her rapor şunları içerir:
 - [ ] Misafir, talebinin durumu değiştiğinde WhatsApp'tan bilgilendiriliyor.
 
 ---
+
+## Faz 31 — Akıllı WhatsApp Template Sistemi (AI-Driven Template Engine) 🤖📋
+
+> **Amaç:** WhatsApp Business API'nin 24 saatlik mesaj penceresinin dışına çıkıldığında (misafir 24+ saat önce son mesajını yazdıysa), AI'ın mevcut onaylı template'lere bakıp uygun olanı seçmesini; hiçbiri uygun değilse otomatik yeni bir template oluşturmasını sağlamak.
+> **Tahmini Süre:** ~2-3 gün
+
+### Problem
+
+WhatsApp Business API gereği, misafirin son mesajından 24 saat geçmişse **yalnızca Twilio/Meta onaylı template** gönderilebilir. Mevcut `sendMessageSmart()` pencereyi kontrol ediyor ancak "uygun template seç veya oluştur" mantığı henüz yok.
+
+### Hedef Akış
+
+```
+sendMessageSmart() → 24h aşıldı
+  └─ AI: Mevcut onaylı template'lere bak
+       ├─ Uygun varsa → değişkenleri doldur → gönder ✅
+       └─ Uygun yoksa → Gemini ile yeni template oluştur
+               └─ Twilio'ya draft gönder (PENDING)
+               └─ Mesajı Bull queue'da beklet
+               └─ Template onaylanınca → otomatik gönder ✅
+```
+
+### 31A — AI Template Seçici (Template Matcher)
+- [ ] **31A.1** — `TemplateMatcherService`: Gemini ile mevcut onaylı template'lerden en uygununu seçer.
+- [ ] **31A.2** — Seçilen template değişkenlerini (`{{1}}`, `{{2}}`) mesaj içeriğinden otomatik doldurur.
+
+### 31B — AI Template Oluşturucu (Template Generator)
+- [ ] **31B.1** — `TemplateGeneratorService`: Uygun template yoksa Gemini ile Twilio kurallarına uygun yeni içerik üretir.
+- [ ] **31B.2** — Üretilen template Twilio Content API'ye draft olarak gönderilir, DB'de `PENDING` kaydedilir.
+- [ ] **31B.3** — Bekleyen mesaj Bull queue'ya (delayed job) eklenir; `TemplateStatusPoller` her 30 dakikada onay kontrol eder.
+
+### 31C — Template Onay Webhook'u
+- [ ] **31C.1** — `POST /api/integrations/whatsapp/template-status` — Twilio onay bildirimi.
+- [ ] **31C.2** — `APPROVED` → DB güncellenir, bekleyen mesajlar anında gönderilir.
+- [ ] **31C.3** — `REJECTED` → Admin'e bildirim, mesaj iptal edilir.
+
+### 31D — Admin Arayüzü
+- [ ] **31D.1** — `WhatsAppTemplates.jsx`'e "AI Önerisi" butonu: mesaj metni girince Gemini taslak template üretir.
+- [ ] **31D.2** — "24h penceresi kapalı, template onayı bekleniyor" durumu admin panelinde görünür.
+
+### Kabul Kriterleri
+- [ ] 24h aşıldığında AI önce mevcut onaylı template'leri tarar, uygunsa kullanır.
+- [ ] Uygun yoksa AI yeni template oluşturur, Twilio onayı bekler, onaylanınca gönderir.
+- [ ] Bekleyen / reddedilen template durumları admin panelinde görünür.
+
+---
