@@ -130,22 +130,22 @@ export class WhatsappOutboundProcessor {
      */
     private async updateSourceModelStatus(companyId: string, sourceId: string, status: boolean) {
         try {
-            // Try updating Guest
+            // Try updating active GuestReservation (welcomeSent is on GuestReservation, not Guest)
             try {
-                await (this.prisma as any).guest.update({
-                    where: { id: sourceId },
-                    data: { welcomeSent: status }
+                const updated = await (this.prisma as any).guestReservation.updateMany({
+                    where: { guestId: sourceId, status: 'active' },
+                    data: { welcomeSent: status },
                 });
-                return;
+                if (updated.count > 0) return;
             } catch (e) {
                 // Not a guest or not found
             }
 
-            // Try updating Reservation
+            // Try updating Reservation (restaurant reservation)
             try {
                 await (this.prisma as any).reservation.update({
                     where: { id: sourceId },
-                    data: { whatsappSent: status }
+                    data: { whatsappSent: status },
                 });
             } catch (e) {
                 // Not a reservation or not found

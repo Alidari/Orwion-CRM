@@ -46,6 +46,23 @@ export class WhatsappWebhookController {
 
                 this.logger.log(`Updated message ${MessageSid} status to ${mappedStatus}`);
 
+                // ── Mesaj iletildi/okundu → GuestReservation.welcomeSent = true ──
+                const delivered = ['delivered', 'read'].includes(mappedStatus);
+                if (delivered && updatedMsg.guestId) {
+                    try {
+                        await this.prisma.guestReservation.updateMany({
+                            where: {
+                                guestId: updatedMsg.guestId,
+                                status: 'active',
+                            },
+                            data: { welcomeSent: true },
+                        });
+                        this.logger.log(`GuestReservation welcomeSent=true for guest ${updatedMsg.guestId} (${mappedStatus})`);
+                    } catch (e) {
+                        this.logger.warn(`Could not mark welcomeSent for guest ${updatedMsg.guestId}: ${e.message}`);
+                    }
+                }
+
                 // Emit real-time status update to the admin UI
                 this.gateway.emitMessageStatusUpdate(updatedMsg.companyId, MessageSid, mappedStatus);
             } catch (error) {
