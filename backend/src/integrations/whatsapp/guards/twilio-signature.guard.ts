@@ -58,24 +58,28 @@ export class TwilioSignatureGuard implements CanActivate {
         // req.body is already parsed as urlencoded via express middleware
         const params = req.body || {};
 
-        // ── DEBUG: imza uyuşmazlığını tespit etmek için ───────────────────
-        this.logger.debug(`[Signature Debug] URL used for validation : ${url}`);
-        this.logger.debug(`[Signature Debug] X-Twilio-Signature      : ${signature}`);
-        this.logger.debug(`[Signature Debug] Body params              : ${JSON.stringify(params)}`);
-        this.logger.debug(`[Signature Debug] host header              : ${req.headers['host']}`);
-        this.logger.debug(`[Signature Debug] x-forwarded-proto       : ${req.headers['x-forwarded-proto']}`);
-        this.logger.debug(`[Signature Debug] x-forwarded-host        : ${req.headers['x-forwarded-host']}`);
-        this.logger.debug(`[Signature Debug] originalUrl             : ${req.originalUrl}`);
-        // ─────────────────────────────────────────────────────────────────
+        // ── Signature doğrulama ────────────────────────────────────────────
+        this.logger.log(`[TwilioGuard] Validating signature for: ${url}`);
 
         const isValid = twilio.validateRequest(this.authToken, signature, url, params);
 
         if (!isValid) {
-            this.logger.warn(`Invalid Twilio signature for URL: ${url}`);
-            // Alternatif URL denemeleri — trailing slash veya port farkı olabilir
+            // Trailing slash ile tekrar dene (bazı proxy'ler ekleyebilir)
             const urlWithSlash = url.endsWith('/') ? url : url + '/';
             const isValidWithSlash = twilio.validateRequest(this.authToken, signature, urlWithSlash, params);
-            this.logger.warn(`[Signature Debug] With trailing slash valid: ${isValidWithSlash} (${urlWithSlash})`);
+
+            if (isValidWithSlash) {
+                this.logger.log(`[TwilioGuard] Signature valid with trailing slash: ${urlWithSlash}`);
+                return true;
+            }
+
+            // ❌ İmza geçersiz — production loglarında görünür
+            this.logger.warn(`[TwilioGuard] ❌ SIGNATURE REJECTED`);
+            this.logger.warn(`[TwilioGuard]    URL we validated : ${url}`);
+            this.logger.warn(`[TwilioGuard]    X-Twilio-Sig    : ${signature?.substring(0, 20)}...`);
+            this.logger.warn(`[TwilioGuard]    host header     : ${req.headers['host']}`);
+            this.logger.warn(`[TwilioGuard]    originalUrl     : ${req.originalUrl}`);
+            this.logger.warn(`[TwilioGuard]    Hint: APP_URL env must match the URL Twilio sends callbacks to`);
             throw new UnauthorizedException('Invalid Twilio signature.');
         }
 

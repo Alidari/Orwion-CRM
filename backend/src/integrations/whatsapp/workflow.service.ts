@@ -218,7 +218,7 @@ export class WorkflowService {
                         delay: delayMs,
                         attempts: 5,
                         backoff: { type: 'exponential', delay: 10000 },
-                        removeOnComplete: true,
+                        removeOnComplete: { count: 50 },
                     });
 
                     this.logger.log(`Queued template message (delay: ${delayMs}ms) for ${toPhone}`);

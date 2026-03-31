@@ -311,7 +311,7 @@ export class WhatsappTemplateService {
         }, {
             attempts: 5,
             backoff: { type: 'exponential', delay: 10000 },
-            removeOnComplete: true
+            removeOnComplete: { count: 50 }
         });
 
         this.logger.log(`Outbound message queued for event ${eventName} to ${toPhone}`);

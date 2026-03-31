@@ -46,6 +46,7 @@ export function CRMGuests() {
     const { activeCompanyId } = useAuth();
     const [guests, setGuests] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -109,6 +110,7 @@ export function CRMGuests() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setSaving(true);
         try {
             if (isEdit) {
                 await api.patch(`/crm/guests/${selectedGuest.id}`, formData);
@@ -122,6 +124,8 @@ export function CRMGuests() {
             fetchGuests();
         } catch (error) {
             toast.error(error.response?.data?.detail || 'İşlem başarısız');
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -694,8 +698,12 @@ export function CRMGuests() {
                             <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
                                 İptal
                             </Button>
-                            <Button type="submit" className="bg-orwion-green hover:bg-orwion-green/90" data-testid="submit-guest">
-                                {isEdit ? 'Güncelle' : 'Ekle ve Mesaj Gönder'}
+                            <Button type="submit" className="bg-orwion-green hover:bg-orwion-green/90" data-testid="submit-guest" disabled={saving}>
+                                {saving ? (
+                                    <><RefreshCw className="w-4 h-4 mr-2 animate-spin" />{isEdit ? 'Güncelleniyor...' : 'Ekleniyor...'}</>
+                                ) : (
+                                    isEdit ? 'Güncelle' : 'Ekle ve Mesaj Gönder'
+                                )}
                             </Button>
                         </DialogFooter>
                     </form>

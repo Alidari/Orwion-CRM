@@ -71,14 +71,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
                 scope.setExtra('url', request.url);
                 scope.setExtra('method', request.method);
                 scope.setExtra('body', request.body);
-                // User bilgisi varsa ekle
                 const user = (request as any).user;
                 if (user) {
-                    scope.setUser({
-                        id: user.sub,
-                        email: user.email,
-                        username: user.name,
-                    });
+                    scope.setUser({ id: user.sub, email: user.email, username: user.name });
                     scope.setTag('companyId', user.companyId);
                 }
                 Sentry.captureException(exception);
@@ -87,6 +82,19 @@ export class HttpExceptionFilter implements ExceptionFilter {
             this.logger.warn(
                 `${request.method} ${request.url} ${status} - ${message}`,
             );
+
+            // ─── Sentry: Twilio webhook 401'leri yapılandırma sorununa işaret eder ───
+            const isTwilioWebhook = request.url?.includes('/integrations/whatsapp/webhooks');
+            if (status === 401 && isTwilioWebhook) {
+                Sentry.withScope((scope) => {
+                    scope.setTag('type', 'twilio_webhook_auth_failure');
+                    scope.setTag('status_code', '401');
+                    scope.setExtra('url', request.url);
+                    scope.setExtra('hint', 'Check APP_URL env var — must match the URL Twilio sends callbacks to');
+                    scope.setLevel('warning');
+                    Sentry.captureException(exception);
+                });
+            }
         }
 
         response.status(status).json({
