@@ -46,6 +46,23 @@ async function bootstrap() {
   expressApp.use(require('express').json({ limit: '2mb' }));
   expressApp.use(require('express').urlencoded({ extended: true, limit: '2mb' }));
 
+  // ─── Güvenlik: Bull Board Basic Auth (/api/admin/queues) ───
+  const boardUser = process.env.BULL_BOARD_USER || 'admin';
+  const boardPass = process.env.BULL_BOARD_PASSWORD;
+  if (boardPass) {
+    expressApp.use('/api/admin/queues', (req: any, res: any, next: any) => {
+      const auth = req.headers['authorization'];
+      if (!auth || !auth.startsWith('Basic ')) {
+        res.set('WWW-Authenticate', 'Basic realm="Queue Monitor"');
+        return res.status(401).send('Authentication required');
+      }
+      const [user, pass] = Buffer.from(auth.split(' ')[1], 'base64').toString().split(':');
+      if (user === boardUser && pass === boardPass) return next();
+      res.set('WWW-Authenticate', 'Basic realm="Queue Monitor"');
+      return res.status(401).send('Invalid credentials');
+    });
+  }
+
   // Validation
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true,
