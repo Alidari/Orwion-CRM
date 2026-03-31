@@ -38,7 +38,7 @@ model Notification {
   type      String   @default("info")
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
@@ -112,7 +112,7 @@ model Asset {
   status           String   @default("active")
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
-  company          Company  @relation(fields: [companyId], references: [id])
+  company          Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   tickets          Ticket[]
 }
 
@@ -132,10 +132,10 @@ model Ticket {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   serviceForms    ServiceForm[]
-  asset           Asset?        @relation(fields: [assetId], references: [id])
-  assignedTo      User?         @relation("AssignedTo", fields: [assignedToId], references: [id])
-  company         Company       @relation(fields: [companyId], references: [id])
-  createdBy       User          @relation("CreatedBy", fields: [createdById], references: [id])
+  asset           Asset?        @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  assignedTo      User?         @relation("AssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  company         Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy       User          @relation("CreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
 
   @@index([companyId])
   @@index([assignedToId])
@@ -155,9 +155,9 @@ model ServiceForm {
   status            String    @default("draft")
   createdAt         DateTime  @default(now())
   signedAt          DateTime?
-  company           Company   @relation(fields: [companyId], references: [id])
-  technician        User      @relation(fields: [technicianId], references: [id])
-  ticket            Ticket    @relation(fields: [ticketId], references: [id])
+  company           Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  technician        User      @relation(fields: [technicianId], references: [id], onDelete: Cascade)
+  ticket            Ticket    @relation(fields: [ticketId], references: [id], onDelete: Cascade)
 }
 
 model Proposal {
@@ -173,8 +173,8 @@ model Proposal {
   status          String    @default("draft")
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
-  company         Company   @relation(fields: [companyId], references: [id])
-  createdBy       User      @relation(fields: [createdById], references: [id])
+  company         Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy       User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
 }
 
 model GuestRequest {
@@ -199,8 +199,8 @@ model GuestRequest {
   updatedAt         DateTime  @updatedAt
   resolvedAt        DateTime?
   companyId         String
-  assignedTo        User?     @relation(fields: [assignedToId], references: [id])
-  company           Company   @relation(fields: [companyId], references: [id])
+  assignedTo        User?     @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  company           Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@index([roomNumber])
   @@index([department])
@@ -227,7 +227,7 @@ model InventoryItem {
   status       String   @default("active")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
-  company      Company  @relation(fields: [companyId], references: [id])
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@index([companyId])
 }
@@ -243,7 +243,7 @@ model Bar {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   companyId String
-  company   Company    @relation(fields: [companyId], references: [id])
+  company   Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
   stocks    BarStock[]
 
 
@@ -262,7 +262,7 @@ model Department {
   order     Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  company   Company  @relation(fields: [companyId], references: [id])
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@unique([companyId, slug])
   @@index([companyId])
@@ -277,7 +277,7 @@ model BarStock {
   updatedById String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  bar         Bar      @relation(fields: [barId], references: [id])
+  bar         Bar      @relation(fields: [barId], references: [id], onDelete: Cascade)
 
   @@unique([barId, date])
   @@index([barId])
@@ -298,7 +298,7 @@ model Reservation {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   companyId    String
-  company      Company  @relation(fields: [companyId], references: [id])
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@index([date])
   @@index([companyId])
@@ -320,7 +320,7 @@ model Review {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   companyId    String
-  company      Company  @relation(fields: [companyId], references: [id])
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@index([platform])
   @@index([companyId])
@@ -337,7 +337,7 @@ model MenuItem {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   companyId    String
-  company      Company  @relation(fields: [companyId], references: [id])
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@index([restaurantId])
   @@index([companyId])
@@ -352,7 +352,7 @@ model Guest {
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   companyId       String
-  company         Company          @relation(fields: [companyId], references: [id])
+  company         Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
   reservations    GuestReservation[]
   surveyResponses SurveyResponse[]
   whatsappMessages WhatsappMessage[]
@@ -390,7 +390,7 @@ model Survey {
   companyId   String
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
-  company     Company          @relation(fields: [companyId], references: [id])
+  company     Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
   questions   SurveyQuestion[]
   responses   SurveyResponse[]
 
@@ -426,9 +426,9 @@ model SurveyResponse {
   rating     Int?
   textAnswer String?
   createdAt  DateTime       @default(now())
-  guest      Guest?         @relation(fields: [guestId], references: [id])
-  question   SurveyQuestion @relation(fields: [questionId], references: [id])
-  survey     Survey         @relation(fields: [surveyId], references: [id])
+  guest      Guest?         @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  question   SurveyQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  survey     Survey         @relation(fields: [surveyId], references: [id], onDelete: Cascade)
 
   @@index([surveyId])
   @@index([guestId])
@@ -463,7 +463,7 @@ model WhatsappTemplateTranslation {
   updatedAt        DateTime @updatedAt
 
   template         WhatsappTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
-  language         Language         @relation(fields: [languageId], references: [id], onDelete: Restrict)
+  language         Language         @relation(fields: [languageId], references: [id], onDelete: Cascade)
 
   @@unique([templateId, languageId])
   @@index([templateId])
@@ -479,8 +479,8 @@ model WhatsappRule {
   variableMapping String?        @db.Text // JSON: {"1": "guestName", "otelAdi": "hotelName"}
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
-  company      Company          @relation(fields: [companyId], references: [id])
-  template     WhatsappTemplate @relation(fields: [templateId], references: [id])
+  company      Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  template     WhatsappTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
 
   @@unique([companyId, triggerEvent])
   @@index([companyId])
@@ -543,7 +543,7 @@ model AuditLog {
   userName    String?  // Kullanıcı adı (snapshot)
   companyId   String?  // Otel izolasyonu
 
-  company     Company? @relation(fields: [companyId], references: [id])
+  company     Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   createdAt   DateTime @default(now())
 

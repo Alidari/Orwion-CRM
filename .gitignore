@@ -16,7 +16,10 @@ node_modules/
 !.yarn/releases
 !.yarn/versions
 
+# Logs
 /backend/logs/
+logs/
+*.log
 
 # Testing
 /coverage
@@ -79,18 +82,8 @@ agenthub/agents/youtube/db
 .cache/
 
 # Mobile development
-android-sdk/ frontend/node_modules/.cache/default-development/0.pack
-frontend/node_modules/.cache/default-development/0.pack
--e 
-# Environment files
-*.env
-*.env.*
-frontend/node_modules/.cache/default-development/4.pack
-frontend/node_modules/.cache/default-development/7.pack
-frontend/node_modules/.cache/default-development/2.pack
-frontend/node_modules/.cache/default-development/9.pack
-frontend/node_modules/.cache/default-development/11.pack
--e 
+android-sdk/
+
 # Environment files
 *.env
 *.env.*
