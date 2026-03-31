@@ -78,6 +78,16 @@ export class UpdateWorkflowDto {
     @IsOptional()
     triggerEvent?: string;
 
+    @ApiPropertyOptional()
+    @IsBoolean()
+    @IsOptional()
+    isDefault?: boolean;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    companyId?: string;
+
     @ApiPropertyOptional({ type: [CreateWorkflowStepDto] })
     @IsArray()
     @ValidateNested({ each: true })
