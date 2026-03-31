@@ -104,6 +104,10 @@ export class DemoSeedService {
         const bar = await this.prisma.bar.create({
             data: {
                 name: DEMO_BAR_STOCK.barName,
+                slug: 'ana-bar',
+                icon: 'Wine',
+                isActive: true,
+                order: 0,
                 location: DEMO_BAR_STOCK.barLocation,
                 companyId,
             },
