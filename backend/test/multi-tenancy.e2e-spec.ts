@@ -40,7 +40,7 @@ describe('Multi-Tenancy Isolation (e2e)', () => {
                 email: `userA-${Date.now()}@test.com`,
                 password: 'password',
                 name: 'User A',
-                role: 'user',
+                role: 'admin',
                 companyId: companyA.id,
             }
         });
@@ -50,7 +50,7 @@ describe('Multi-Tenancy Isolation (e2e)', () => {
                 email: `userB-${Date.now()}@test.com`,
                 password: 'password',
                 name: 'User B',
-                role: 'user',
+                role: 'admin',
                 companyId: companyB.id,
             }
         });
@@ -98,7 +98,9 @@ describe('Multi-Tenancy Isolation (e2e)', () => {
                 .get('/api/crm/requests')
                 .set('Authorization', `Bearer ${tokenA}`);
 
-            expect(listRes.body.some(req => req.id === res.body.id)).toBeTruthy();
+            const items = listRes.body.data ?? listRes.body;
+            expect(Array.isArray(items)).toBe(true);
+            expect(items.some((req: { id: string }) => req.id === res.body.id)).toBeTruthy();
         });
 
         it('should NOT allow userB to see userA requests', async () => {
@@ -107,8 +109,8 @@ describe('Multi-Tenancy Isolation (e2e)', () => {
                 .set('Authorization', `Bearer ${tokenB}`);
 
             expect(listRes.status).toBe(200);
-            // Should not find any requests from companyA
-            const foundA = listRes.body.find(req => req.companyId === companyA.id);
+            const itemsB = listRes.body.data ?? listRes.body;
+            const foundA = itemsB.find((req: { companyId: string }) => req.companyId === companyA.id);
             expect(foundA).toBeUndefined();
         });
 

@@ -8,7 +8,8 @@ import { AppService } from './app.service';
 import { ConfigModule } from '@nestjs/config';
 import { ClsModule, ClsService } from 'nestjs-cls';
 import { AuditLogModule } from './audit-log/audit-log.module';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { TestAwareThrottlerGuard } from './common/guards/test-aware-throttler.guard';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { UserModule } from './user/user.module';
@@ -51,13 +52,20 @@ import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
       middleware: { mount: true },
     }),
     // ─── Güvenlik: Global Rate Limiting ───
-    ThrottlerModule.forRoot([
-      {
-        name: 'default',  // @Throttle({ default: ... }) ile eşleşmesi için
-        ttl: 60000,       // 60 saniye
-        limit: 100,       // Genel API: 60sn'de max 100 istek
-      }
-    ]),
+    ThrottlerModule.forRoot({
+      // İstek anında kontrol (guard shouldSkip ile çift koruma; bazı ortamlarda env gecikmesi olabiliyor)
+      skipIf: () =>
+        process.env.NODE_ENV === 'test' ||
+        process.env.E2E_THROTTLE_OFF === '1' ||
+        process.env.E2E_THROTTLE_OFF === 'true',
+      throttlers: [
+        {
+          name: 'default', // @Throttle({ default: ... }) ile eşleşmesi için
+          ttl: 60000,
+          limit: 100,
+        },
+      ],
+    }),
     BullModule.forRoot((() => {
       const redisUrl = process.env.REDIS_URL;
       if (redisUrl) {
@@ -124,10 +132,10 @@ import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
   controllers: [AppController],
   providers: [
     AppService,
-    // ─── Güvenlik: Throttler Guard global olarak aktif ───
+    // ─── Güvenlik: Throttler Guard (test / E2E_THROTTLE_OFF iken devre dışı) ───
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: TestAwareThrottlerGuard,
     },
     {
       provide: APP_INTERCEPTOR,

@@ -25,10 +25,10 @@ describe('CompanyController (e2e)', () => {
         const registerResponse = await request(app.getHttpServer())
             .post('/api/auth/register')
             .send({
-                email: `admin-${Date.now()}@test.com`,
+                email: `superadmin-${Date.now()}@test.com`,
                 password: 'password123',
-                name: 'Admin User',
-                role: 'admin',
+                name: 'Super Admin User',
+                role: 'super_admin',
             });
 
         accessToken = registerResponse.body.access_token;

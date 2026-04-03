@@ -88,6 +88,31 @@ export function normalizeModules(raw) {
     return Array.from(set);
 }
 
+/**
+ * normalizeModules sonrası liste üzerinde tek bir anahtar değişikliği (Otel Modülleri ↔ Şirket formu aynı kurallar).
+ * Üst modül kapanınca alt modüller de silinir; açılınca altlar eklenir.
+ */
+export function applyModuleToggle(normalizedModules, moduleId, checked) {
+    const currentModules = [...normalizedModules];
+    let newModules = checked ? [...currentModules, moduleId] : currentModules.filter((id) => id !== moduleId);
+    if (!checked) {
+        const parentMod = AVAILABLE_MODULES.find((m) => m.id === moduleId);
+        if (parentMod?.children) {
+            const childIds = parentMod.children.map((c) => c.id);
+            newModules = newModules.filter((id) => !childIds.includes(id));
+        }
+    }
+    if (checked) {
+        const parentMod = AVAILABLE_MODULES.find((m) => m.id === moduleId);
+        if (parentMod?.children) {
+            parentMod.children.forEach((c) => {
+                if (!newModules.includes(c.id)) newModules.push(c.id);
+            });
+        }
+    }
+    return normalizeModules(newModules);
+}
+
 // ────────── Şirket Modül Drill-down Bileşeni ──────────
 export function CompanyModuleToggles({ activeModules, onToggle }) {
     const [viewStack, setViewStack] = useState(['root']);
@@ -366,24 +391,7 @@ export default function Settings() {
             currentModules = normalizeModules(raw);
         } catch (e) { }
 
-        let newModules = checked ? [...currentModules, moduleId] : currentModules.filter(id => id !== moduleId);
-        // Eğer parent kapatılıyorsa, çocukları da kapat (AVAILABLE_MODULES'den bul)
-        if (!checked) {
-            const parentMod = AVAILABLE_MODULES.find(m => m.id === moduleId);
-            if (parentMod?.children) {
-                const childIds = parentMod.children.map(c => c.id);
-                newModules = newModules.filter(id => !childIds.includes(id));
-            }
-        }
-        // Eğer parent açılıyorsa, çocukları da aç
-        if (checked) {
-            const parentMod = AVAILABLE_MODULES.find(m => m.id === moduleId);
-            if (parentMod?.children) {
-                parentMod.children.forEach(c => {
-                    if (!newModules.includes(c.id)) newModules.push(c.id);
-                });
-            }
-        }
+        const newModules = applyModuleToggle(currentModules, moduleId, checked);
 
         try {
             await companiesAPI.update(companyId, { activeModules: JSON.stringify(newModules) });

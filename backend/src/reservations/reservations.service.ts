@@ -33,6 +33,15 @@ export class ReservationsService {
         });
     }
 
+    async findOne(id: string, user: any) {
+        const where: any = { id };
+        TenantHelper.applyCompanyFilter(where, user);
+
+        const reservation = await this.prisma.reservation.findFirst({ where });
+        if (!reservation) throw new NotFoundException('Reservation not found');
+        return reservation;
+    }
+
     async create(dto: CreateReservationDto, user: any) {
         const reservation = await this.prisma.reservation.create({
             data: {

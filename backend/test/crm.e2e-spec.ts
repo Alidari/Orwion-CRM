@@ -83,7 +83,9 @@ describe('CrmModule (e2e)', () => {
             .set('Authorization', `Bearer ${accessToken}`)
             .expect(200)
             .then((res) => {
-                expect(Array.isArray(res.body)).toBe(true);
+                // Service returns { data: [], meta: {} }
+                expect(res.body.data).toBeDefined();
+                expect(Array.isArray(res.body.data)).toBe(true);
             });
     });
 });

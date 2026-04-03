@@ -51,6 +51,7 @@ Bu klasör, tek büyük `MIGRATION_PLAN.md` dosyasının **modüler** ve **yöne
 | 42 | Header & Hotel Picker Modernizasyonu | ✅ Tamamlandı | 2026-03-24 |
 | 43 | CRM Talepler — Kanban Board Görünümü | ⏳ Planlandı | — |
 | 44 | Kullanım Kılavuzu & Bilgi Bankası | ⏳ Planlandı | — |
+| 45 | E2E Test Altyapısı & CI/CD Pipeline | ✅ Tamamlandı | 2026-04-03 |
 
 ---
 
@@ -75,6 +76,7 @@ Bu klasör, tek büyük `MIGRATION_PLAN.md` dosyasının **modüler** ve **yöne
 | [42-header-hotel-picker-modernization.md](./42-header-hotel-picker-modernization.md) | Faz 42: Header & Hotel Picker Modernizasyonu | ✅ Tamamlandı |
 | [43-crm-kanban-board.md](./43-crm-kanban-board.md) | Faz 43: CRM Talepler — Kanban Board Görünümü | ⏳ Planlandı |
 | [44-user-manual-guide.md](./44-user-manual-guide.md) | Faz 44: Kullanım Kılavuzu & Bilgi Bankası | ⏳ Planlandı |
+| [45-e2e-testing-ci.md](./45-e2e-testing-ci.md) | Faz 45: E2E Test Altyapısı & CI/CD Pipeline | ✅ Tamamlandı |
 
 ---
 

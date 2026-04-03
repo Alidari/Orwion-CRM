@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Put, Param, Delete, Query, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Body, Put, Patch, Param, Delete, Query, UseGuards, Request } from '@nestjs/common';
 import { ReservationsService } from './reservations.service';
 import { CreateReservationDto, UpdateReservationDto } from './dto/reservation.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -21,8 +21,18 @@ export class ReservationsController {
         return this.reservationsService.create(createReservationDto, req.user);
     }
 
+    @Get(':id')
+    findOne(@Param('id') id: string, @Request() req) {
+        return this.reservationsService.findOne(id, req.user);
+    }
+
     @Put(':id')
     update(@Param('id') id: string, @Body() updateReservationDto: UpdateReservationDto, @Request() req) {
+        return this.reservationsService.update(id, updateReservationDto, req.user);
+    }
+
+    @Patch(':id')
+    patch(@Param('id') id: string, @Body() updateReservationDto: UpdateReservationDto, @Request() req) {
         return this.reservationsService.update(id, updateReservationDto, req.user);
     }
 

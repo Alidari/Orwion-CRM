@@ -84,10 +84,19 @@ describe('DepartmentsModule (e2e)', () => {
     });
 
     it('POST /api/departments - should reject duplicate slug', async () => {
+        const slug = 'duplicate-check';
+        // First creation
         await request(app.getHttpServer())
             .post('/api/departments')
             .set('Authorization', `Bearer ${accessToken}`)
-            .send({ name: 'Spa', slug: 'spa' })
+            .send({ name: 'Dup 1', slug })
+            .expect(201);
+
+        // Second creation with same slug
+        await request(app.getHttpServer())
+            .post('/api/departments')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .send({ name: 'Dup 1', slug })
             .expect(409);
     });
 

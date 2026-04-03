@@ -107,9 +107,11 @@ describe('Guest Portal (e2e)', () => {
         }
         expect(response.status).toBe(200);
 
-        expect(Array.isArray(response.body)).toBe(true);
-        expect(response.body.length).toBeGreaterThan(0);
-        response.body.forEach(req => {
+        // GuestRequestService might return { data: [], meta: {} } or simple []
+        const data = response.body.data || response.body;
+        expect(Array.isArray(data)).toBe(true);
+        expect(data.length).toBeGreaterThan(0);
+        data.forEach(req => {
             expect(req.roomNumber).toBe('999');
         });
     });

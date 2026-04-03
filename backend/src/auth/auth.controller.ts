@@ -9,7 +9,7 @@ import { Throttle, SkipThrottle } from '@nestjs/throttler';
 export class AuthController {
     constructor(private authService: AuthService) { }
 
-    // ─── Brute-Force Koruması: 60sn'de max 5 login denemesi ───
+    // ─── Brute-Force Koruması: 60sn'de max 5 login (test ortamında TestAwareThrottlerGuard devre dışı bırakır) ───
     @Throttle({ default: { limit: 5, ttl: 60000 } })
     @Post('login')
     async login(@Body() loginDto: LoginDto) {

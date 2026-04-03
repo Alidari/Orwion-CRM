@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { companiesAPI, assetsAPI, serviceFormsAPI, inventoryAPI, demoAPI } from '../lib/api';
-import { CompanyModuleToggles } from './Settings';
+import { CompanyModuleToggles, normalizeModules, applyModuleToggle } from './Settings';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -136,7 +136,8 @@ export function CompanyForm() {
                 taxNumber: data.taxNumber || '',
                 contactPerson: data.contactPerson || '',
                 logoUrl: data.logoUrl || '',
-                activeModules: parsedModules
+                // Ayarlar > Otel Modülleri ile aynı normalizasyon (ebeveyn/çocuk tutarlılığı)
+                activeModules: normalizeModules(parsedModules),
             });
 
             // Load topology from localStorage
@@ -162,7 +163,7 @@ export function CompanyForm() {
         try {
             const submitData = {
                 ...formData,
-                activeModules: JSON.stringify(formData.activeModules)
+                activeModules: JSON.stringify(normalizeModules(formData.activeModules)),
             };
 
             if (isEdit) {
@@ -641,15 +642,21 @@ export function CompanyForm() {
                                             <CompanyModuleToggles
                                                 activeModules={formData.activeModules}
                                                 onToggle={async (moduleId, checked) => {
-                                                    const newModules = checked
-                                                        ? [...formData.activeModules, moduleId]
-                                                        : formData.activeModules.filter(m => m !== moduleId);
-                                                    setFormData(prev => ({ ...prev, activeModules: newModules }));
+                                                    const prevModules = formData.activeModules;
+                                                    const newModules = applyModuleToggle(
+                                                        normalizeModules(prevModules),
+                                                        moduleId,
+                                                        checked,
+                                                    );
+                                                    setFormData((p) => ({ ...p, activeModules: newModules }));
                                                     try {
-                                                        await companiesAPI.update(id, { activeModules: JSON.stringify(newModules) });
+                                                        await companiesAPI.update(id, {
+                                                            activeModules: JSON.stringify(newModules),
+                                                        });
                                                         toast.success('Modül yetkileri güncellendi.');
                                                     } catch {
                                                         toast.error('Güncelleme sırasında hata oluştu.');
+                                                        setFormData((p) => ({ ...p, activeModules: prevModules }));
                                                     }
                                                 }}
                                             />

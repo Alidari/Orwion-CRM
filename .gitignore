@@ -23,6 +23,9 @@ logs/
 
 # Testing
 /coverage
+frontend/playwright-report/
+frontend/test-results/
+backend/test-output.txt
 
 # Next.js
 /.next/
