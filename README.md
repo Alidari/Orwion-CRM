@@ -17,18 +17,18 @@ A full-stack, enterprise-grade CRM application managing hotel guest operations, 
 
 ---
 
-## 📋 Overview
+## Overview
 
 **Orwion CRM** is a production-grade, multi-tenant platform built for [Orwion Teknoloji](https://orwion.com). It unifies two distinct business verticals into a single application:
 
-- **🏨 Hotel CRM** — Guest request management, WhatsApp automation, bar stock tracking, restaurant reservations, surveys, and guest reviews
-- **🖥️ IT Consulting** — Ticket lifecycle management, asset tracking, service forms, proposal generation with PDF export, and KVKK (GDPR-equivalent) inventory compliance
+- **Hotel CRM** — Guest request management, WhatsApp automation, bar stock tracking, restaurant reservations, surveys, and guest reviews
+- **IT Consulting** — Ticket lifecycle management, asset tracking, service forms, proposal generation with PDF export, and KVKK (GDPR-equivalent) inventory compliance
 
 The project was successfully **migrated from a Python/MongoDB monolith** to a modern **NestJS/PostgreSQL/Vite** architecture with full Prisma ORM integration, role-based access control, real-time WebSocket notifications, and Swagger API documentation.
 
 ---
 
-## ✨ Key Features
+## Key Features
 
 ### Hotel Operations
 | Feature | Description |
@@ -65,7 +65,7 @@ The project was successfully **migrated from a Python/MongoDB monolith** to a mo
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -104,7 +104,7 @@ The project was successfully **migrated from a Python/MongoDB monolith** to a mo
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 ### Backend
 | Technology | Purpose |
@@ -146,7 +146,7 @@ The project was successfully **migrated from a Python/MongoDB monolith** to a mo
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 orwion-crm/
@@ -192,7 +192,7 @@ orwion-crm/
 
 ---
 
-## 🗄️ Database Schema
+## Database Schema
 
 The PostgreSQL database uses **25+ Prisma models** with full relational integrity:
 
@@ -226,7 +226,7 @@ Department
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -304,7 +304,7 @@ VITE_BACKEND_URL=http://localhost:3001
 
 ---
 
-## 🧪 Testing
+## Testing
 
 ```bash
 # Backend E2E tests
@@ -319,7 +319,7 @@ yarn test:e2e
 
 ---
 
-## 📖 API Documentation
+## API Documentation
 
 When the backend is running, visit **http://localhost:3001/docs** for the interactive Swagger UI with:
 - Complete endpoint documentation
@@ -328,7 +328,7 @@ When the backend is running, visit **http://localhost:3001/docs** for the intera
 
 ---
 
-## 🔐 Security
+## Security
 
 - **JWT Authentication** with configurable expiration
 - **Role-Based Access Control** (RBAC) enforced at every endpoint
@@ -341,7 +341,7 @@ When the backend is running, visit **http://localhost:3001/docs** for the intera
 
 ---
 
-## 📄 License
+## License
 
 > **⚠️ All Rights Reserved**
 >
