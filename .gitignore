@@ -90,3 +90,6 @@ android-sdk/
 # Environment files
 *.env
 *.env.*
+
+# Emergent Agent (no longer used)
+.emergent/
